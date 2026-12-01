@@ -35,7 +35,7 @@ extension CommandLineTool {
   init(candidates: [URL], timeout: Duration = defaultTimeout) {
     self.init(
       candidates: candidates,
-      access: ProviderUpstreamAccess { try ProviderUpstreamAccess.response(#"{"country":"SG"}"#) },
+      access: ProviderUpstreamAccess { try ProviderUpstreamAccess.response(#"{"country_code":"SG"}"#) },
       timeout: timeout,
     )
   }

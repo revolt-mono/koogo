@@ -7,15 +7,16 @@ struct CommandLineToolTests {
   @Test
   func `only a successful lookup with a known country can authorize a provider`() async {
     for (status, body) in [
-      (429, #"{"country":"SG"}"#),
+      (429, #"{"country_code":"SG"}"#),
       (200, "<html>Sign in</html>"),
-      (200, #"{"country":null}"#),
-    ] + ["XX", "T1", "001", "EU", "cn", " SG"].map({ (200, #"{"country":"\#($0)"}"#) }) {
+      (200, #"{"country_code":null}"#),
+      (200, #"{"country":"SG"}"#),
+    ] + ["XX", "T1", "001", "EU", "cn", " SG"].map({ (200, #"{"country_code":"\#($0)"}"#) }) {
       let access = ProviderUpstreamAccess { try ProviderUpstreamAccess.response(body, status: status) }
       #expect(await access.denial() == .unknownRegion)
     }
     for country in ["HK", "MO", "TW"] {
-      let access = ProviderUpstreamAccess { try ProviderUpstreamAccess.response(#"{"country":"\#(country)"}"#) }
+      let access = ProviderUpstreamAccess { try ProviderUpstreamAccess.response(#"{"country_code":"\#(country)"}"#) }
       #expect(await access.denial() == nil)
     }
   }

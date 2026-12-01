@@ -20,24 +20,29 @@ struct ProviderUpstreamAccess: Sendable {
   static let live = ProviderUpstreamAccess {
     let configuration = URLSessionConfiguration.ephemeral
     configuration.timeoutIntervalForResource = 2
+    configuration.httpAdditionalHeaders = ["User-Agent": "Koogo"]
     // A new session cannot reuse an open connection from the previous route.
     let session = URLSession(configuration: configuration)
     defer { session.finishTasksAndInvalidate() }
-    return try await session.data(from: URL(string: "https://api.country.is/")!)
+    return try await session.data(from: URL(string: "https://api.ip.sb/geoip")!)
   }
 
   func denial() async -> Denial? {
     guard
       let (data, response) = try? await lookup(),
       (response as? HTTPURLResponse)?.statusCode == 200,
-      let country = try? JSONDecoder().decode(CountryResponse.self, from: data).country,
-      NSLocale.isoCountryCodes.contains(country)
+      let countryCode = try? JSONDecoder().decode(CountryResponse.self, from: data).countryCode,
+      NSLocale.isoCountryCodes.contains(countryCode)
     else { return .unknownRegion }
-    return country == "CN" ? .restrictedRegion : nil
+    return countryCode == "CN" ? .restrictedRegion : nil
   }
 
   private struct CountryResponse: Decodable {
-    let country: String
+    let countryCode: String
+
+    private enum CodingKeys: String, CodingKey {
+      case countryCode = "country_code"
+    }
   }
 
   private let lookup: @Sendable () async throws -> (Data, URLResponse)

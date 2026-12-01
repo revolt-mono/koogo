@@ -60,12 +60,12 @@ struct SystemReportTests {
       claude: ClaudeQuotaSource(tool: tool),
     )
 
-    try #"{"country":"SG"}"#.write(to: region, atomically: true, encoding: .utf8)
+    try #"{"country":"Singapore","country_code":"SG"}"#.write(to: region, atomically: true, encoding: .utf8)
     let snapshot = try await sources.codex.load().get()
     let credit = try #require(snapshot.resetCredits?.credits?.first)
     try FileManager.default.removeItem(at: cli.argumentsFile)
     switch denial {
-    case .restrictedRegion: try #"{"country":"CN"}"#.write(to: region, atomically: true, encoding: .utf8)
+    case .restrictedRegion: try #"{"country":"China","country_code":"CN"}"#.write(to: region, atomically: true, encoding: .utf8)
     case .unknownRegion: try FileManager.default.removeItem(at: region)
     }
 
@@ -82,7 +82,7 @@ struct SystemReportTests {
     #expect(quota == ["codex": paused, "claude": paused])
     #expect(!FileManager.default.fileExists(atPath: cli.argumentsFile.path))
 
-    try #"{"country":"SG"}"#.write(to: region, atomically: true, encoding: .utf8)
+    try #"{"country":"Singapore","country_code":"SG"}"#.write(to: region, atomically: true, encoding: .utf8)
     #expect(await sources.codex.load() == .available(snapshot))
   }
 
