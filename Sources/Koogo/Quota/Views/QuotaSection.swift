@@ -7,9 +7,8 @@ struct QuotaSection: View {
     let snapshot = quotaModel.snapshot(of: provider)
     let showsReset =
       provider == .codex && (quotaModel.codexResetCredits != nil || quotaModel.codexReset != .idle)
-    // The reset row already explains a denied reset.
     let denial: ProviderUpstreamAccess.Denial? =
-      if !showsReset, case .paused(let reason) = quotaModel.statuses[provider].latest {
+      if case .paused(let reason) = quotaModel.statuses[provider].latest {
         reason
       } else {
         nil
