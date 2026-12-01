@@ -58,7 +58,7 @@ struct QuickActionModelTests {
   }
 
   @Test
-  func `perform failure carries the message and refresh rescans`() async throws {
+  func `perform failure carries the message past refresh until activated`() async throws {
     let model = QuickActionModel(scan: { 1 }, perform: { _ in throw TestFailure() })
     model.refresh()
     try await Poll.until { model.phase == .ready(1) }
@@ -67,6 +67,8 @@ struct QuickActionModelTests {
     try await Poll.until { model.phase == .performFailed("test failure") }
 
     model.refresh()
+    #expect(model.phase == .performFailed("test failure"))
+    model.activate?()
     try await Poll.until { model.phase == .ready(1) }
   }
 

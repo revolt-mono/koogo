@@ -21,7 +21,9 @@ struct QuickActionsControl: View {
         in: .rect(cornerRadius: 6),
       )
     } content: {
-      QuickActionsPopoverContent()
+      QuickActionsPopoverContent(models: models)
     }
   }
+
+  @State private var models = QuickActionModels()
 }

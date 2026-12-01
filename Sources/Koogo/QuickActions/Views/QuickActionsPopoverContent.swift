@@ -2,16 +2,18 @@ import AppKit
 import SwiftUI
 
 struct QuickActionsPopoverContent: View {
+  let models: QuickActionModels
+
   var body: some View {
     VStack(alignment: .leading, spacing: 12) {
       Text("Quick Actions")
         .fontWeight(.semibold)
 
       VStack(spacing: 8) {
-        SystemAppearanceRow()
-        MountedDiskImagesRow()
-        OrphanedAgentProcessesRow()
-        LingeringAppsRow()
+        SystemAppearanceRow(model: models.systemAppearance)
+        MountedDiskImagesRow(model: models.mountedDiskImages)
+        OrphanedAgentProcessesRow(model: models.orphanedAgentProcesses)
+        LingeringAppsRow(model: models.lingeringApps)
       }
     }
   }
@@ -23,11 +25,11 @@ struct QuickActionsPopoverContent: View {
 
 extension QuickActionsPopoverContent {
   private struct SystemAppearanceRow: View {
+    let model: QuickActionModel<Void>
+
     var body: some View {
       QuickActionRow(model: model, systemImage: "circle.lefthalf.filled", copy: Self.copy)
     }
-
-    @State private var model = QuickActionModel(perform: SystemAppearance.toggle)
 
     private static func copy(for phase: QuickActionModel<Void>.Phase) -> QuickActionCopy {
       switch phase {
@@ -46,6 +48,8 @@ extension QuickActionsPopoverContent {
   }
 
   private struct MountedDiskImagesRow: View {
+    let model: QuickActionModel<MountedDiskImages>
+
     var body: some View {
       QuickActionRow(model: model, systemImage: "eject", copy: Self.copy)
         .onReceive(Self.volumes.publisher(for: NSWorkspace.didMountNotification)) { _ in
@@ -57,8 +61,6 @@ extension QuickActionsPopoverContent {
     }
 
     private static let volumes = NSWorkspace.shared.notificationCenter
-
-    @State private var model = QuickActionModel(scan: MountedDiskImages.mounted) { try await $0.eject() }
 
     private static func copy(for phase: QuickActionModel<MountedDiskImages>.Phase) -> QuickActionCopy {
       switch phase {
@@ -91,14 +93,14 @@ extension QuickActionsPopoverContent {
   }
 
   private struct OrphanedAgentProcessesRow: View {
+    let model: QuickActionModel<OrphanedAgentProcesses>
+
     var body: some View {
       QuickActionRow(model: model, systemImage: "xmark.octagon", copy: Self.copy)
     }
 
     private static let agentNames = OrphanedAgentProcess.providers.map { $0.title.lowercased() }
       .formatted(.list(type: .and).locale(.display))
-
-    @State private var model = QuickActionModel(scan: OrphanedAgentProcesses.running) { try $0.forceTerminate() }
 
     private static func copy(for phase: QuickActionModel<OrphanedAgentProcesses>.Phase) -> QuickActionCopy {
       switch phase {
@@ -131,11 +133,11 @@ extension QuickActionsPopoverContent {
   }
 
   private struct LingeringAppsRow: View {
+    let model: QuickActionModel<LingeringApps>
+
     var body: some View {
       QuickActionRow(model: model, systemImage: "xmark.app", copy: Self.copy)
     }
-
-    @State private var model = QuickActionModel(scan: LingeringApps.running) { try await $0.forceTerminate() }
 
     private static func copy(for phase: QuickActionModel<LingeringApps>.Phase) -> QuickActionCopy {
       switch phase {

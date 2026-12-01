@@ -1,6 +1,7 @@
 import Observation
 
-/// row-scoped; appearing starts a scan and disappearing cancels it. started actions finish after closure and rescan on success.
+/// held by `QuickActionModels`; its row appearing starts a scan and disappearing cancels it. started actions finish after
+/// the popover closes, and a failure stays until activated.
 @MainActor
 @Observable
 final class QuickActionModel<Targets: Sendable> {
@@ -37,7 +38,7 @@ final class QuickActionModel<Targets: Sendable> {
     switch phase {
     case .ready: perform
     case .scanFailed,
-         .performFailed: refresh
+         .performFailed: startScan
     case .unscanned,
          .scanning,
          .empty,
@@ -46,10 +47,17 @@ final class QuickActionModel<Targets: Sendable> {
   }
 
   func refresh() {
-    if case .performing = phase {
-      return
+    switch phase {
+    case .performing,
+         .performFailed:
+      break
+    case .unscanned,
+         .scanning,
+         .empty,
+         .ready,
+         .scanFailed:
+      startScan()
     }
-    startScan()
   }
 
   func cancel() {
