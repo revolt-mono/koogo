@@ -147,6 +147,6 @@ struct CodexQuotaResetTests {
   private let scratch = Scratch()
 
   private func resetAttempt() -> CodexQuotaResetAttempt {
-    CodexQuotaResetAttempt(credit: .stub)
+    CodexQuotaResetAttempt(credit: .stub, idempotencyKey: UUID())
   }
 }

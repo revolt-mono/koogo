@@ -14,7 +14,7 @@ struct TodoTests {
 
   @Test
   func `todo property list keeps the flat schema`() throws {
-    let todo = Todo(text: try #require(TodoText("ship it")), priority: .urgent)
+    let todo = Todo(id: UUID(), text: try #require(TodoText("ship it")), priority: .urgent)
     let data = try PropertyListEncoder().encode([todo])
     let propertyList = try #require(
       PropertyListSerialization.propertyList(from: data, options: [], format: nil) as? [[String: Any]]

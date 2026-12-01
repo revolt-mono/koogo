@@ -28,7 +28,7 @@ final class InboxModel {
   }
 
   func add(_ text: TodoText, priority: TodoPriority) {
-    todos.insert(Todo(text: text, priority: priority), at: 0)
+    todos.insert(Todo(id: UUID(), text: text, priority: priority), at: 0)
   }
 
   func delete(_ id: Todo.ID) {

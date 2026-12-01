@@ -2,7 +2,7 @@ import Foundation
 
 struct CodexQuotaResetAttempt: Equatable, Sendable {
   let credit: QuotaSnapshot.ResetCredit
-  let idempotencyKey = UUID()
+  let idempotencyKey: UUID
 }
 
 enum CodexQuotaResetOutcome: String, Decodable, Sendable {

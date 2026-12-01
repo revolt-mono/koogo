@@ -66,7 +66,7 @@ struct SystemReportTests {
     try FileManager.default.removeItem(at: cli.argumentsFile)
     currentDenial.withLock { $0 = denial }
 
-    let result = await sources.codex.consume(CodexQuotaResetAttempt(credit: credit))
+    let result = await sources.codex.consume(CodexQuotaResetAttempt(credit: credit, idempotencyKey: UUID()))
     #expect(result == .failure(.rejected(.upstreamDenied(denial))))
     let data = try await SystemReport.generate(
       pipeline: workspace.makePipeline(),

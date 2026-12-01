@@ -39,15 +39,8 @@ struct TodoText: Codable, Equatable {
 }
 
 struct Todo: Codable, Equatable, Identifiable {
-  init(text: TodoText, priority: TodoPriority) {
-    id = UUID()
-    self.text = text
-    self.priority = priority
-    isCompleted = false
-  }
-
   let id: UUID
   var text: TodoText
   var priority: TodoPriority
-  var isCompleted: Bool
+  var isCompleted = false
 }

@@ -75,7 +75,7 @@ final class QuotaModel {
     guard let credit = codexCredit(id: creditID), canUseCodexReset(credit) else {
       return
     }
-    codexReset = .confirming(CodexQuotaResetAttempt(credit: credit))
+    codexReset = .confirming(CodexQuotaResetAttempt(credit: credit, idempotencyKey: UUID()))
   }
 
   func cancelCodexReset() {
