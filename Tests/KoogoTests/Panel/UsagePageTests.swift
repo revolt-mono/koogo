@@ -15,7 +15,6 @@ struct UsagePageTests {
       quotaSources: QuotaSources(
         codex: ScriptedQuotaSource([failed, failed]),
         claude: ScriptedQuotaSource([failed, failed]),
-        grok: ScriptedQuotaSource([failed, failed]),
       ),
       breakNotifications: BreakReminderTestNotifications(),
       activitySample: { ActivitySample.stub() },
@@ -25,7 +24,7 @@ struct UsagePageTests {
     let quota = models.quota
     models.preferences[isUsageEnabled: .codex] = false
     quota.refresh(models.preferences.quotaProviders)
-    try await Poll.until { quota.statuses[.claude].latest != nil && quota.statuses[.grok].latest != nil }
+    try await Poll.until { quota.statuses[.claude].latest != nil }
     let launchReading = quota.statuses[.claude]
     models.preferences[isUsageEnabled: .codex] = true
 

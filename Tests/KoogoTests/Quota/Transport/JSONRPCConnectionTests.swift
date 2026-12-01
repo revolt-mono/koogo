@@ -27,7 +27,7 @@ struct JSONRPCConnectionTests {
 
     let tool = CommandLineTool(candidates: [executable], timeout: .seconds(3))
     let values = try await tool.session([]) { streams in
-      var connection = JSONRPCConnection(streams, dateDecodingStrategy: .iso8601)
+      var connection = JSONRPCConnection(streams)
       let first: ValueResponse = try await connection.request("first", params: Never?.none)
       try await connection.notify("ready")
       let second: ValueResponse = try await connection.request("second", params: [String: String]())
@@ -86,7 +86,7 @@ struct JSONRPCConnectionTests {
         """,
     )
     try await CommandLineTool(candidates: [executable], timeout: .seconds(3)).session([]) { streams in
-      var connection = JSONRPCConnection(streams, dateDecodingStrategy: .iso8601)
+      var connection = JSONRPCConnection(streams)
       let _: ValueResponse = try await connection.request("read", params: Never?.none)
     }
   }

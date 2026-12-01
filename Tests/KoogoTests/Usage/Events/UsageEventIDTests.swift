@@ -19,11 +19,10 @@ struct UsageEventIDTests {
       id(.claude, "abc"),
       id(.codex, "ab", "c"),
       id(.piAgent, "ab", "c"),
-      id(.grok, "ab", "c"),
     ]
 
     #expect(Set(ids).count == ids.count)
-    #expect(ids.map(\.provider) == [.claude, .claude, .claude, .claude, .codex, .piAgent, .grok])
+    #expect(ids.map(\.provider) == [.claude, .claude, .claude, .claude, .codex, .piAgent])
     #expect(id(.claude, "ab", "c") == id(.claude, "ab", "c"))
   }
 }

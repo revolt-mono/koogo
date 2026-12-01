@@ -7,22 +7,22 @@ struct QuotaModelTests {
   @Test
   func `refreshes coalesce and only reload bypasses the cooldown`() async throws {
     let source = ScriptedQuotaSource([.available(.stub(1)), .available(.stub(2))])
-    let model = QuotaModel(sources: .scripted(grok: source))
+    let model = QuotaModel(sources: .scripted(claude: source))
 
-    model.refresh([.grok])
-    model.reload([.grok])
-    #expect(model.statuses[.grok] == .reading(last: nil))
-    try await Poll.until { !model.statuses[.grok].isBusy }
-    #expect(model.statuses[.grok].latest == .available(.stub(1)))
+    model.refresh([.claude])
+    model.reload([.claude])
+    #expect(model.statuses[.claude] == .reading(last: nil))
+    try await Poll.until { !model.statuses[.claude].isBusy }
+    #expect(model.statuses[.claude].latest == .available(.stub(1)))
 
-    model.refresh([.grok])
-    #expect(!model.statuses[.grok].isBusy)
+    model.refresh([.claude])
+    #expect(!model.statuses[.claude].isBusy)
     #expect(source.loads.withLock { $0 } == 1)
 
-    model.reload([.grok])
-    #expect(model.statuses[.grok] == .reading(last: .available(.stub(1))))
-    try await Poll.until { !model.statuses[.grok].isBusy }
-    #expect(model.statuses[.grok].latest == .available(.stub(2)))
+    model.reload([.claude])
+    #expect(model.statuses[.claude] == .reading(last: .available(.stub(1))))
+    try await Poll.until { !model.statuses[.claude].isBusy }
+    #expect(model.statuses[.claude].latest == .available(.stub(2)))
   }
 
   @Test
@@ -33,25 +33,25 @@ struct QuotaModelTests {
       .unavailable(.sessionFailed),
       .available(.stub(2)),
     ])
-    let model = QuotaModel(sources: .scripted(grok: source))
+    let model = QuotaModel(sources: .scripted(claude: source))
 
-    model.refresh([.grok])
-    try await Poll.until { !model.statuses[.grok].isBusy }
-    #expect(model.statuses[.grok].latest == .unavailable(.timedOut))
+    model.refresh([.claude])
+    try await Poll.until { !model.statuses[.claude].isBusy }
+    #expect(model.statuses[.claude].latest == .unavailable(.timedOut))
 
-    model.refresh([.grok])
-    #expect(model.statuses[.grok].latest == .unavailable(.timedOut))
-    try await Poll.until { !model.statuses[.grok].isBusy }
-    #expect(model.statuses[.grok].latest == .available(.stub(1)))
+    model.refresh([.claude])
+    #expect(model.statuses[.claude].latest == .unavailable(.timedOut))
+    try await Poll.until { !model.statuses[.claude].isBusy }
+    #expect(model.statuses[.claude].latest == .available(.stub(1)))
 
-    model.reload([.grok])
-    #expect(model.statuses[.grok].latest == .available(.stub(1)))
-    try await Poll.until { !model.statuses[.grok].isBusy }
-    #expect(model.statuses[.grok].latest == .unavailable(.sessionFailed))
+    model.reload([.claude])
+    #expect(model.statuses[.claude].latest == .available(.stub(1)))
+    try await Poll.until { !model.statuses[.claude].isBusy }
+    #expect(model.statuses[.claude].latest == .unavailable(.sessionFailed))
 
-    model.refresh([.grok])
-    try await Poll.until { !model.statuses[.grok].isBusy }
-    #expect(model.statuses[.grok].latest == .available(.stub(2)))
+    model.refresh([.claude])
+    try await Poll.until { !model.statuses[.claude].isBusy }
+    #expect(model.statuses[.claude].latest == .available(.stub(2)))
   }
 
   @Test
@@ -63,46 +63,46 @@ struct QuotaModelTests {
       .available(.stub(3)),
     ])
     var now = ContinuousClock.now
-    let model = QuotaModel(sources: .scripted(grok: source), monotonicNow: { now })
+    let model = QuotaModel(sources: .scripted(claude: source), monotonicNow: { now })
 
-    model.refresh([.grok])
-    try await Poll.until { !model.statuses[.grok].isBusy }
+    model.refresh([.claude])
+    try await Poll.until { !model.statuses[.claude].isBusy }
     now += .seconds(60) - .milliseconds(1)
-    model.refresh([.grok])
-    #expect(!model.statuses[.grok].isBusy)
+    model.refresh([.claude])
+    #expect(!model.statuses[.claude].isBusy)
 
     now += .milliseconds(1)
-    model.refresh([.grok])
-    #expect(model.statuses[.grok].isBusy)
-    try await Poll.until { !model.statuses[.grok].isBusy }
-    #expect(model.statuses[.grok].latest == .available(.stub(2)))
+    model.refresh([.claude])
+    #expect(model.statuses[.claude].isBusy)
+    try await Poll.until { !model.statuses[.claude].isBusy }
+    #expect(model.statuses[.claude].latest == .available(.stub(2)))
 
     now += .seconds(60)
-    model.refresh([.grok])
-    try await Poll.until { !model.statuses[.grok].isBusy }
-    #expect(model.statuses[.grok].latest == .unavailable(.noPlan))
+    model.refresh([.claude])
+    try await Poll.until { !model.statuses[.claude].isBusy }
+    #expect(model.statuses[.claude].latest == .unavailable(.noPlan))
     now += .seconds(24 * 60 * 60) - .milliseconds(1)
-    model.refresh([.grok])
-    #expect(!model.statuses[.grok].isBusy)
+    model.refresh([.claude])
+    #expect(!model.statuses[.claude].isBusy)
 
     now += .milliseconds(1)
-    model.refresh([.grok])
-    try await Poll.until { !model.statuses[.grok].isBusy }
-    #expect(model.statuses[.grok].latest == .available(.stub(3)))
+    model.refresh([.claude])
+    try await Poll.until { !model.statuses[.claude].isBusy }
+    #expect(model.statuses[.claude].latest == .available(.stub(3)))
     #expect(source.loads.withLock { $0 } == 4)
   }
 
   @Test
   func `only the requested providers are read`() async throws {
     let claude = ScriptedQuotaSource([.available(.stub())])
-    let grok = ScriptedQuotaSource()
-    let model = QuotaModel(sources: .scripted(claude: claude, grok: grok))
+    let codex = ScriptedQuotaSource()
+    let model = QuotaModel(sources: .scripted(codex: codex, claude: claude))
 
     model.refresh([.claude])
     try await Poll.until { !model.statuses[.claude].isBusy }
 
     #expect(model.statuses[.claude].latest == .available(.stub()))
-    #expect(model.statuses[.grok] == .unread)
-    #expect(grok.loads.withLock { $0 } == 0)
+    #expect(model.statuses[.codex] == .unread)
+    #expect(codex.loads.withLock { $0 } == 0)
   }
 }

@@ -28,7 +28,6 @@ extension Provider {
     case .claude:
       { $0.lastPathComponent.wholeMatch(of: /\d+\.\d+\.\d+/) != nil && $0.pathComponents.contains("claude") }
     case .piAgent: nil
-    case .grok: { $0.lastPathComponent.hasPrefix("grok") }
     }
   }
 }

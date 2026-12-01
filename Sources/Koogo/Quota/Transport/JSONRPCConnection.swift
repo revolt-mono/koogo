@@ -1,10 +1,10 @@
 import Foundation
 
 struct JSONRPCConnection: ~Copyable {
-  init(_ streams: consuming ToolStreams, dateDecodingStrategy: JSONDecoder.DateDecodingStrategy) {
+  init(_ streams: consuming ToolStreams) {
     self.streams = streams
     decoder = JSONDecoder()
-    decoder.dateDecodingStrategy = dateDecodingStrategy
+    decoder.dateDecodingStrategy = .secondsSince1970
   }
 
   mutating func request<Value: Decodable>(

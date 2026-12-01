@@ -36,21 +36,17 @@ private struct ProviderUsagePeriodRow: View {
   let usage: ProviderUsagePeriodSnapshot
 
   var body: some View {
-    if let models = usage.models {
-      PanelDisclosure {
-        HStack(spacing: 4) {
-          ProviderUsageRow(title: period.title, usage: usage.total)
+    PanelDisclosure {
+      HStack(spacing: 4) {
+        ProviderUsageRow(title: period.title, usage: usage.total)
 
-          Image(systemName: "chevron.right")
-            .foregroundStyle(.secondary)
-        }
-      } content: {
-        ProviderUsageModelsView(title: period.title, models: models)
+        Image(systemName: "chevron.right")
+          .foregroundStyle(.secondary)
       }
-      .accessibilityLabel("\(provider.title) \(period.title) model usage")
-    } else {
-      ProviderUsageRow(title: period.title, usage: usage.total)
+    } content: {
+      ProviderUsageModelsView(title: period.title, models: usage.models)
     }
+    .accessibilityLabel("\(provider.title) \(period.title) model usage")
   }
 }
 

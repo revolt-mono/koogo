@@ -153,7 +153,7 @@ extension UsageSnapshotBuilderTests {
       (.last7Days, [60, 40]),
       (.last30Days, [120, 90]),
     ]
-    for provider in [Provider.codex, .claude, .piAgent] {
+    for provider in Provider.allCases {
       let events = try rows.enumerated().map { index, row in
         UsageEvent.stub(
           provider,
@@ -167,26 +167,11 @@ extension UsageSnapshotBuilderTests {
       let snapshot = UsageSnapshot(events: events)
       let usage = try #require(snapshot.providers[provider])
       for (period, tokens) in expected {
-        let models = try #require(usage.periods[period].models)
+        let models = usage.periods[period].models
         #expect(models.map(\.id) == ["model-b", "model-a"])
         #expect(models.map(\.usage.processedTokens) == tokens)
         #expect(models.map(\.usage.cost.usd) == tokens.map { Decimal($0) / 100 })
         #expect(models.map(\.usage).reduce(UsagePeriodSnapshot(), +) == usage.periods[period].total)
-      }
-    }
-  }
-
-  @Test
-  func `empty model breakdowns remain available except for grok`() throws {
-    let snapshot = UsageSnapshot(events: [])
-    for provider in Provider.allCases {
-      let usage = try #require(snapshot.providers[provider])
-      for period in UsagePeriod.allCases {
-        if provider == .grok {
-          #expect(usage.periods[period].models == nil)
-        } else {
-          #expect(usage.periods[period].models == [])
-        }
       }
     }
   }

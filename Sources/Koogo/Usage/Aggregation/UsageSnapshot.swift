@@ -28,7 +28,7 @@ struct UsageDaySnapshot: Equatable, Sendable, Encodable {
 
 struct ProviderUsagePeriodSnapshot: Equatable, Sendable, Encodable {
   let total: UsagePeriodSnapshot
-  let models: [ModelUsageSnapshot]?
+  let models: [ModelUsageSnapshot]
 }
 
 struct ModelUsageSnapshot: Equatable, Identifiable, Sendable, Encodable {

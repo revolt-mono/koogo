@@ -36,7 +36,6 @@ struct PanelViewTests {
     try await Poll.until { QuotaProvider.allCases.allSatisfy { !quota.statuses[$0].isBusy } }
     #expect(quota.statuses[.codex] == .unread)
     #expect(quota.statuses[.claude].latest == .unavailable(.binaryNotFound))
-    #expect(quota.statuses[.grok].latest == .unavailable(.binaryNotFound))
     #expect(activitySamples.value == 0)
   }
 

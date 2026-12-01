@@ -24,7 +24,7 @@ struct CodexAppServer: Sendable {
     let requestStarted = Mutex(false)
     do {
       return try await tool.session(["app-server", "--stdio"]) { streams in
-        var connection = JSONRPCConnection(streams, dateDecodingStrategy: .secondsSince1970)
+        var connection = JSONRPCConnection(streams)
         let _: InitializeResponse = try await connection.request(
           "initialize",
           params: ["clientInfo": ["name": "koogo", "title": "Koogo", "version": "1.0"]],

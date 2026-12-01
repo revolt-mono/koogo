@@ -13,22 +13,9 @@ struct UsageModelNames: Sendable {
       case .codex: CodexUsagePricing.displayName(of: model)
       case .claude: ClaudeUsagePricing.displayName(of: model)
       case .piAgent: piCatalog.name(of: model)
-      case .grok: nil
       }
     return name ?? model.rawValue
   }
 
   private var piCatalog = PiModelCatalog()
-}
-
-extension Provider {
-  /// a grok turn prices all of its models as one event.
-  var splitsUsageByModel: Bool {
-    switch self {
-    case .codex,
-         .claude,
-         .piAgent: true
-    case .grok: false
-    }
-  }
 }

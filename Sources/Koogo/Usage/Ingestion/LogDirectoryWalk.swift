@@ -48,10 +48,15 @@ struct LogDirectoryWalk {
         continue
       }
       let path = String(cString: entry.pointee.fts_path)
-      if root.format.match.matches(path: path) {
+      if Self.isUsageLog(path) {
         body(path, metadata)
       }
     }
+  }
+
+  /// codex compresses rollouts a week after their last write.
+  private static func isUsageLog(_ path: String) -> Bool {
+    path.hasSuffix(".jsonl") || path.hasSuffix(".jsonl.zst")
   }
 
   private static func isHiddenOrMissing(_ directory: String, under root: String) -> Bool {

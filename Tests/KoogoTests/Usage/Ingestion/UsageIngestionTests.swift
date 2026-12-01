@@ -228,7 +228,7 @@ struct UsageIngestionTests {
 
     let report = await pipeline.run(at: UsageFixture.timestamp, providers: Provider.allCases)
 
-    #expect(report.ingestion.trackedFiles == [.codex: 1, .claude: 0, .piAgent: 0, .grok: 0])
+    #expect(report.ingestion.trackedFiles == [.codex: 1, .claude: 0, .piAgent: 0])
     #expect(report.ingestion.unpricedModels == [])
   }
 
@@ -254,7 +254,7 @@ struct UsageIngestionTests {
 
     let report = await workspace.makePipeline().run(at: UsageFixture.timestamp, providers: Provider.allCases)
 
-    #expect(report.ingestion.malformedLines == [.codex: 1, .claude: 0, .piAgent: 0, .grok: 0])
+    #expect(report.ingestion.malformedLines == [.codex: 1, .claude: 0, .piAgent: 0])
     #expect(report.snapshot.todayTokens(.codex) == 120)
     #expect(report.snapshot.todayTokens(.claude) == 50)
   }

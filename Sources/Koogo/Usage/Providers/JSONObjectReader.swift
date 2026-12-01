@@ -162,10 +162,6 @@ struct JSONKey {
     value.isString(literal)
   }
 
-  func string() throws(MalformedUsageRecord) -> String {
-    try value.string()!
-  }
-
   private let value: JSONValue
 }
 

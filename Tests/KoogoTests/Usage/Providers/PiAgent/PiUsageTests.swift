@@ -122,7 +122,7 @@ struct PiUsageTests {
     )
     let pipeline = workspace.makePipeline()
     let initial = await pipeline.run(at: UsageFixture.timestamp, providers: Provider.allCases).snapshot
-    #expect(initial.providers[.piAgent]?.periods[.today].models?[1].modelName == "Initial Name")
+    #expect(initial.providers[.piAgent]?.periods[.today].models[1].modelName == "Initial Name")
 
     try workspace.write(
       """
@@ -132,7 +132,7 @@ struct PiUsageTests {
     )
     let updated = await pipeline.run(at: UsageFixture.timestamp, providers: Provider.allCases).snapshot
 
-    #expect(updated.providers[.piAgent]?.periods[.today].models?[1].modelName == "Updated Name")
+    #expect(updated.providers[.piAgent]?.periods[.today].models[1].modelName == "Updated Name")
   }
 
   @Test
@@ -144,16 +144,16 @@ struct PiUsageTests {
     let store = home.appending(path: "models-store.json")
     let pipeline = workspace.makePipeline()
     let initial = await pipeline.run(at: UsageFixture.timestamp, providers: Provider.allCases).snapshot
-    #expect(initial.providers[.piAgent]?.periods[.today].models?[1].modelName == "Readable Model A")
+    #expect(initial.providers[.piAgent]?.periods[.today].models[1].modelName == "Readable Model A")
 
     try workspace.write("{invalid", to: custom)
     let malformed = await pipeline.run(at: UsageFixture.timestamp, providers: Provider.allCases).snapshot
-    #expect(malformed.providers[.piAgent]?.periods[.today].models?[1].modelName == "Cached Model A")
+    #expect(malformed.providers[.piAgent]?.periods[.today].models[1].modelName == "Cached Model A")
 
     try FileManager.default.removeItem(at: custom)
     try FileManager.default.removeItem(at: store)
     let deleted = await pipeline.run(at: UsageFixture.timestamp, providers: Provider.allCases).snapshot
-    #expect(deleted.providers[.piAgent]?.periods[.today].models?[1].modelName == "model-a")
+    #expect(deleted.providers[.piAgent]?.periods[.today].models[1].modelName == "model-a")
 
     try writeModelCatalog()
     let restored = await pipeline.run(at: UsageFixture.timestamp, providers: Provider.allCases).snapshot

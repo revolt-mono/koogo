@@ -37,15 +37,8 @@ struct LogStore: ~Copyable {
         }
       }
     }
-    for (path, root, opening) in Self.open(unopened, since: windowStart) {
-      switch opening {
-      case .opened(let log):
-        entries[path] = Entry(root: root, log: log)
-      case .declined:
-        entries[path] = nil
-      case .unreadable:
-        break
-      }
+    for (path, log) in Self.open(unopened, since: windowStart) {
+      entries[path]?.log = log
     }
   }
 
@@ -93,14 +86,15 @@ struct LogStore: ~Copyable {
   private static func open(
     _ files: [(path: String, metadata: UsageFileMetadata, root: UsageLogRoot)],
     since windowStart: UsageTimestamp,
-  ) -> [(path: String, root: UsageLogRoot, opening: UsageLogFormat.Opening)] {
-    let opened = Mutex([(path: String, root: UsageLogRoot, opening: UsageLogFormat.Opening)]())
+  ) -> [(path: String, log: any TrackedLog)] {
+    let opened = Mutex([(path: String, log: any TrackedLog)]())
     let nextFile = Atomic(0)
     DispatchQueue.concurrentPerform(iterations: min(files.count, 4)) { _ in
       while case let index = nextFile.wrappingAdd(1, ordering: .relaxed).oldValue, index < files.count {
         let (path, metadata, root) = files[index]
-        let opening = root.format.open(path, metadata, windowStart)
-        opened.withLock { $0.append((path, root, opening)) }
+        if let log = root.format.open(path, metadata, windowStart) {
+          opened.withLock { $0.append((path, log)) }
+        }
       }
     }
     return opened.withLock { $0 }

@@ -43,10 +43,6 @@ struct UsageTestWorkspace {
     logDirectory(.piAgent, "sessions")
   }
 
-  var grokSessions: URL {
-    logDirectory(.grok, "sessions")
-  }
-
   func home(of provider: Provider) -> URL {
     provider.home(under: root)
   }

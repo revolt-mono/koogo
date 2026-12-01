@@ -18,31 +18,27 @@ extension QuotaReading {
 
 struct QuotaSources: Sendable {
   static var production: Self {
-    QuotaSources(codex: CodexQuotaSource(), claude: ClaudeQuotaSource(), grok: GrokQuotaSource())
+    QuotaSources(codex: CodexQuotaSource(), claude: ClaudeQuotaSource())
   }
 
   let codex: any CodexQuotaResetSource
   let claude: any QuotaSource
-  let grok: any QuotaSource
 
   subscript(provider: QuotaProvider) -> any QuotaSource {
     switch provider {
     case .codex: codex
     case .claude: claude
-    case .grok: grok
     }
   }
 
   func loadAll() async -> EnumMap<QuotaProvider, QuotaReading> {
     async let codex = codex.load()
     async let claude = claude.load()
-    async let grok = grok.load()
-    let readings = await (codex: codex, claude: claude, grok: grok)
+    let readings = await (codex: codex, claude: claude)
     return EnumMap { provider in
       switch provider {
       case .codex: readings.codex
       case .claude: readings.claude
-      case .grok: readings.grok
       }
     }
   }

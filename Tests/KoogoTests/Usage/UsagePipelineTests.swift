@@ -62,13 +62,13 @@ struct UsagePipelineTests {
 
     let all = await pipeline.run(at: UsageFixture.timestamp, providers: Provider.allCases)
     let codexOnly = await pipeline.run(at: UsageFixture.timestamp, providers: [.codex])
-    let codexAndGrok = await pipeline.run(at: UsageFixture.timestamp, providers: [.codex, .grok])
+    let codexAndPi = await pipeline.run(at: UsageFixture.timestamp, providers: [.codex, .piAgent])
 
     #expect(all.snapshot.summary.today.current.processedTokens == 170)
     #expect(Set(codexOnly.snapshot.providers.keys) == [.codex])
     #expect(codexOnly.snapshot.summary.today.current.processedTokens == 120)
     #expect(codexOnly.ingestion.trackedFiles[.claude] == 0)
-    #expect(Set(codexAndGrok.snapshot.providers.keys) == [.codex, .grok])
+    #expect(Set(codexAndPi.snapshot.providers.keys) == [.codex, .piAgent])
   }
 
   @Test
@@ -112,8 +112,8 @@ struct UsagePipelineTests {
     let report = await pipeline.run(at: UsageFixture.timestamp, providers: Provider.allCases)
 
     #expect(report.snapshot.providers[.codex]?.periods[.last30Days].total == UsagePeriodSnapshot())
-    #expect(report.ingestion.trackedFiles == [.codex: 1, .claude: 0, .piAgent: 0, .grok: 0])
-    #expect(report.ingestion.events == [.codex: 0, .claude: 0, .piAgent: 0, .grok: 0])
+    #expect(report.ingestion.trackedFiles == [.codex: 1, .claude: 0, .piAgent: 0])
+    #expect(report.ingestion.events == [.codex: 0, .claude: 0, .piAgent: 0])
     #expect(report.ingestion.unpricedModels == ["unknown-model"])
   }
 
@@ -190,8 +190,8 @@ struct UsagePipelineTests {
 
     let report = await workspace.makePipeline().run(at: UsageFixture.timestamp, providers: Provider.allCases)
 
-    #expect(report.ingestion.malformedLines == [.codex: 0, .claude: 0, .piAgent: 0, .grok: 0])
-    #expect(report.ingestion.events == [.codex: 1, .claude: 1, .piAgent: 0, .grok: 0])
+    #expect(report.ingestion.malformedLines == [.codex: 0, .claude: 0, .piAgent: 0])
+    #expect(report.ingestion.events == [.codex: 1, .claude: 1, .piAgent: 0])
   }
 
   private let workspace: UsageTestWorkspace

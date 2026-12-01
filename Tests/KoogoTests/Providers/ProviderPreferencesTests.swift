@@ -10,7 +10,7 @@ struct ProviderPreferencesTests {
     let preferences = ProviderPreferences(defaults: try scratch.makeIsolatedDefaults())
 
     #expect(preferences.usageProviders == Provider.allCases)
-    #expect(preferences.quotaProviders == [.codex, .claude, .grok])
+    #expect(preferences.quotaProviders == [.codex, .claude])
   }
 
   @Test
@@ -18,14 +18,14 @@ struct ProviderPreferencesTests {
     let defaults = try scratch.makeIsolatedDefaults()
     let preferences = ProviderPreferences(defaults: defaults)
 
-    preferences.move(.grok, to: .codex)
-    #expect(preferences.order == [.grok, .codex, .claude, .piAgent])
     preferences.move(.piAgent, to: .codex)
-    #expect(preferences.order == [.grok, .piAgent, .codex, .claude])
-    preferences.move(.grok, to: .grok)
-    #expect(preferences.quotaProviders == [.grok, .codex, .claude])
+    #expect(preferences.order == [.piAgent, .codex, .claude])
+    preferences.move(.claude, to: .codex)
+    #expect(preferences.order == [.piAgent, .claude, .codex])
+    preferences.move(.piAgent, to: .piAgent)
+    #expect(preferences.quotaProviders == [.claude, .codex])
 
-    #expect(ProviderPreferences(defaults: defaults).order == [.grok, .piAgent, .codex, .claude])
+    #expect(ProviderPreferences(defaults: defaults).order == [.piAgent, .claude, .codex])
   }
 
   @Test
@@ -35,11 +35,11 @@ struct ProviderPreferencesTests {
 
     preferences[isUsageEnabled: .codex] = false
 
-    #expect(preferences.usageProviders == [.claude, .piAgent, .grok])
-    #expect(preferences.quotaProviders == [.claude, .grok], "a provider hidden from usage fetches no quota")
+    #expect(preferences.usageProviders == [.claude, .piAgent])
+    #expect(preferences.quotaProviders == [.claude], "a provider hidden from usage fetches no quota")
 
     let relaunched = ProviderPreferences(defaults: defaults)
-    #expect(relaunched.usageProviders == [.claude, .piAgent, .grok])
+    #expect(relaunched.usageProviders == [.claude, .piAgent])
     relaunched[isUsageEnabled: .codex] = true
     #expect(ProviderPreferences(defaults: defaults).usageProviders == Provider.allCases)
   }
@@ -59,7 +59,7 @@ struct ProviderPreferencesTests {
   @Test
   func `repeated stored providers keep their first slot`() throws {
     let defaults = try scratch.makeIsolatedDefaults()
-    let stored: [String: Any] = ["order": ["grok", "codex", "grok"], "usageDisabled": [String]()]
+    let stored: [String: Any] = ["order": ["piAgent", "codex", "piAgent"], "usageDisabled": [String]()]
     defaults.set(
       try PropertyListSerialization.data(fromPropertyList: stored, format: .binary, options: 0),
       forKey: "provider-preferences",
@@ -67,8 +67,8 @@ struct ProviderPreferencesTests {
 
     let preferences = ProviderPreferences(defaults: defaults)
 
-    #expect(preferences.order == [.grok, .codex, .claude, .piAgent])
-    #expect(preferences.quotaProviders == [.grok, .codex, .claude])
+    #expect(preferences.order == [.piAgent, .codex, .claude])
+    #expect(preferences.quotaProviders == [.codex, .claude])
   }
 
   private let scratch = Scratch()

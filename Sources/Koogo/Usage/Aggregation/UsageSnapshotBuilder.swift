@@ -21,9 +21,7 @@ struct UsageSnapshotBuilder {
           let days = 0..<period.dayCount
           return ProviderUsagePeriodSnapshot(
             total: daily.total(days: days),
-            models: provider.splitsUsageByModel
-              ? daily.models(days: days) { modelNames.name(of: $0, billedBy: provider) }
-              : nil,
+            models: daily.models(days: days) { modelNames.name(of: $0, billedBy: provider) },
           )
         },
         dailyLast30Days: intervals.last30DayStarts.enumerated().reversed().map { day, start in

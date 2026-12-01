@@ -36,27 +36,27 @@ struct UsageModelTests {
     let model = UsageModel(pipeline: workspace.makePipeline(), now: { UsageFixture.timestamp })
 
     model.refresh(providers: Provider.allCases)
-    model.refresh(providers: [.claude, .piAgent, .grok])
+    model.refresh(providers: [.claude, .piAgent])
     try await Poll.until { model.snapshot != nil && model.snapshot?.providers[.codex] == nil }
 
     let snapshot = try #require(model.snapshot)
-    #expect(Set(snapshot.providers.keys) == [.claude, .piAgent, .grok])
+    #expect(Set(snapshot.providers.keys) == [.claude, .piAgent])
     #expect(snapshot.summary.today.current.processedTokens == 0)
   }
 
   @Test
   func `refresh skips providers without home until they appear`() async throws {
-    let grokHome = workspace.home(of: .grok)
-    try FileManager.default.removeItem(at: grokHome)
+    let piHome = workspace.home(of: .piAgent)
+    try FileManager.default.removeItem(at: piHome)
     let model = UsageModel(pipeline: workspace.makePipeline(), now: { UsageFixture.timestamp })
 
     model.refresh(providers: Provider.allCases)
     try await Poll.until { model.snapshot != nil }
-    #expect(model.snapshot.map { Set($0.providers.keys) } == [.codex, .claude, .piAgent])
+    #expect(model.snapshot.map { Set($0.providers.keys) } == [.codex, .claude])
 
-    try FileManager.default.createDirectory(at: grokHome, withIntermediateDirectories: true)
+    try FileManager.default.createDirectory(at: piHome, withIntermediateDirectories: true)
     model.refresh(providers: Provider.allCases)
-    try await Poll.until { model.snapshot?.providers[.grok] != nil }
+    try await Poll.until { model.snapshot?.providers[.piAgent] != nil }
     #expect(model.snapshot.map { Set($0.providers.keys) } == Set(Provider.allCases))
   }
 

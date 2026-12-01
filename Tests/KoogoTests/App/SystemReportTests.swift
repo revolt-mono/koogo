@@ -23,7 +23,6 @@ struct SystemReportTests {
       quotaSources: QuotaSources(
         codex: CodexQuotaSource(tool: CommandLineTool(candidates: [try quotaWorkspace.makeAppServer()])),
         claude: missingExecutables.claude,
-        grok: missingExecutables.grok,
       ),
       at: UsageFixture.timestamp,
     )
@@ -32,22 +31,20 @@ struct SystemReportTests {
     #expect(report["generatedAt"] as? String == "2026-08-25T18:00:00Z")
     let usage = try #require(report["usage"] as? [String: Any])
     let ingestion = try #require(usage["ingestion"] as? [String: Any])
-    #expect(ingestion["trackedFiles"] as? [String: Int] == ["codex": 1, "claude": 0, "piAgent": 0, "grok": 0])
-    #expect(ingestion["events"] as? [String: Int] == ["codex": 1, "claude": 0, "piAgent": 0, "grok": 0])
+    #expect(ingestion["trackedFiles"] as? [String: Int] == ["codex": 1, "claude": 0, "piAgent": 0])
+    #expect(ingestion["events"] as? [String: Int] == ["codex": 1, "claude": 0, "piAgent": 0])
     #expect(ingestion["unpricedModels"] as? [String] == [])
     let logRoots = try #require(ingestion["logRoots"] as? [[String: Any]])
-    #expect(logRoots.count == 5)
+    #expect(logRoots.count == 4)
     #expect(logRoots.allSatisfy { $0["exists"] as? Bool == true })
 
     let quota = try #require(report["quota"] as? [String: Any])
     let codex = try #require(quota["codex"] as? [String: Any])
     #expect(codex["state"] as? String == "available")
-    for provider in ["claude", "grok"] {
-      let status = try #require(quota[provider] as? [String: Any], "\(provider)")
-      #expect(status["state"] as? String == "unavailable", "\(provider)")
-      #expect(status["reason"] as? String == "binaryNotFound", "\(provider)")
-      #expect(status["snapshot"] == nil, "\(provider)")
-    }
+    let claude = try #require(quota["claude"] as? [String: Any])
+    #expect(claude["state"] as? String == "unavailable")
+    #expect(claude["reason"] as? String == "binaryNotFound")
+    #expect(claude["snapshot"] == nil)
   }
 
   @Test(arguments: [ProviderUpstreamAccess.Denial.restrictedRegion, .unknownRegion])
@@ -61,7 +58,6 @@ struct SystemReportTests {
     let sources = QuotaSources(
       codex: CodexQuotaSource(tool: tool),
       claude: ClaudeQuotaSource(tool: tool),
-      grok: GrokQuotaSource(tool: tool),
     )
 
     try #"{"country":"SG"}"#.write(to: region, atomically: true, encoding: .utf8)
@@ -83,7 +79,7 @@ struct SystemReportTests {
     let report = try #require(JSONSerialization.jsonObject(with: data) as? [String: Any])
     let quota = try #require(report["quota"] as? [String: [String: String]])
     let paused = ["state": "paused", "reason": denial.rawValue]
-    #expect(quota == ["codex": paused, "claude": paused, "grok": paused])
+    #expect(quota == ["codex": paused, "claude": paused])
     #expect(!FileManager.default.fileExists(atPath: cli.argumentsFile.path))
 
     try #"{"country":"SG"}"#.write(to: region, atomically: true, encoding: .utf8)
@@ -104,20 +100,15 @@ struct SystemReportTests {
         + "\n",
       to: workspace.piSessions.appending(path: "session.jsonl"),
     )
-    let grokSession = workspace.grokSessions.appending(path: "project/s", directoryHint: .isDirectory)
-    try workspace.write("{}", to: grokSession.appending(path: "summary.json"))
-    try workspace.write(GrokLog.turn(eventID: "s-1") + "\n", to: grokSession.appending(path: "updates.jsonl"))
 
     let codexExecutable = try quotaWorkspace.makeAppServer(quotaResponse: Self.codexQuotaResponse)
     let claudeExecutable = try ClaudeQuotaTestWorkspace(root: scratch.makeTemporaryDirectory()).makeCLI()
-    let grokExecutable = try GrokQuotaTestWorkspace(root: scratch.makeTemporaryDirectory()).makeAgent()
 
     let data = try await SystemReport.generate(
       pipeline: workspace.makePipeline(),
       quotaSources: QuotaSources(
         codex: CodexQuotaSource(tool: CommandLineTool(candidates: [codexExecutable])),
         claude: ClaudeQuotaSource(tool: CommandLineTool(candidates: [claudeExecutable])),
-        grok: GrokQuotaSource(tool: CommandLineTool(candidates: [grokExecutable])),
       ),
       at: UsageFixture.timestamp,
     )
@@ -143,25 +134,17 @@ struct SystemReportTests {
       "quota.codex.snapshot.windows[].title",
       "quota.codex.snapshot.windows[].usedPercent",
       "quota.codex.state",
-      "quota.grok.snapshot.plan",
-      "quota.grok.snapshot.windows[].resetsAt",
-      "quota.grok.snapshot.windows[].title",
-      "quota.grok.snapshot.windows[].usedPercent",
-      "quota.grok.state",
       "usage.ingestion.events.claude",
       "usage.ingestion.events.codex",
-      "usage.ingestion.events.grok",
       "usage.ingestion.events.piAgent",
       "usage.ingestion.logRoots[].exists",
       "usage.ingestion.logRoots[].path",
       "usage.ingestion.logRoots[].provider",
       "usage.ingestion.malformedLines.claude",
       "usage.ingestion.malformedLines.codex",
-      "usage.ingestion.malformedLines.grok",
       "usage.ingestion.malformedLines.piAgent",
       "usage.ingestion.trackedFiles.claude",
       "usage.ingestion.trackedFiles.codex",
-      "usage.ingestion.trackedFiles.grok",
       "usage.ingestion.trackedFiles.piAgent",
       "usage.ingestion.unpricedModels",
       "usage.snapshot.summary.last7Days.costChange.increase.fraction",
@@ -171,7 +154,7 @@ struct SystemReportTests {
       "usage.snapshot.summary.today.current.cost",
       "usage.snapshot.summary.today.current.processedTokens",
     ]
-    + ["claude", "codex", "grok", "piAgent"].flatMap { provider in
+    + ["claude", "codex", "piAgent"].flatMap { provider in
       [
         "dailyLast30Days[].date",
         "dailyLast30Days[].usage.cost",
