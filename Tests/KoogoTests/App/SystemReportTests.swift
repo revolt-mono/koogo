@@ -1,4 +1,5 @@
 import Foundation
+import Synchronization
 import Testing
 
 @testable import Koogo
@@ -52,22 +53,18 @@ struct SystemReportTests {
     denial: ProviderUpstreamAccess.Denial
   ) async throws {
     let cli = CodexQuotaTestWorkspace(root: try scratch.makeTemporaryDirectory())
-    let region = cli.root.appending(path: "region.json")
-    let access = ProviderUpstreamAccess { try ProviderUpstreamAccess.response(String(contentsOf: region, encoding: .utf8)) }
+    let currentDenial = Mutex<ProviderUpstreamAccess.Denial?>(nil)
+    let access = ProviderUpstreamAccess { currentDenial.withLock { $0 } }
     let tool = try CommandLineTool(candidates: [cli.makeAppServer()], access: access)
     let sources = QuotaSources(
       codex: CodexQuotaSource(tool: tool),
       claude: ClaudeQuotaSource(tool: tool),
     )
 
-    try #"{"country":"Singapore","country_code":"SG"}"#.write(to: region, atomically: true, encoding: .utf8)
     let snapshot = try await sources.codex.load().get()
     let credit = try #require(snapshot.resetCredits?.credits?.first)
     try FileManager.default.removeItem(at: cli.argumentsFile)
-    switch denial {
-    case .restrictedRegion: try #"{"country":"China","country_code":"CN"}"#.write(to: region, atomically: true, encoding: .utf8)
-    case .unknownRegion: try FileManager.default.removeItem(at: region)
-    }
+    currentDenial.withLock { $0 = denial }
 
     let result = await sources.codex.consume(CodexQuotaResetAttempt(credit: credit))
     #expect(result == .failure(.rejected(.upstreamDenied(denial))))
@@ -82,7 +79,7 @@ struct SystemReportTests {
     #expect(quota == ["codex": paused, "claude": paused])
     #expect(!FileManager.default.fileExists(atPath: cli.argumentsFile.path))
 
-    try #"{"country":"Singapore","country_code":"SG"}"#.write(to: region, atomically: true, encoding: .utf8)
+    currentDenial.withLock { $0 = nil }
     #expect(await sources.codex.load() == .available(snapshot))
   }
 
