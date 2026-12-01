@@ -20,10 +20,10 @@ struct LingeringApp: Sendable {
   }
 
   let name: String
+  let processes: [RemainingProcess]
 
   /// launch services serial number, an immutable cf object.
   fileprivate nonisolated(unsafe) let serialNumber: CFTypeRef
-  fileprivate let processes: [RemainingProcess]
 }
 
 struct LingeringApps: Sendable {
@@ -35,13 +35,6 @@ struct LingeringApps: Sendable {
   }
 
   let values: [LingeringApp]
-
-  var summary: String {
-    values.lazy.map { app in
-      "\(app.name) (\(Set(app.processes.map(\.name)).sorted().joined(separator: ", ")))"
-    }
-    .joined(separator: ", ")
-  }
 
   @concurrent
   func forceTerminate() async throws {

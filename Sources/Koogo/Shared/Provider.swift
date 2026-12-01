@@ -13,14 +13,6 @@ enum Provider: String, CaseIterable, Sendable, Codable, CodingKeyRepresentable {
     }
   }
 
-  var symbolAsset: String {
-    switch self {
-    case .codex: "OpenAISymbol"
-    case .claude: "ClaudeSymbol"
-    case .piAgent: "PiSymbol"
-    }
-  }
-
   var quota: QuotaProvider? {
     QuotaProvider.allCases.first { $0.provider == self }
   }

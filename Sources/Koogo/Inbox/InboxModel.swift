@@ -18,15 +18,6 @@ final class InboxModel {
     todos.contains(where: \.isCompleted)
   }
 
-  var openSummary: String {
-    let open = todos.filter { !$0.isCompleted }
-    let counts = TodoPriority.allCases.reversed().compactMap { priority in
-      let count = open.count { $0.priority == priority }
-      return count > 0 ? "\(count) \(priority.title)" : nil
-    }
-    return counts.isEmpty ? "no open todos" : counts.joined(separator: ", ")
-  }
-
   func add(_ text: TodoText, priority: TodoPriority) {
     todos.insert(Todo(id: UUID(), text: text, priority: priority), at: 0)
   }

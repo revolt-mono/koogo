@@ -42,14 +42,6 @@ struct OrphanedAgentProcesses: Sendable {
 
   let values: [OrphanedAgentProcess]
 
-  var summary: String {
-    OrphanedAgentProcess.providers.compactMap { provider in
-      let count = values.count { $0.provider == provider }
-      return count > 0 ? "\(count) \(provider.title.lowercased())" : nil
-    }
-    .joined(separator: ", ")
-  }
-
   @concurrent
   static func running() async throws -> OrphanedAgentProcesses? {
     guard let pids = LibProc.currentUserPIDs() else { throw Failure.scan }

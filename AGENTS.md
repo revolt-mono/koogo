@@ -21,6 +21,7 @@ all `swift` commands require `DEVELOPER_DIR=/Applications/Xcode-beta.app/Content
 
 - `Sources/Koogo` slice graph (`SliceDependencyTests`): features name only `Shared` and other features' models via environment; `Panel` and `Settings` lay out features; `App` composes all.
 - multi-slice pages in `Panel`; slice control layout in `Settings`; a slice filling a settings tab owns its sections.
+- user-facing text and styling in `Views/`: `<Slice>Formatting.swift` if tested or shared by views, else the view file. `LocalizedError` descriptions stay with the error.
 - `KoogoApp` starts models; no launch effects in init. document lifetime and starter on each model.
 - outcomes that must outlive their initiating view belong in model state, not return values.
 - default to swiftui primitives. appkit only when swiftui lacks a clean solution. hand-roll ui components only on request.

@@ -140,3 +140,13 @@ private struct ProviderUsageRow: View {
     .frame(maxWidth: .infinity)
   }
 }
+
+extension Provider {
+  fileprivate var symbolAsset: String {
+    switch self {
+    case .codex: "OpenAISymbol"
+    case .claude: "ClaudeSymbol"
+    case .piAgent: "PiSymbol"
+    }
+  }
+}

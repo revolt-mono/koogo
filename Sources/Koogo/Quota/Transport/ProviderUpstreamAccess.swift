@@ -4,13 +4,6 @@ struct ProviderUpstreamAccess: Sendable {
   enum Denial: String, Error, Encodable {
     case restrictedRegion
     case unknownRegion
-
-    var message: String {
-      switch self {
-      case .restrictedRegion: "Provider access paused in this region."
-      case .unknownRegion: "Provider access paused. Region unknown."
-      }
-    }
   }
 
   static let live = ProviderUpstreamAccess {
