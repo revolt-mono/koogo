@@ -15,7 +15,7 @@ final class BreakReminderNotificationCenter: NSObject, BreakReminderNotification
     do {
       try await center.add(Self.request(after: duration))
     } catch {
-      Logger.app.warning("break reminder scheduling failed: \(error, privacy: .public)")
+      Logger.breakReminder.warning("break reminder scheduling failed: \(error, privacy: .public)")
       throw .schedulingFailed
     }
   }
@@ -61,7 +61,7 @@ final class BreakReminderNotificationCenter: NSObject, BreakReminderNotification
     do {
       isAuthorized = try await center.requestAuthorization(options: [.alert, .sound])
     } catch {
-      Logger.app.warning("break reminder authorization failed: \(error, privacy: .public)")
+      Logger.breakReminder.warning("break reminder authorization failed: \(error, privacy: .public)")
       throw .schedulingFailed
     }
     guard isAuthorized else {

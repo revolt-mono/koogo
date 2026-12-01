@@ -54,7 +54,7 @@ private struct DisplaySleepAssertion: ~Copyable {
       &id,
     )
     guard status == kIOReturnSuccess else {
-      Logger.app.warning("could not create keep awake assertion: \(status, privacy: .public)")
+      Logger.keepAwake.warning("could not create keep awake assertion: \(status, privacy: .public)")
       return nil
     }
     self.id = id
