@@ -37,6 +37,8 @@ jobs:
       - name: lint
         run: script/format.sh --lint
       - run: swift test
+      - name: memory regressions
+        run: KOOGO_MEMORY_TESTS=1 swift test --filter 'LogStoreMemoryTests|UsageEventIndexMemoryTests'
       - name: import signing identity
         env:
           P12_BASE64: ${{ secrets.KOOGO_SIGNING_P12_BASE64 }}

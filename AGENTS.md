@@ -1,6 +1,6 @@
 ## repository rules
 
-- follow [airbnb swift style](https://github.com/airbnb/swift), including rules beyond formatter coverage. no `// MARK:` comments.
+- follow [airbnb swift style](https://github.com/airbnb/swift), including rules beyond formatter coverage.
 - treat `refs/` as read-only; never edit or import from that directory.
 - remove obsolete paths directly; add no compatibility layers, fallbacks, or migrations.
 - keep public pull requests, commits, generated files, and docs free of private names, internal context, customer data, and ai attribution.
@@ -15,10 +15,12 @@ all `swift` commands require `DEVELOPER_DIR=/Applications/Xcode-beta.app/Content
 - report: `swift run Koogo --report` (signed bundle: `script/build_and_run.sh report`)
 - benchmark: `swift run -c release Koogo --benchmark [home]`
 - telemetry: `script/build_and_run.sh telemetry`
+- popover clicks: `swift script/verify_popovers.swift` (signed app, panel open)
 
 ## architecture and ui
 
-- `Sources/Koogo` slice dependencies: only `Shared` and other slices' models via environment. multi-slice pages in `Panel`; slice control layout in `Settings`.
+- `Sources/Koogo` slice graph (`SliceDependencyTests`): features name only `Shared` and other features' models via environment; `Panel` and `Settings` lay out features; `App` composes all.
+- multi-slice pages in `Panel`; slice control layout in `Settings`; a slice filling a settings tab owns its sections.
 - `KoogoApp` starts models; no launch effects in init. document lifetime and starter on each model.
 - outcomes that must outlive their initiating view belong in model state, not return values.
 - default to swiftui primitives. appkit only when swiftui lacks a clean solution. hand-roll ui components only on request.

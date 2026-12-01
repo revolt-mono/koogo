@@ -6,3 +6,21 @@ custom_rules:
     regex: '\.formatted\(\s*(\)|date:|\.(number|dateTime|percent|currency|units|time)\b)'
     message: Render user-visible text with a format style that carries Locale.display.
     severity: error
+  mark_comment:
+    name: Mark Comment
+    regex: '//\s*MARK:'
+    message: Split the file or rely on declaration order instead of marks.
+    severity: error
+  test_scratch:
+    name: Test Scratch
+    included: 'Tests/.*\.swift'
+    excluded: 'Tests/KoogoTests/Support/.*'
+    regex: '\.temporaryDirectory|NSTemporaryDirectory|UserDefaults[.(]'
+    message: Take temporary directories and defaults from Scratch.
+    severity: error
+  dropped_input_in_ui:
+    name: Dropped Input In UI
+    included: 'Sources/Koogo/(.+/Views|Panel|Settings)/.*\.swift'
+    regex: 'malformedLines|unpricedModels|droppedInput'
+    message: Report dropped input through telemetry and --report, never in views.
+    severity: error
