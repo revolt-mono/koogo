@@ -12,7 +12,7 @@ final class UsageModel {
 
   private(set) var snapshot: UsageSnapshot?
 
-  func refresh(providers: [Provider]) {
+  func refresh(_ providers: [Provider]) {
     guard case .idle = state else {
       state = .running(queued: providers)
       return
@@ -24,7 +24,7 @@ final class UsageModel {
       let finished = state
       state = .idle
       if case .running(let queued?) = finished {
-        refresh(providers: queued)
+        refresh(queued)
       }
     }
   }

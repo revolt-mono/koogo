@@ -19,9 +19,9 @@ struct UsageModelTests {
     let model = UsageModel(pipeline: workspace.makePipeline()) { date }
 
     #expect(model.snapshot == nil)
-    model.refresh(providers: Provider.allCases)
+    model.refresh(Provider.allCases)
     date.addTimeInterval(86_400)
-    model.refresh(providers: Provider.allCases)
+    model.refresh(Provider.allCases)
 
     try await Poll.until { model.snapshot?.todayTokens(.codex) == 0 }
     #expect(model.snapshot?.providers[.codex]?.periods[.last30Days].total.processedTokens == 120)
@@ -35,8 +35,8 @@ struct UsageModelTests {
     )
     let model = UsageModel(pipeline: workspace.makePipeline(), now: { UsageFixture.timestamp })
 
-    model.refresh(providers: Provider.allCases)
-    model.refresh(providers: [.claude, .piAgent])
+    model.refresh(Provider.allCases)
+    model.refresh([.claude, .piAgent])
     try await Poll.until { model.snapshot != nil && model.snapshot?.providers[.codex] == nil }
 
     let snapshot = try #require(model.snapshot)
@@ -50,12 +50,12 @@ struct UsageModelTests {
     try FileManager.default.removeItem(at: piHome)
     let model = UsageModel(pipeline: workspace.makePipeline(), now: { UsageFixture.timestamp })
 
-    model.refresh(providers: Provider.allCases)
+    model.refresh(Provider.allCases)
     try await Poll.until { model.snapshot != nil }
     #expect(model.snapshot.map { Set($0.providers.keys) } == [.codex, .claude])
 
     try FileManager.default.createDirectory(at: piHome, withIntermediateDirectories: true)
-    model.refresh(providers: Provider.allCases)
+    model.refresh(Provider.allCases)
     try await Poll.until { model.snapshot?.providers[.piAgent] != nil }
     #expect(model.snapshot.map { Set($0.providers.keys) } == Set(Provider.allCases))
   }

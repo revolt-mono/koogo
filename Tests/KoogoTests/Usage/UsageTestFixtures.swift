@@ -162,7 +162,7 @@ extension UsageSnapshot {
     for event in events {
       builder.add(event)
     }
-    self = builder.snapshot(modelNames: UsageModelNames())
+    self = builder.snapshot(modelName: UsageModelNames().name)
   }
 }
 
@@ -175,5 +175,22 @@ extension UsageEventIndex {
 
   var count: Int {
     events.count
+  }
+}
+
+extension Data {
+  /// a frame of stored blocks with a 1 MiB window needs no compressor; each block holds at most 128 KiB.
+  static func zstdFrame(of text: String) -> Data {
+    var frame = Data([0x28, 0xB5, 0x2F, 0xFD, 0x00, 0x50])
+    let bytes = Array(text.utf8)
+    var offset = 0
+    repeat {
+      let block = bytes[offset...].prefix(1 << 17)
+      let header = UInt32(block.count) << 3 | (block.endIndex == bytes.count ? 1 : 0)
+      frame.append(contentsOf: [UInt8(header & 0xFF), UInt8(header >> 8 & 0xFF), UInt8(header >> 16 & 0xFF)])
+      frame.append(contentsOf: block)
+      offset = block.endIndex
+    } while offset < bytes.count
+    return frame
   }
 }

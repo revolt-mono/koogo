@@ -68,7 +68,7 @@ struct LogStore: ~Copyable {
       trackedFiles: trackedFiles,
       events: events,
       malformedLines: malformedLines,
-      unpricedModels: unpricedModels.sorted().map(\.rawValue),
+      unpricedModels: unpricedModels.sorted(),
     )
   }
 

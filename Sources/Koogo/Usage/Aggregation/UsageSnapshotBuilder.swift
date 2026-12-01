@@ -13,7 +13,7 @@ struct UsageSnapshotBuilder {
     usage[event.provider]?.add(event.record, day: day)
   }
 
-  func snapshot(modelNames: UsageModelNames) -> UsageSnapshot {
+  func snapshot(modelName: (ModelID, Provider) -> String) -> UsageSnapshot {
     var providers = [Provider: ProviderUsageSnapshot]()
     for case (let provider, let daily?) in usage.entries {
       providers[provider] = ProviderUsageSnapshot(
@@ -21,7 +21,7 @@ struct UsageSnapshotBuilder {
           let days = 0..<period.dayCount
           return ProviderUsagePeriodSnapshot(
             total: daily.total(days: days),
-            models: daily.models(days: days) { modelNames.name(of: $0, billedBy: provider) },
+            models: daily.models(days: days) { modelName($0, provider) },
           )
         },
         dailyLast30Days: intervals.last30DayStarts.enumerated().reversed().map { day, start in

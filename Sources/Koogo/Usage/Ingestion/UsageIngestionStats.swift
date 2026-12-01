@@ -9,5 +9,5 @@ struct UsageIngestionStats: Sendable, Encodable {
   let trackedFiles: EnumMap<Provider, Int>
   let events: EnumMap<Provider, Int>
   let malformedLines: EnumMap<Provider, Int>
-  let unpricedModels: [String]
+  let unpricedModels: [ModelID]
 }

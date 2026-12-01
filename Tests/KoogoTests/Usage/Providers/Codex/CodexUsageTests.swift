@@ -75,6 +75,14 @@ struct CodexUsageTests {
   }
 
   @Test
+  func `codex uses the logged total tokens`() throws {
+    var parser = try parserInTurn()
+    let usage = CodexLog.usage(input: 100, output: 20).replacing(#""total_tokens":120"#, with: #""total_tokens":150"#)
+
+    try #expect(parser.parse(CodexLog.tokenUsageRecord(usage))?.event?.record.processedTokens == 150)
+  }
+
+  @Test
   func `codex rejects records missing usage or timestamp`() throws {
     var parser = try parserInTurn()
     let request = CodexLog.usage(input: 100, output: 20)

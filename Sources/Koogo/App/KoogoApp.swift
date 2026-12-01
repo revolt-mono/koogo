@@ -8,7 +8,7 @@ struct KoogoApp: App {
     // koogo's text inputs never autofill.
     UserDefaults.standard.register(defaults: ["NSAutoFillHeuristicsEnabled": false])
     let models = AppModels()
-    models.usage.refresh(providers: models.preferences.usageProviders)
+    models.usage.refresh(models.preferences.usageProviders)
     models.quota.refresh(models.preferences.quotaProviders)
     models.update.start()
     models.mouse.start()

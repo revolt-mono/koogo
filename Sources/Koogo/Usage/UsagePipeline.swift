@@ -27,7 +27,7 @@ actor UsagePipeline {
     var builder = UsageSnapshotBuilder(providers: providers, intervals: intervals)
     let ingestion = store.collect { builder.add($0) }
     log(ingestion, duration: ContinuousClock.now - started)
-    return UsageReport(ingestion: ingestion, snapshot: builder.snapshot(modelNames: modelNames))
+    return UsageReport(ingestion: ingestion, snapshot: builder.snapshot(modelName: modelNames.name))
   }
 
   private let home: URL
@@ -50,7 +50,7 @@ actor UsagePipeline {
       Logger.usage.warning("dropped malformed lines: \(counts, privacy: .public)")
     }
     if !ingestion.unpricedModels.isEmpty {
-      let models = ingestion.unpricedModels.joined(separator: ",")
+      let models = ingestion.unpricedModels.map(\.rawValue).joined(separator: ",")
       Logger.usage.warning("dropped events without a price: \(models, privacy: .public)")
     }
   }

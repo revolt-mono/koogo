@@ -27,7 +27,7 @@ struct UsagePage: View {
       }
     }
     .task(id: preferences.usageProviders) {
-      usageModel.refresh(providers: preferences.usageProviders)
+      usageModel.refresh(preferences.usageProviders)
     }
     .task(id: dueQuota) {
       quotaModel.refresh(dueQuota)
