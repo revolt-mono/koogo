@@ -2,15 +2,9 @@ import Shimmer
 import SwiftUI
 
 struct PanelPageContent<Value, Content: View>: View {
-  init(_ value: Value?, loading loadingText: String, @ContentBuilder content: @escaping (Value) -> Content) {
-    self.value = value
-    self.loadingText = loadingText
-    self.content = content
-  }
-
   let value: Value?
   let loadingText: String
-  let content: (Value) -> Content
+  @ContentBuilder let content: (Value) -> Content
 
   var body: some View {
     ZStack(alignment: .top) {

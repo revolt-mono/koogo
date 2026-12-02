@@ -1,6 +1,6 @@
 struct EnumMap<Key: CaseIterable & Hashable, Value> where Key.AllCases == [Key] {
-  init(_ make: (Key) throws -> Value) rethrows {
-    values = try Key.allCases.map(make)
+  init(_ make: (Key) -> Value) {
+    values = Key.allCases.map(make)
   }
 
   private(set) var values: [Value]

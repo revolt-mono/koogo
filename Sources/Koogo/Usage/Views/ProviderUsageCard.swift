@@ -36,7 +36,7 @@ private struct ProviderUsagePeriodRow: View {
   let usage: ProviderUsagePeriodSnapshot
 
   var body: some View {
-    PanelDisclosure {
+    PanelDisclosure { _ in
       HStack(spacing: 4) {
         ProviderUsageRow(title: period.title, usage: usage.total)
 

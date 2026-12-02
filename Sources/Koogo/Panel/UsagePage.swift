@@ -8,7 +8,7 @@ struct UsagePage: View {
     let awaitedQuota = preferences.quotaProviders.filter { quotaModel.statuses[$0].latest == nil }
     // every page takes this page's height, so the quota its placeholder awaits is due even off screen.
     let dueQuota = isShown ? preferences.quotaProviders : awaitedQuota
-    PanelPageContent(awaitedQuota.isEmpty ? usageModel.snapshot : nil, loading: "Loading…") { snapshot in
+    PanelPageContent(value: awaitedQuota.isEmpty ? usageModel.snapshot : nil, loadingText: "Loading…") { snapshot in
       VStack(spacing: Self.cardsGapExcludingScrollMargin) {
         VStack(spacing: Self.headerGap) {
           UsageSummaryView(summary: snapshot.summary)

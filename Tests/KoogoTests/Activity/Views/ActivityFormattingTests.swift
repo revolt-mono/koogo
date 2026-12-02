@@ -19,6 +19,12 @@ struct ActivityFormattingTests {
   }
 
   @Test
+  func `battery estimates keep whole hours and minutes`() {
+    let supply = BatteryState.Supply.charging(timeToFull: .seconds(25 * 3_600 + 45 * 60 + 59))
+    #expect(supply.summary == "charging · 25h 45m to full")
+  }
+
+  @Test
   func `watts keep one decimal`() {
     #expect(Measure(watts: 14.26).text == "14.3 W")
     #expect(Measure(watts: 0).value == "0.0")

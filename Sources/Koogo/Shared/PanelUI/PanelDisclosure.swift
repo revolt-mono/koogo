@@ -55,9 +55,3 @@ struct PanelDisclosure<Label: View, Content: View>: View {
 
   @State private var isPresented = false
 }
-
-extension PanelDisclosure {
-  init(@ContentBuilder label: @escaping () -> Label, @ContentBuilder content: @escaping () -> Content) {
-    self.init(label: { _ in label() }, content: content)
-  }
-}

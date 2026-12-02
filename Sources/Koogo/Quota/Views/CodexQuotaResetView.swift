@@ -2,7 +2,7 @@ import SwiftUI
 
 struct CodexQuotaResetView: View {
   var body: some View {
-    PanelDisclosure {
+    PanelDisclosure { _ in
       HStack(spacing: 4) {
         if let credits = quota.codexResetCredits {
           let noun = credits.availableCount == 1 ? "banked reset" : "banked resets"

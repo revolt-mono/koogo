@@ -4,7 +4,7 @@ struct ActivityPage: View {
   let isShown: Bool
 
   var body: some View {
-    PanelPageContent(activityModel.latest, loading: "Sampling…") { sample in
+    PanelPageContent(value: activityModel.latest, loadingText: "Sampling…") { sample in
       ScrollView {
         VStack(alignment: .leading, spacing: PanelLayout.gap) {
           HStack(alignment: .top, spacing: PanelLayout.gap) {
