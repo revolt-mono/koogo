@@ -1,4 +1,3 @@
-import Darwin
 import Foundation
 import os
 
@@ -8,14 +7,10 @@ struct PiModelCatalog: Sendable {
   }
 
   mutating func refresh(home: URL) {
-    let storeURL = home.appending(path: "models-store.json", directoryHint: .notDirectory)
-    let customURL = home.appending(path: "models.json", directoryHint: .notDirectory)
-    let versions = [storeURL, customURL].map(SourceVersion.init)
-    guard versions != sourceVersions else {
-      return
-    }
-    sourceVersions = versions
-    names = Self.names(storeURL: storeURL, customURL: customURL)
+    names = Self.names(
+      storeURL: home.appending(path: "models-store.json", directoryHint: .notDirectory),
+      customURL: home.appending(path: "models.json", directoryHint: .notDirectory),
+    )
   }
 
   func name(of model: ModelID) -> String? {
@@ -49,25 +44,7 @@ struct PiModelCatalog: Sendable {
     let providers: [String: CustomProvider]
   }
 
-  /// file change time advances on writes, renames, and attribute changes, and cannot be set back.
-  private struct SourceVersion: Equatable {
-    init?(_ url: URL) {
-      var status = Darwin.stat()
-      guard stat(url.path, &status) == 0 else {
-        return nil
-      }
-      identity = UsageFileMetadata.Identity(status)
-      changeSeconds = status.st_ctimespec.tv_sec
-      changeNanoseconds = status.st_ctimespec.tv_nsec
-    }
-
-    let identity: UsageFileMetadata.Identity
-    let changeSeconds: Int
-    let changeNanoseconds: Int
-  }
-
   private var names = [ModelID: String]()
-  private var sourceVersions: [SourceVersion?] = [nil, nil]
 
   private static func names(storeURL: URL, customURL: URL) -> [ModelID: String] {
     var names = [ModelID: String]()
