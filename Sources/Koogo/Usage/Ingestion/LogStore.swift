@@ -51,12 +51,12 @@ struct LogStore: ~Copyable {
       trackedFiles[log.provider] += 1
       malformedLines[log.provider] += log.droppedInput.malformedLines
       unpricedModels.formUnion(log.droppedInput.unpricedModels(since: windowStart))
-      events += log.events
+      events += log.events.filter { $0.record.timestamp >= windowStart }
     }
 
     events.keepLatestRevisions()
     var eventCounts = EnumMap<Provider, Int> { _ in 0 }
-    for event in events where event.record.timestamp >= windowStart {
+    for event in events {
       eventCounts[event.provider] += 1
       visit(event)
     }
