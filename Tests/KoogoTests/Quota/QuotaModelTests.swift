@@ -55,41 +55,19 @@ struct QuotaModelTests {
   }
 
   @Test
-  func `cooldown ends a minute after a reading and a day after a refusal`() async throws {
-    let source = ScriptedQuotaSource([
-      .available(.stub(1)),
-      .available(.stub(2)),
-      .unavailable(.noPlan),
-      .available(.stub(3)),
-    ])
-    var now = ContinuousClock.now
-    let model = QuotaModel(sources: .scripted(claude: source), monotonicNow: { now })
+  func `cooldown ends a minute after a reading and a day after a refusal`() {
+    let readAt = ContinuousClock.now
+    let cooldowns: [(QuotaReading, Duration)] = [
+      (.available(.stub()), .seconds(60)),
+      (.unavailable(.noPlan), .seconds(24 * 60 * 60)),
+    ]
 
-    model.refresh([.claude])
-    try await Poll.until { !model.statuses[.claude].isBusy }
-    now += .seconds(60) - .milliseconds(1)
-    model.refresh([.claude])
-    #expect(!model.statuses[.claude].isBusy)
-
-    now += .milliseconds(1)
-    model.refresh([.claude])
-    #expect(model.statuses[.claude].isBusy)
-    try await Poll.until { !model.statuses[.claude].isBusy }
-    #expect(model.statuses[.claude].latest == .available(.stub(2)))
-
-    now += .seconds(60)
-    model.refresh([.claude])
-    try await Poll.until { !model.statuses[.claude].isBusy }
-    #expect(model.statuses[.claude].latest == .unavailable(.noPlan))
-    now += .seconds(24 * 60 * 60) - .milliseconds(1)
-    model.refresh([.claude])
-    #expect(!model.statuses[.claude].isBusy)
-
-    now += .milliseconds(1)
-    model.refresh([.claude])
-    try await Poll.until { !model.statuses[.claude].isBusy }
-    #expect(model.statuses[.claude].latest == .available(.stub(3)))
-    #expect(source.loads.withLock { $0 } == 4)
+    for (reading, cooldown) in cooldowns {
+      let status = QuotaStatus.read(reading, since: readAt)
+      #expect(!status.isDue(at: readAt + cooldown - .milliseconds(1)), "\(reading)")
+      #expect(status.isDue(at: readAt + cooldown), "\(reading)")
+    }
+    #expect(QuotaStatus.read(.unavailable(.timedOut), since: readAt).isDue(at: readAt))
   }
 
   @Test
