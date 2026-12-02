@@ -38,24 +38,25 @@ struct LogStore: ~Copyable {
     var trackedFiles = EnumMap<Provider, Int> { _ in 0 }
     var malformedLines = EnumMap<Provider, Int> { _ in 0 }
     var unpricedModels = Set<ModelID>()
-    var indexes = [UsageEventIndex]()
+    var events = [UsageEvent]()
     // path order makes an exact tie between logs keep the first path's copy.
     for (_, entry) in entries.sorted(by: { $0.key < $1.key }) {
       trackedFiles[entry.provider] += 1
       malformedLines[entry.provider] += entry.log.droppedInput.malformedLines
       unpricedModels.formUnion(entry.log.droppedInput.unpricedModels)
-      indexes.append(entry.log.events)
+      events += entry.log.events
     }
 
-    var events = EnumMap<Provider, Int> { _ in 0 }
-    UsageEventIndex.forEachUnique(in: indexes) { event in
-      events[event.provider] += 1
+    events.keepLatestRevisions()
+    var eventCounts = EnumMap<Provider, Int> { _ in 0 }
+    for event in events {
+      eventCounts[event.provider] += 1
       visit(event)
     }
     return UsageIngestionStats(
       logRoots: logRoots,
       trackedFiles: trackedFiles,
-      events: events,
+      events: eventCounts,
       malformedLines: malformedLines,
       unpricedModels: unpricedModels.sorted(),
     )

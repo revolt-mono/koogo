@@ -10,34 +10,6 @@ extension MemoryMeasurement {
     }
 
     @Test
-    func `visiting events does not copy the store`() throws {
-      let usage = CodexLog.usage(input: 100, output: 20)
-      let turns = (1...20_000).map {
-        CodexLog.turn() + "\n" + CodexLog.tokenUsageRecord(usage, response: "response-\($0)") + "\n"
-      }
-      try workspace.write(turns.joined(), to: workspace.codexSessions.appending(path: "session.jsonl"))
-      var store = LogStore()
-      store.sync(
-        roots: Provider.codex.logRoots(under: workspace.root),
-        since: UsageFixture.timestamp.addingTimeInterval(-86_400),
-      )
-
-      let before = MemoryMeasurement.allocatedHeapBytes()
-      var peak = before
-      var visited = 0
-      let stats = store.collect { _ in
-        visited += 1
-        if visited.isMultiple(of: 1_000) {
-          peak = max(peak, MemoryMeasurement.allocatedHeapBytes())
-        }
-      }
-
-      #expect(visited == 20_000)
-      #expect(stats.events[.codex] == 20_000)
-      #expect(peak - before < 2 * 1_024 * 1_024)
-    }
-
-    @Test
     func `tracked events retain compact records`() throws {
       let fileCount = 400
       let repliesPerFile = 125

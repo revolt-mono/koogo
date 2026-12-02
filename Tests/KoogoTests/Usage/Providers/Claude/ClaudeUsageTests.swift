@@ -139,14 +139,9 @@ struct ClaudeUsageTests {
       let bareCopy = try #require(parser.parse(bare)?.event)
       let detailedCopy = try #require(parser.parse(detailed)?.event)
 
-      for copies in [[bareCopy, detailedCopy], [detailedCopy, bareCopy]] {
-        var index = UsageEventIndex()
-        index.update { batch in
-          for copy in copies {
-            batch.insert(copy)
-          }
-        }
-        #expect(index.events.map(\.record.processedTokens) == [120], "\(detailed)")
+      for var copies in [[bareCopy, detailedCopy], [detailedCopy, bareCopy]] {
+        copies.keepLatestRevisions()
+        #expect(copies.map(\.record.processedTokens) == [120], "\(detailed)")
       }
     }
   }

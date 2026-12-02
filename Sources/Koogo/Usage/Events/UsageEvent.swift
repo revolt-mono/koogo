@@ -48,3 +48,32 @@ struct UsageEvent: Sendable {
     id.provider
   }
 }
+
+extension [UsageEvent] {
+  /// sorts by id and keeps the most complete revision of each event; an exact tie keeps the copy that came first.
+  mutating func keepLatestRevisions() {
+    sort { $0.id < $1.id }
+    var survivorCount = 0
+    for position in indices {
+      if survivorCount > 0, self[survivorCount - 1].id == self[position].id {
+        if self[survivorCount - 1].isSuperseded(by: self[position]) {
+          self[survivorCount - 1] = self[position]
+        }
+      } else {
+        self[survivorCount] = self[position]
+        survivorCount += 1
+      }
+    }
+    self = Array(self[..<survivorCount])
+  }
+}
+
+extension UsageEvent {
+  fileprivate func isSuperseded(by other: Self) -> Bool {
+    let rank = (other.revision.outputTokens, other.revision.metadataCompleteness, other.record.processedTokens)
+    let storedRank = (revision.outputTokens, revision.metadataCompleteness, record.processedTokens)
+    return rank == storedRank
+      ? other.record.timestamp < record.timestamp
+      : rank > storedRank
+  }
+}

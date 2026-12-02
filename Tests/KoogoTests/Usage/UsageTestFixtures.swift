@@ -147,18 +147,6 @@ extension UsageSnapshot {
   }
 }
 
-extension UsageEventIndex {
-  var events: [UsageEvent] {
-    var events = [UsageEvent]()
-    Self.forEachUnique(in: [self]) { events.append($0) }
-    return events
-  }
-
-  var count: Int {
-    events.count
-  }
-}
-
 extension Data {
   /// a frame of stored blocks with a 1 MiB window needs no compressor; each block holds at most 128 KiB.
   static func zstdFrame(of text: String) -> Data {

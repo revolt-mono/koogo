@@ -9,7 +9,7 @@ struct TrackedLog: Sendable {
     }
   }
 
-  private(set) var events = UsageEventIndex()
+  private(set) var events = [UsageEvent]()
   private(set) var droppedInput = DroppedInput()
 
   mutating func sync(observed metadata: UsageFileMetadata, since windowStart: Date) {
@@ -19,7 +19,7 @@ struct TrackedLog: Sendable {
   }
 
   mutating func discard(before windowStart: Date) {
-    events.discard(before: windowStart)
+    events.removeAll { $0.record.timestamp < windowStart }
     droppedInput.discard(before: windowStart)
   }
 
@@ -28,30 +28,30 @@ struct TrackedLog: Sendable {
 
   @discardableResult
   private mutating func read(since windowStart: Date) -> Bool {
-    events.update { batch in
-      file.read(
-        restart: {
-          parser = type(of: parser).init()
-          batch.removeAll()
-          droppedInput = DroppedInput()
-        },
-        consume: { line in
-          do {
-            switch try parser.parse(line) {
-            case .event(let event) where event.record.timestamp >= windowStart:
-              batch.insert(event)
-            case .unpricedModel(let model, let timestamp) where timestamp >= windowStart:
-              droppedInput.noteUnpricedModel(model, at: timestamp)
-            case .event,
-                 .unpricedModel,
-                 nil:
-              break
-            }
-          } catch {
-            droppedInput.noteMalformedLine()
+    let didRead = file.read(
+      restart: {
+        parser = type(of: parser).init()
+        events = []
+        droppedInput = DroppedInput()
+      },
+      consume: { line in
+        do {
+          switch try parser.parse(line) {
+          case .event(let event) where event.record.timestamp >= windowStart:
+            events.append(event)
+          case .unpricedModel(let model, let timestamp) where timestamp >= windowStart:
+            droppedInput.noteUnpricedModel(model, at: timestamp)
+          case .event,
+               .unpricedModel,
+               nil:
+            break
           }
-        },
-      )
-    }
+        } catch {
+          droppedInput.noteMalformedLine()
+        }
+      },
+    )
+    events.keepLatestRevisions()
+    return didRead
   }
 }
