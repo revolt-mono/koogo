@@ -101,7 +101,7 @@ private struct QuotaDeadlineLabel: View {
 
   var body: some View {
     TimelineView(.periodic(from: .now, by: 60)) { timeline in
-      Text("resets \(deadline.formatted(.timeRemaining(from: timeline.date)))")
+      Text("resets \(deadline.timeRemaining(from: timeline.date))")
     }
     .foregroundStyle(.secondary)
     .tooltip(deadline.formatted(.display(date: .complete, time: .shortened)))

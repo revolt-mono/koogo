@@ -24,12 +24,20 @@ struct DailyUsageChart: View {
               nil
             }
         }
-        .overlay {
+        .overlay(alignment: .top) {
           if let hoveredSlot, let day = usedDay(at: hoveredSlot) {
-            ChartAnnotationLayout(anchorX: (CGFloat(hoveredSlot) + 0.5) * slotWidth) {
-              UsageChartAnnotation(day: day)
-            }
-            .allowsHitTesting(false)
+            let anchorX = (CGFloat(hoveredSlot) + 0.5) * slotWidth
+            let chartWidth = geometry.size.width
+            UsageChartAnnotation(day: day)
+              .fixedSize()
+              .visualEffect { annotation, proxy in
+                let halfWidth = proxy.size.width / 2
+                return annotation.offset(
+                  x: min(max(anchorX, halfWidth), chartWidth - halfWidth) - chartWidth / 2,
+                  y: -proxy.size.height - 4,
+                )
+              }
+              .allowsHitTesting(false)
           }
         }
     }
@@ -74,39 +82,6 @@ private struct DotMatrixChart: SeriesShape {
   }
 
   private static let gap: CGFloat = 2
-}
-
-private struct ChartAnnotationLayout: Layout {
-  let anchorX: CGFloat
-
-  func sizeThatFits(
-    proposal: ProposedViewSize,
-    subviews _: Subviews,
-    cache _: inout (),
-  ) -> CGSize {
-    proposal.replacingUnspecifiedDimensions()
-  }
-
-  func placeSubviews(
-    in bounds: CGRect,
-    proposal _: ProposedViewSize,
-    subviews: Subviews,
-    cache _: inout (),
-  ) {
-    let annotation = subviews[0]
-    let size = annotation.sizeThatFits(.unspecified)
-    annotation.place(
-      at: CGPoint(
-        x: min(
-          max(bounds.minX + anchorX, bounds.minX + size.width / 2),
-          bounds.maxX - size.width / 2,
-        ),
-        y: bounds.minY - 4,
-      ),
-      anchor: .bottom,
-      proposal: .unspecified,
-    )
-  }
 }
 
 private struct UsageChartAnnotation: View {

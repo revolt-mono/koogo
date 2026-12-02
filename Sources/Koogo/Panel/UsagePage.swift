@@ -49,8 +49,6 @@ private struct ProviderCards: View {
 
   var body: some View {
     let margins = PanelLayout.pageScrollMargins
-    let gapsAboveCards = margins.top + PanelLayout.gap * CGFloat(max(cards.count - 1, 0))
-    let contentHeight = cards.reduce(0) { $0 + cardHeights[$1.provider] } + gapsAboveCards + margins.bottom
 
     ScrollView {
       VStack(spacing: PanelLayout.gap) {
@@ -65,15 +63,15 @@ private struct ProviderCards: View {
               QuotaSection(provider: quota)
             }
           }
-          .onGeometryChange(for: CGFloat.self, of: \.size.height) { cardHeights[card.provider] = $0 }
         }
       }
+      .onGeometryChange(for: CGFloat.self, of: \.size.height) { cardsHeight = $0 }
       .motionAnimation(.smooth(duration: 0.25), value: quotaModel.statuses)
     }
     .panelPageScroll()
-    .frame(height: min(contentHeight.rounded(.up), maxHeight))
+    .frame(height: min((margins.top + cardsHeight + margins.bottom).rounded(.up), maxHeight))
   }
 
   @Environment(QuotaModel.self) private var quotaModel
-  @State private var cardHeights = EnumMap<Provider, CGFloat> { _ in 0 }
+  @State private var cardsHeight: CGFloat = 0
 }

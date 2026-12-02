@@ -15,7 +15,7 @@ struct QuotaFormattingTests {
     ]
 
     for (interval, expected) in cases {
-      #expect(now.addingTimeInterval(interval).formatted(.timeRemaining(from: now)) == expected)
+      #expect(now.addingTimeInterval(interval).timeRemaining(from: now) == expected)
     }
   }
 }
