@@ -8,7 +8,7 @@ struct ClaudeQuotaSourceTests {
   func `fetch sends one isolated usage request and reads the plan windows`() async throws {
     let workspace = ClaudeQuotaTestWorkspace(root: try scratch.makeTemporaryDirectory())
     let executable = try workspace.makeCLI()
-    let snapshot = try await ClaudeQuotaSource(tool: CommandLineTool(candidates: [executable])).load().get()
+    let snapshot = try #require(await ClaudeQuotaSource(tool: CommandLineTool(candidates: [executable])).load().snapshot)
 
     #expect(snapshot.plan == "Max")
     #expect(snapshot.windows["Session"]?.usedPercent == 12)
@@ -108,7 +108,7 @@ struct ClaudeQuotaSourceTests {
       {"display_name":"Unstarted","utilization":null,"resets_at":null}]}
       """
     let executable = try workspace.makeCLI(output: ClaudeQuotaTestWorkspace.response(rateLimits: limits))
-    let snapshot = try await ClaudeQuotaSource(tool: CommandLineTool(candidates: [executable])).load().get()
+    let snapshot = try #require(await ClaudeQuotaSource(tool: CommandLineTool(candidates: [executable])).load().snapshot)
 
     #expect(snapshot.windows["Session"]?.usedPercent == 0)
     #expect(snapshot.windows["Session"]?.resetsAt == nil)

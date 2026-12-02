@@ -21,7 +21,7 @@ struct CodexQuotaResetTests {
     let executable = try workspace.makeAppServer(
       quotaResponse: CodexQuotaTestWorkspace.rateLimitsResponse(resetCount: 5, credits: credits)
     )
-    let snapshot = try await CodexQuotaSource(tool: CommandLineTool(candidates: [executable])).load().get()
+    let snapshot = try #require(await CodexQuotaSource(tool: CommandLineTool(candidates: [executable])).load().snapshot)
     let summary = try #require(snapshot.resetCredits)
     let details = try #require(summary.credits)
 
@@ -42,7 +42,7 @@ struct CodexQuotaResetTests {
       let executable = try workspace.makeAppServer(
         quotaResponse: CodexQuotaTestWorkspace.rateLimitsResponse(resetCount: 3, credits: credits)
       )
-      let snapshot = try await CodexQuotaSource(tool: CommandLineTool(candidates: [executable])).load().get()
+      let snapshot = try #require(await CodexQuotaSource(tool: CommandLineTool(candidates: [executable])).load().snapshot)
       let summary = try #require(snapshot.resetCredits)
       #expect(summary.availableCount == 3)
       #expect(summary.credits == (credits == "null" ? nil : []))
@@ -122,9 +122,6 @@ struct CodexQuotaResetTests {
     let workspace = CodexQuotaTestWorkspace(root: try scratch.makeTemporaryDirectory())
     let initializing = try workspace.makeAppServer(onStart: "while :; do :; done")
     let consuming = try workspace.makeAppServer(onConsume: "while :; do :; done")
-    // macos vets new executables on first launch, which can exceed the timeout below.
-    _ = await CodexQuotaSource(tool: CommandLineTool(candidates: [consuming])).load()
-
     let rejected = await CodexQuotaSource(
       tool: CommandLineTool(candidates: [initializing], timeout: .milliseconds(500))
     )

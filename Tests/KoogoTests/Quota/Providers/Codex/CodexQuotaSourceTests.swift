@@ -13,7 +13,7 @@ struct CodexQuotaSourceTests {
         """
     )
 
-    let snapshot = try await CodexQuotaSource(tool: CommandLineTool(candidates: [executable])).load().get()
+    let snapshot = try #require(await CodexQuotaSource(tool: CommandLineTool(candidates: [executable])).load().snapshot)
 
     #expect(
       snapshot.windows.map(\.title)
@@ -52,7 +52,7 @@ struct CodexQuotaSourceTests {
         """
     )
 
-    let snapshot = try await CodexQuotaSource(tool: CommandLineTool(candidates: [executable])).load().get()
+    let snapshot = try #require(await CodexQuotaSource(tool: CommandLineTool(candidates: [executable])).load().snapshot)
 
     #expect(snapshot.windows.map(\.title) == ["id_x", "id_y"])
   }
@@ -69,7 +69,7 @@ struct CodexQuotaSourceTests {
       )
     )
 
-    let snapshot = try await CodexQuotaSource(tool: CommandLineTool(candidates: [executable])).load().get()
+    let snapshot = try #require(await CodexQuotaSource(tool: CommandLineTool(candidates: [executable])).load().snapshot)
 
     #expect(snapshot.windows == [])
     #expect(snapshot.plan == "Pro 100")
@@ -84,7 +84,7 @@ struct CodexQuotaSourceTests {
       quotaResponse: CodexQuotaTestWorkspace.rateLimitsResponse(resetCount: -1, credits: "[]")
     )
 
-    let snapshot = try await CodexQuotaSource(tool: CommandLineTool(candidates: [executable])).load().get()
+    let snapshot = try #require(await CodexQuotaSource(tool: CommandLineTool(candidates: [executable])).load().snapshot)
 
     #expect(snapshot.windows["Session"]?.usedPercent == 25)
     #expect(snapshot.resetCredits == nil)
@@ -208,7 +208,7 @@ struct CodexQuotaSourceTests {
     fetch.cancel()
     let result = await fetch.value
 
-    #expect(throws: (any Error).self) { try result.get() }
+    #expect(result == .unavailable(.sessionFailed))
     #expect(ContinuousClock.now - cancellationStarted < .seconds(3))
     try await Poll.untilExit(pidIn: childMarker)
   }

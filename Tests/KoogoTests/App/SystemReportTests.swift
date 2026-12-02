@@ -61,7 +61,7 @@ struct SystemReportTests {
       claude: ClaudeQuotaSource(tool: tool),
     )
 
-    let snapshot = try await sources.codex.load().get()
+    let snapshot = try #require(await sources.codex.load().snapshot)
     let credit = try #require(snapshot.resetCredits?.credits?.first)
     try FileManager.default.removeItem(at: cli.argumentsFile)
     currentDenial.withLock { $0 = denial }

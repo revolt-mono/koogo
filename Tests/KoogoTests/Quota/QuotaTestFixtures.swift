@@ -11,18 +11,6 @@ extension [QuotaWindow] {
   }
 }
 
-extension QuotaUnavailability: Error { }
-
-extension QuotaReading {
-  func get() throws -> QuotaSnapshot {
-    switch self {
-    case .available(let snapshot): snapshot
-    case .unavailable(let reason): throw reason
-    case .paused(let reason): throw reason
-    }
-  }
-}
-
 extension CommandLineTool {
   init(candidates: [URL], timeout: Duration = defaultTimeout) {
     self.init(candidates: candidates, access: ProviderUpstreamAccess { nil }, timeout: timeout)
