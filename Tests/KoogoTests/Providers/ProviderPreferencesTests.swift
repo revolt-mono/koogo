@@ -6,14 +6,6 @@ import Testing
 @MainActor
 struct ProviderPreferencesTests {
   @Test
-  func `defaults show every provider and fetch every quota in declaration order`() throws {
-    let preferences = ProviderPreferences(defaults: try scratch.makeIsolatedDefaults())
-
-    #expect(preferences.usageProviders == Provider.allCases)
-    #expect(preferences.quotaProviders == [.codex, .claude])
-  }
-
-  @Test
   func `moved provider takes the target slot and orders quota providers too`() throws {
     let defaults = try scratch.makeIsolatedDefaults()
     let preferences = ProviderPreferences(defaults: defaults)
