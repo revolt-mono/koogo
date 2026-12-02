@@ -34,14 +34,8 @@ enum ClaudeUsagePricing {
     let cacheWriteOneHour: Picodollars
 
     func cost(of tokens: ClaudeTokenUsage) -> Picodollars {
-      let cacheCreationCost =
-        switch tokens.cacheCreation {
-        case .aggregate(let amount):
-          cacheWriteFiveMinute * amount
-        case .byDuration(let fiveMinute, let oneHour):
-          cacheWriteFiveMinute * fiveMinute + cacheWriteOneHour * oneHour
-        }
-      return input * tokens.input + cacheRead * tokens.cacheRead + cacheCreationCost + output * tokens.output
+      input * tokens.input + cacheRead * tokens.cacheRead + cacheWriteFiveMinute * tokens.cacheWriteFiveMinute
+        + cacheWriteOneHour * tokens.cacheWriteOneHour + output * tokens.output
     }
   }
 

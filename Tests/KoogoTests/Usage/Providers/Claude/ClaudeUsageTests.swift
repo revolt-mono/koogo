@@ -255,10 +255,8 @@ extension ClaudeBillableUsage {
       let tokens = ClaudeTokenUsage(
         input: uncachedInput,
         cacheRead: cachedInput,
-        cacheCreation: .byDuration(
-          fiveMinute: cacheWrite5MinuteInput,
-          oneHour: cacheWrite1HourInput,
-        ),
+        cacheWriteFiveMinute: cacheWrite5MinuteInput,
+        cacheWriteOneHour: cacheWrite1HourInput,
         output: output,
       )
     else {

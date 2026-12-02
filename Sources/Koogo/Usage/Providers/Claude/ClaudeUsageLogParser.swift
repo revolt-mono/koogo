@@ -51,35 +51,28 @@ struct ClaudeTokenUsage: Sendable {
   init?(
     input: UInt64,
     cacheRead: UInt64,
-    cacheCreation: CacheCreation,
+    cacheWriteFiveMinute: UInt64,
+    cacheWriteOneHour: UInt64,
     output: UInt64,
   ) {
-    guard let processed = cacheCreation.tokens?.checkedAdding(input)?.checkedAdding(cacheRead)?.checkedAdding(output)
+    guard
+      let processed = input.checkedAdding(cacheRead)?.checkedAdding(cacheWriteFiveMinute)?
+        .checkedAdding(cacheWriteOneHour)?.checkedAdding(output)
     else {
       return nil
     }
     self.input = input
     self.cacheRead = cacheRead
-    self.cacheCreation = cacheCreation
+    self.cacheWriteFiveMinute = cacheWriteFiveMinute
+    self.cacheWriteOneHour = cacheWriteOneHour
     self.output = output
     self.processed = processed
   }
 
-  enum CacheCreation: Sendable {
-    case aggregate(UInt64)
-    case byDuration(fiveMinute: UInt64, oneHour: UInt64)
-
-    var tokens: UInt64? {
-      switch self {
-      case .aggregate(let tokens): tokens
-      case .byDuration(let fiveMinute, let oneHour): fiveMinute.checkedAdding(oneHour)
-      }
-    }
-  }
-
   let input: UInt64
   let cacheRead: UInt64
-  let cacheCreation: CacheCreation
+  let cacheWriteFiveMinute: UInt64
+  let cacheWriteOneHour: UInt64
   let output: UInt64
   let processed: UInt64
 }
@@ -150,22 +143,16 @@ private struct ClaudeLine: Decodable {
     let serverToolUse: ServerToolUse?
 
     func billable() throws(MalformedUsageRecord) -> ClaudeBillableUsage {
-      let total = cacheCreationInputTokens ?? 0
-      let written: ClaudeTokenUsage.CacheCreation =
-        if let cacheCreation {
-          .byDuration(
-            fiveMinute: cacheCreation.fiveMinuteInputTokens ?? 0,
-            oneHour: cacheCreation.oneHourInputTokens ?? 0,
-          )
-        } else {
-          .aggregate(total)
-        }
+      let written = cacheCreationInputTokens ?? 0
+      let oneHour = cacheCreation?.oneHourInputTokens ?? 0
+      let fiveMinute = cacheCreation.map { $0.fiveMinuteInputTokens ?? 0 } ?? written
       guard
-        written.tokens == total,
+        fiveMinute.checkedAdding(oneHour) == written,
         let tokens = ClaudeTokenUsage(
           input: inputTokens,
           cacheRead: cacheReadInputTokens ?? 0,
-          cacheCreation: written,
+          cacheWriteFiveMinute: fiveMinute,
+          cacheWriteOneHour: oneHour,
           output: outputTokens,
         )
       else {
