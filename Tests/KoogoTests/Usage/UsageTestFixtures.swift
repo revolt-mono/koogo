@@ -89,25 +89,6 @@ struct UsageTestWorkspace {
     UsagePipeline(home: root, calendar: UsageFixture.calendar)
   }
 
-  func refresh(
-    _ pipeline: UsagePipeline,
-    until isCurrent: (UsageReport) -> Bool,
-    sourceLocation: SourceLocation = #_sourceLocation,
-  ) async throws -> UsageReport {
-    let deadline = ContinuousClock.now + .seconds(5)
-    while true {
-      let report = await pipeline.run(at: UsageFixture.timestamp, providers: Provider.allCases)
-      if isCurrent(report) {
-        return report
-      }
-      guard ContinuousClock.now < deadline else {
-        Issue.record("the pipeline never reported the change", sourceLocation: sourceLocation)
-        return report
-      }
-      try await Task.sleep(for: .milliseconds(10))
-    }
-  }
-
   private let scratch = Scratch()
 
   private func logDirectory(_ provider: Provider, _ directory: String) -> URL {

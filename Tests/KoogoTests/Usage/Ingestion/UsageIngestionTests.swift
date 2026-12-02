@@ -25,11 +25,11 @@ struct UsageIngestionTests {
       CodexLog.session(input: 1, output: 0, response: "witness"),
       to: workspace.codexSessions.appending(path: "witness.jsonl"),
     )
-    let beforeNewline = try await workspace.refresh(pipeline) { $0.ingestion.trackedFiles[.codex] == 2 }
+    let beforeNewline = await pipeline.run(at: UsageFixture.timestamp, providers: Provider.allCases)
     #expect(beforeNewline.snapshot.todayTokens(.codex) == 121)
 
     try workspace.append("\n", to: log)
-    let afterNewline = try await workspace.refresh(pipeline) { $0.snapshot.todayTokens(.codex) != 121 }
+    let afterNewline = await pipeline.run(at: UsageFixture.timestamp, providers: Provider.allCases)
     #expect(afterNewline.snapshot.todayTokens(.codex) == 181)
   }
 
@@ -95,14 +95,12 @@ struct UsageIngestionTests {
 
     let archived = workspace.codexArchivedSessions.appending(path: "session.jsonl")
     try workspace.write(contents, to: archived)
-    let copied = try await workspace.refresh(pipeline) { $0.ingestion.trackedFiles[.codex] == 2 }
+    let copied = await pipeline.run(at: UsageFixture.timestamp, providers: Provider.allCases)
     #expect(copied.snapshot.todayTokens(.codex) == 120)
 
     try workspace.write(CodexLog.session(input: 40, output: 10, response: "replacement"), to: active)
     try FileManager.default.removeItem(at: archived)
-    let replaced = try await workspace.refresh(pipeline) {
-      $0.ingestion.trackedFiles[.codex] == 1 && $0.snapshot.todayTokens(.codex) != 120
-    }
+    let replaced = await pipeline.run(at: UsageFixture.timestamp, providers: Provider.allCases)
     #expect(replaced.snapshot.todayTokens(.codex) == 50)
   }
 
@@ -166,7 +164,7 @@ struct UsageIngestionTests {
       to: log,
       modificationDate: UsageFixture.timestamp.addingTimeInterval(1),
     )
-    let rewritten = try await workspace.refresh(pipeline) { $0.snapshot.todayTokens(.codex) != 120 }
+    let rewritten = await pipeline.run(at: UsageFixture.timestamp, providers: Provider.allCases)
 
     #expect(rewritten.snapshot.todayTokens(.codex) == 340)
   }
@@ -181,7 +179,7 @@ struct UsageIngestionTests {
     let handle = try FileHandle(forUpdating: log)
     try handle.write(contentsOf: Data(CodexLog.session(input: 300, output: 40, response: "rewritten").utf8))
     try handle.close()
-    let rewritten = try await workspace.refresh(pipeline) { $0.snapshot.todayTokens(.codex) != 120 }
+    let rewritten = await pipeline.run(at: UsageFixture.timestamp, providers: Provider.allCases)
 
     #expect(rewritten.snapshot.todayTokens(.codex) == 340)
   }
@@ -208,7 +206,7 @@ struct UsageIngestionTests {
       ) + "\n",
       to: log,
     )
-    let appended = try await workspace.refresh(pipeline) { $0.ingestion.trackedFiles[.codex] == 1 }
+    let appended = await pipeline.run(at: UsageFixture.timestamp, providers: Provider.allCases)
     #expect(appended.snapshot.todayTokens(.codex) == 180)
   }
 

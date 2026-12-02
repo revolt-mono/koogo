@@ -183,7 +183,7 @@ struct PiUsageTests {
         + "\n"
     try workspace.write(fork, to: workspace.piSessions.appending(path: "fork.jsonl"))
 
-    let incremental = try await workspace.refresh(pipeline) { $0.ingestion.trackedFiles[.piAgent] == 2 }.snapshot
+    let incremental = await pipeline.run(at: UsageFixture.timestamp, providers: Provider.allCases).snapshot
     let cold = await workspace.makePipeline().run(at: UsageFixture.timestamp, providers: Provider.allCases).snapshot
     for snapshot in [incremental, cold] {
       #expect(snapshot.todayTokens(.piAgent) == 280)

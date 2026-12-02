@@ -59,11 +59,11 @@ struct LogFileTests {
     _ = await pipeline.run(at: UsageFixture.timestamp, providers: Provider.allCases)
 
     try workspace.write(CodexLog.compressedSession, to: workspace.codexSessions.appending(path: "session.jsonl.zst"))
-    let both = try await workspace.refresh(pipeline) { $0.ingestion.trackedFiles[.codex] == 2 }
+    let both = await pipeline.run(at: UsageFixture.timestamp, providers: Provider.allCases)
     #expect(both.snapshot.todayTokens(.codex) == 120)
 
     try FileManager.default.removeItem(at: plain)
-    let compressed = try await workspace.refresh(pipeline) { $0.ingestion.trackedFiles[.codex] == 1 }
+    let compressed = await pipeline.run(at: UsageFixture.timestamp, providers: Provider.allCases)
     #expect(compressed.snapshot.todayTokens(.codex) == 120)
   }
 

@@ -46,7 +46,7 @@ struct UsagePipelineTests {
       ) + "\n",
       to: log,
     )
-    let appended = try await workspace.refresh(pipeline) { $0.snapshot.todayTokens(.codex) != 120 }
+    let appended = await pipeline.run(at: UsageFixture.timestamp, providers: Provider.allCases)
     #expect(appended.ingestion.trackedFiles[.codex] == 1)
     #expect(appended.snapshot.todayTokens(.codex) == 180)
   }

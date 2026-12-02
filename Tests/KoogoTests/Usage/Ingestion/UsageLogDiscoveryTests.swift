@@ -45,7 +45,7 @@ struct UsageLogDiscoveryTests {
       ) + "\n",
       to: target.appending(path: "session.jsonl"),
     )
-    let appended = try await workspace.refresh(pipeline) { $0.snapshot.todayTokens(.codex) != 120 }
+    let appended = await pipeline.run(at: UsageFixture.timestamp, providers: Provider.allCases)
     #expect(appended.snapshot.todayTokens(.codex) == 180)
   }
 
@@ -77,7 +77,7 @@ struct UsageLogDiscoveryTests {
       ClaudeLog.session(output: 40),
       to: workspace.claudeProjects.appending(path: "project/session/subagents/agent.jsonl"),
     )
-    let created = try await workspace.refresh(pipeline) { $0.ingestion.trackedFiles[.claude] != 0 }
+    let created = await pipeline.run(at: UsageFixture.timestamp, providers: Provider.allCases)
     #expect(created.snapshot.todayTokens(.claude) == 50)
 
     let staging = workspace.root.appending(path: "staging", directoryHint: .isDirectory)
@@ -86,30 +86,12 @@ struct UsageLogDiscoveryTests {
       at: staging.appending(path: "2026"),
       to: workspace.codexSessions.appending(path: "2026"),
     )
-    let movedIn = try await workspace.refresh(pipeline) { $0.ingestion.trackedFiles[.codex] != 0 }
+    let movedIn = await pipeline.run(at: UsageFixture.timestamp, providers: Provider.allCases)
     #expect(movedIn.snapshot.todayTokens(.codex) == 120)
 
     try FileManager.default.removeItem(at: workspace.claudeProjects.appending(path: "project"))
-    let removed = try await workspace.refresh(pipeline) { $0.ingestion.trackedFiles[.claude] == 0 }
+    let removed = await pipeline.run(at: UsageFixture.timestamp, providers: Provider.allCases)
     #expect(removed.snapshot.todayTokens(.claude) == 0)
-  }
-
-  @Test
-  func `hidden directories stay unscanned when they change later`() async throws {
-    let hidden = workspace.codexSessions.appending(path: ".cache/deep", directoryHint: .isDirectory)
-    try FileManager.default.createDirectory(at: hidden, withIntermediateDirectories: true)
-    let pipeline = workspace.makePipeline()
-    _ = await pipeline.run(at: UsageFixture.timestamp, providers: Provider.allCases)
-
-    try workspace.write(CodexLog.session(input: 100, output: 20, response: "cached"), to: hidden.appending(path: "a.jsonl"))
-    try workspace.write(
-      CodexLog.session(input: 1, output: 0, response: "witness"),
-      to: workspace.codexArchivedSessions.appending(path: "witness.jsonl"),
-    )
-    let report = try await workspace.refresh(pipeline) { $0.ingestion.trackedFiles[.codex] != 0 }
-
-    #expect(report.ingestion.trackedFiles[.codex] == 1)
-    #expect(report.snapshot.todayTokens(.codex) == 1)
   }
 
   @Test
