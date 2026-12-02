@@ -5,14 +5,6 @@ import Testing
 
 struct InputRulesTests {
   @Test
-  func `only one axis deltas parse as notches`() {
-    #expect(WheelNotch(verticalDelta: 42, horizontalDelta: 0) == WheelNotch(axis: .vertical, direction: .positive))
-    #expect(WheelNotch(verticalDelta: 0, horizontalDelta: -9) == WheelNotch(axis: .horizontal, direction: .negative))
-    #expect(WheelNotch(verticalDelta: 1, horizontalDelta: 1) == nil)
-    #expect(WheelNotch(verticalDelta: 0, horizontalDelta: 0) == nil)
-  }
-
-  @Test
   func `line by line applies only while a listed app is frontmost and outranks precision`() {
     var settings = MouseSettings(lineByLineApps: ["com.mitchellh.ghostty"])
     settings.isOptionPrecisionEnabled = true

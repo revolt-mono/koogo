@@ -9,8 +9,8 @@ import Testing
 struct ScrollRewriterTests {
   @Test
   func `notches rewrite in place to the step on their own axis`() throws {
-    let vertical = try CGEvent.wheel(verticalDelta: 3)
-    let horizontal = try CGEvent.wheel(horizontalDelta: -1)
+    let vertical = try CGEvent.wheel(verticalDelta: 42)
+    let horizontal = try CGEvent.wheel(horizontalDelta: -9)
 
     #expect(rewriter.rewrite(vertical, rules: .defaults, post: unexpectedReplacement) == .deliver)
     #expect(vertical.getIntegerValueField(.scrollWheelEventDeltaAxis1) == -3)

@@ -80,7 +80,7 @@ extension InputRules: AtomicRepresentable {
   }
 }
 
-struct WheelNotch: Equatable {
+struct WheelNotch {
   enum Axis {
     case vertical
     case horizontal
