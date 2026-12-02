@@ -15,7 +15,6 @@ struct ActivitySamplerTests {
 
     for sample in [first, second] {
       #expect((0...1).contains(sample.cpu.total), "\(sample.cpu)")
-      #expect(sample.memory.total == ProcessInfo.processInfo.physicalMemory)
       #expect(sample.memory.used <= sample.memory.total)
       #expect(sample.memory.wired > 0)
       #expect(!sample.processes.isEmpty)

@@ -17,17 +17,7 @@ struct LaunchAtLoginToggle: View {
     .onAppear {
       status = SMAppService.mainApp.status
     }
-    .alert(
-      "Couldn't Change Login Setting",
-      isPresented: Binding {
-        failure != nil
-      } set: {
-        if !$0 {
-          failure = nil
-        }
-      },
-      presenting: failure,
-    ) { _ in
+    .alert("Couldn't Change Login Setting", item: $failure) { _ in
     } message: { error in
       Text(error.localizedDescription)
     }
