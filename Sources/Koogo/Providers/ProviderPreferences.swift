@@ -20,7 +20,7 @@ final class ProviderPreferences {
   }
 
   var usageProviders: [Provider] {
-    order.filter { self[isUsageEnabled: $0] }
+    Provider.allCases.filter { self[isUsageEnabled: $0] }
   }
 
   var quotaProviders: [QuotaProvider] {

@@ -6,7 +6,7 @@ import Testing
 @MainActor
 struct ProviderPreferencesTests {
   @Test
-  func `moved provider takes the target slot and orders quota providers too`() throws {
+  func `moved provider takes the target slot and leaves the providers to read alone`() throws {
     let defaults = try scratch.makeIsolatedDefaults()
     let preferences = ProviderPreferences(defaults: defaults)
 
@@ -15,7 +15,7 @@ struct ProviderPreferencesTests {
     preferences.move(.claude, to: .codex)
     #expect(preferences.order == [.piAgent, .claude, .codex])
     preferences.move(.piAgent, to: .piAgent)
-    #expect(preferences.quotaProviders == [.claude, .codex])
+    #expect(preferences.usageProviders == Provider.allCases)
 
     #expect(ProviderPreferences(defaults: defaults).order == [.piAgent, .claude, .codex])
   }
@@ -60,7 +60,6 @@ struct ProviderPreferencesTests {
     let preferences = ProviderPreferences(defaults: defaults)
 
     #expect(preferences.order == [.piAgent, .codex, .claude])
-    #expect(preferences.quotaProviders == [.codex, .claude])
   }
 
   private let scratch = Scratch()
