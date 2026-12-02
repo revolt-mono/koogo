@@ -59,14 +59,7 @@ enum Poll {
   }
 }
 
-@Suite(
-  .serialized,
-  .enabled(
-    if: ProcessInfo.processInfo.environment["KOOGO_MEMORY_TESTS"] == "1",
-    "Run separately with KOOGO_MEMORY_TESTS=1.",
-  ),
-)
-struct MemoryMeasurement {
+enum MemoryMeasurement {
   static func allocatedHeapBytes() -> Int {
     var statistics = malloc_statistics_t()
     malloc_zone_statistics(malloc_default_zone(), &statistics)

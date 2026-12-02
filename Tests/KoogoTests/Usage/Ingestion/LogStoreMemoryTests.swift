@@ -3,14 +3,11 @@ import Testing
 
 @testable import Koogo
 
-extension MemoryMeasurement {
-  struct LogStoreMemoryTests {
-    init() throws {
-      workspace = try UsageTestWorkspace()
-    }
-
-    @Test
-    func `tracked events retain compact records`() throws {
+struct LogStoreMemoryTests {
+  @Test
+  func `tracked events retain compact records`() async {
+    await #expect(processExitsWith: .success) {
+      let workspace = try UsageTestWorkspace()
       let fileCount = 400
       let repliesPerFile = 125
       for file in 0..<fileCount {
@@ -35,7 +32,5 @@ extension MemoryMeasurement {
       #expect(stats.events[.claude] == fileCount * repliesPerFile)
       #expect(retainedPerEvent < 110)
     }
-
-    private let workspace: UsageTestWorkspace
   }
 }

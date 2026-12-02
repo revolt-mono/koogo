@@ -8,7 +8,7 @@
 
 all `swift` commands require `DEVELOPER_DIR=/Applications/Xcode-beta.app/Contents/Developer`. never use `Xcode.app`.
 
-- memory regressions outside ci: `KOOGO_MEMORY_TESTS=1 swift test --filter UsageSummaryMemoryTests` (run alone)
+- summary animation memory, outside ci: `KOOGO_MEMORY_TESTS=1 swift test --filter UsageSummaryMemoryTests`
 - popover clicks: `swift script/verify_popovers.swift` (signed app, panel open)
 
 ## architecture and ui
@@ -27,7 +27,7 @@ all `swift` commands require `DEVELOPER_DIR=/Applications/Xcode-beta.app/Content
 
 ## mouse input
 
-- event tap callback: no allocations, locks, lookups, logging, or async work.
+- event tap callback: no allocations, locks, lookups, logging, or async work for an input event. a tap-disable notice may hop to the main actor.
 - only tighten wheel event drop rules.
 - no smoothing, momentum, acceleration, or gesture phases. per-app overrides limited to user's line-by-line app list.
 
