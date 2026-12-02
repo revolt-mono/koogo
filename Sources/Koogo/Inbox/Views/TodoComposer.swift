@@ -41,7 +41,7 @@ struct TodoComposer: View {
   @State private var priority = TodoPriority.normal
 
   private var text: TodoText? {
-    TodoText(draft)
+    TodoText(rawValue: draft)
   }
 
   private func submit() {

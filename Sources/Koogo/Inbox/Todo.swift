@@ -6,32 +6,16 @@ enum TodoPriority: String, CaseIterable, Codable {
   case urgent
 }
 
-struct TodoText: Codable, Equatable {
-  init?(_ input: String) {
-    let value = input.trimmingCharacters(in: .whitespacesAndNewlines)
-    guard !value.isEmpty else {
+struct TodoText: RawRepresentable, Codable, Equatable {
+  init?(rawValue: String) {
+    let trimmed = rawValue.trimmingCharacters(in: .whitespacesAndNewlines)
+    guard !trimmed.isEmpty else {
       return nil
     }
-    self.value = value
+    self.rawValue = trimmed
   }
 
-  init(from decoder: any Decoder) throws {
-    let container = try decoder.singleValueContainer()
-    guard let text = Self(try container.decode(String.self)) else {
-      throw DecodingError.dataCorruptedError(
-        in: container,
-        debugDescription: "Todo text must not be empty",
-      )
-    }
-    self = text
-  }
-
-  let value: String
-
-  func encode(to encoder: any Encoder) throws {
-    var container = encoder.singleValueContainer()
-    try container.encode(value)
-  }
+  let rawValue: String
 }
 
 struct Todo: Codable, Equatable, Identifiable {

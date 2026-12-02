@@ -12,7 +12,7 @@ struct InboxModelTests {
     model.add(try todoText("older"), priority: .backlog)
     model.add(try todoText("newer"), priority: .urgent)
 
-    #expect(model.todos.map(\.text.value) == ["newer", "older"])
+    #expect(model.todos.map(\.text.rawValue) == ["newer", "older"])
     #expect(model.todos.map(\.priority) == [.urgent, .backlog])
     #expect(model.todos.map(\.isCompleted) == [false, false])
   }
@@ -27,18 +27,7 @@ struct InboxModelTests {
 
     model.clearCompleted()
 
-    #expect(model.todos.map(\.text.value) == ["open"])
-  }
-
-  @Test
-  func `delete removes only the given todo`() throws {
-    let model = InboxModel(defaults: try scratch.makeIsolatedDefaults())
-    model.add(try todoText("keep"), priority: .normal)
-    model.add(try todoText("remove"), priority: .normal)
-
-    model.delete(try #require(model.todos.first).id)
-
-    #expect(model.todos.map(\.text.value) == ["keep"])
+    #expect(model.todos.map(\.text.rawValue) == ["open"])
   }
 
   @Test
@@ -57,7 +46,7 @@ struct InboxModelTests {
   }
 
   @Test
-  func `changes persist across model instances`() throws {
+  func `edits and a delete persist across model instances`() throws {
     let defaults = try scratch.makeIsolatedDefaults()
     let model = InboxModel(defaults: defaults)
     model.add(try todoText("first"), priority: .normal)
@@ -69,7 +58,9 @@ struct InboxModelTests {
     model.setText(updatedText, of: first.id)
     model.delete(try #require(model.todos.first).id)
 
-    #expect(InboxModel(defaults: defaults).todos == model.todos)
+    let expected = [Todo(id: first.id, text: updatedText, priority: .urgent, isCompleted: true)]
+    #expect(model.todos == expected)
+    #expect(InboxModel(defaults: defaults).todos == expected)
   }
 
   @Test
@@ -103,6 +94,6 @@ struct InboxModelTests {
   private let scratch = Scratch()
 
   private func todoText(_ value: String) throws -> TodoText {
-    try #require(TodoText(value))
+    try #require(TodoText(rawValue: value))
   }
 }

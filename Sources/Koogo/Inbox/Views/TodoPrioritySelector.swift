@@ -1,3 +1,4 @@
+import simd
 import SwiftUI
 
 struct TodoPrioritySelector: View {
@@ -127,18 +128,18 @@ private struct TodoPriorityOption: View, Animatable {
   }
 
   var body: some View {
-    let iconOpacity = TodoPriorityMorph.smoothStep((progress - 0.2) / 0.4)
+    let iconOpacity = simd_smoothstep(0, 1, (progress - 0.2) / 0.4)
 
     TodoPriorityMorphLayout(progress: progress) {
       Capsule()
-        .fill(.white.opacity(0.1 * TodoPriorityMorph.smoothStep(progress / 0.4)))
+        .fill(.white.opacity(0.1 * simd_smoothstep(0, 1, progress / 0.4)))
 
       ZStack {
         Circle()
           .fill(.primary)
           .animation(fade) { $0.opacity(isHighlighted ? 0.36 : 0.28) }
           .animation(scale) { $0.scaleEffect(isPressed && !reduceMotion ? 0.85 : 1) }
-          .opacity(1 - TodoPriorityMorph.smoothStep((progress - 0.25) / 0.3))
+          .opacity(1 - simd_smoothstep(0, 1, (progress - 0.25) / 0.3))
 
         Image(systemName: priority.symbolName)
           .font(.system(size: 11, weight: .medium))
@@ -148,7 +149,7 @@ private struct TodoPriorityOption: View, Animatable {
       }
       .frame(width: TodoPriorityMorphLayout.iconSize, height: TodoPriorityMorphLayout.iconSize)
       .scaleEffect(
-        TodoPriorityMorph.lerp(TodoPriorityMorphLayout.dotDiameter / TodoPriorityMorphLayout.iconSize, 1, progress)
+        simd_mix(TodoPriorityMorphLayout.dotDiameter / TodoPriorityMorphLayout.iconSize, 1, progress)
       )
 
       configuration.label
@@ -157,7 +158,7 @@ private struct TodoPriorityOption: View, Animatable {
         .fixedSize()
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
         .clipped()
-        .opacity(TodoPriorityMorph.smoothStep((progress - 0.5) / 0.45))
+        .opacity(simd_smoothstep(0, 1, (progress - 0.5) / 0.45))
     }
     .background {
       Circle()
@@ -219,7 +220,7 @@ private struct TodoPriorityMorphLayout: Layout {
     cache _: inout (),
   ) -> CGSize {
     CGSize(
-      width: TodoPriorityMorph.lerp(Self.hitSize, pillWidth(for: subviews), progress),
+      width: simd_mix(Self.hitSize, pillWidth(for: subviews), progress),
       height: Self.pillHeight,
     )
   }
@@ -231,8 +232,8 @@ private struct TodoPriorityMorphLayout: Layout {
     cache _: inout (),
   ) {
     let surfaceSize = CGSize(
-      width: TodoPriorityMorph.lerp(Self.dotDiameter, pillWidth(for: subviews), progress),
-      height: TodoPriorityMorph.lerp(Self.dotDiameter, Self.pillHeight, progress),
+      width: simd_mix(Self.dotDiameter, pillWidth(for: subviews), progress),
+      height: simd_mix(Self.dotDiameter, Self.pillHeight, progress),
     )
     let surface = CGRect(
       origin: CGPoint(
@@ -245,14 +246,14 @@ private struct TodoPriorityMorphLayout: Layout {
 
     subviews[1].place(
       at: CGPoint(
-        x: surface.minX + TodoPriorityMorph.lerp(Self.dotDiameter / 2, Self.leadingPadding + Self.iconSize / 2, progress),
+        x: surface.minX + simd_mix(Self.dotDiameter / 2, Self.leadingPadding + Self.iconSize / 2, progress),
         y: surface.midY,
       ),
       anchor: .center,
       proposal: ProposedViewSize(width: Self.iconSize, height: Self.iconSize),
     )
 
-    let labelX = surface.minX + TodoPriorityMorph.lerp(Self.dotDiameter / 2, Self.labelLeading, progress)
+    let labelX = surface.minX + simd_mix(Self.dotDiameter / 2, Self.labelLeading, progress)
     subviews[2].place(
       at: CGPoint(x: labelX, y: surface.minY),
       proposal: ProposedViewSize(width: surface.maxX - labelX, height: surface.height),
@@ -261,16 +262,5 @@ private struct TodoPriorityMorphLayout: Layout {
 
   private func pillWidth(for subviews: Subviews) -> CGFloat {
     Self.labelLeading + subviews[2].sizeThatFits(.unspecified).width + Self.trailingPadding
-  }
-}
-
-private enum TodoPriorityMorph {
-  static func smoothStep(_ value: CGFloat) -> CGFloat {
-    let value = min(max(value, 0), 1)
-    return value * value * (3 - 2 * value)
-  }
-
-  static func lerp(_ start: CGFloat, _ end: CGFloat, _ progress: CGFloat) -> CGFloat {
-    start + (end - start) * progress
   }
 }

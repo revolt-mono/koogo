@@ -60,7 +60,7 @@ private struct TodoRow: View {
       if isEditing {
         TodoInlineEditor(text: todo.text, onFinish: finishEditing)
       } else {
-        Text(todo.text.value)
+        Text(todo.text.rawValue)
           .font(.system(size: 10, weight: .medium))
           .foregroundStyle(todo.isCompleted ? .secondary : .primary)
           .strikethrough(todo.isCompleted)
@@ -117,7 +117,7 @@ private struct TodoRow: View {
 private struct TodoInlineEditor: View {
   init(text: TodoText, onFinish: @escaping (TodoText?) -> Void) {
     self.onFinish = onFinish
-    _draft = State(initialValue: text.value)
+    _draft = State(initialValue: text.rawValue)
   }
 
   /// receives nil when the edit is discarded.
@@ -141,7 +141,7 @@ private struct TodoInlineEditor: View {
   @State private var draft: String
 
   private func submit() {
-    if let text = TodoText(draft) {
+    if let text = TodoText(rawValue: draft) {
       onFinish(text)
     }
   }

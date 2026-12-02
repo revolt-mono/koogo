@@ -29,6 +29,6 @@ struct InboxFormattingTests {
   private let scratch = Scratch()
 
   private func todoText(_ value: String) throws -> TodoText {
-    try #require(TodoText(value))
+    try #require(TodoText(rawValue: value))
   }
 }
