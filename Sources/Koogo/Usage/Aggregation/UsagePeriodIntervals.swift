@@ -26,7 +26,6 @@ struct UsagePeriodIntervals: Sendable {
     end = todayInterval.end
   }
 
-  /// newest first.
   let last30DayStarts: [Date]
 
   var last30Days: Range<Date> {

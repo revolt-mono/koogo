@@ -155,7 +155,6 @@ private struct TestFailure: LocalizedError {
   }
 }
 
-/// waiters resume once opened.
 private struct Gate: Sendable {
   init() {
     let (stream, continuation) = AsyncStream<Never>.makeStream()

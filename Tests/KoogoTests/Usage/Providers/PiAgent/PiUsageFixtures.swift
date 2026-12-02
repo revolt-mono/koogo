@@ -10,7 +10,7 @@ enum PiLog {
   ) -> String {
     let parent = parentID.map { "\"\($0)\"" } ?? "null"
     return """
-      {"type":"message","id":"\(id)","parentId":\(parent),"timestamp":"\(UsageFixture.timestampText)","message":{"role":"assistant","provider":"provider","model":"\(model)","timestamp":\(date.millisecondsSince1970),"usage":\(usage)}}
+      {"type":"message","id":"\(id)","parentId":\(parent),"timestamp":"\(UsageFixture.timestampText)","message":{"role":"assistant","provider":"provider","model":"\(model)","timestamp":\(UInt64(date.timeIntervalSince1970 * 1_000)),"usage":\(usage)}}
       """
   }
 

@@ -124,12 +124,6 @@ extension UsageEvent {
   }
 }
 
-extension Date {
-  var millisecondsSince1970: UInt64 {
-    UInt64(timeIntervalSince1970 * 1_000)
-  }
-}
-
 extension UsageSnapshot {
   init(
     events: [UsageEvent],
@@ -140,7 +134,7 @@ extension UsageSnapshot {
     for event in events {
       builder.add(event)
     }
-    self = builder.snapshot(modelName: UsageModelNames(providers: [], under: FileManager.default.temporaryDirectory).name)
+    self = builder.snapshot(modelName: UsageModelNames(providers: [], under: URL(filePath: "/")).name)
   }
 }
 
