@@ -1,16 +1,9 @@
 import Foundation
 
-protocol TrackedLog: Sendable {
-  var events: UsageEventIndex { get }
-  var droppedInput: DroppedInput { get }
-
-  mutating func sync(observed metadata: UsageFileMetadata, since windowStart: Date)
-  mutating func discard(before windowStart: Date)
-}
-
-struct ParsedLog<Parser: UsageLogParser>: TrackedLog {
-  init?(_ file: any LogFile, since windowStart: Date) {
+struct TrackedLog: Sendable {
+  init?(_ file: any LogFile, parser: any UsageLogParser.Type, since windowStart: Date) {
     self.file = file
+    self.parser = parser.init()
     guard read(since: windowStart) else {
       return nil
     }
@@ -31,14 +24,14 @@ struct ParsedLog<Parser: UsageLogParser>: TrackedLog {
   }
 
   private var file: any LogFile
-  private var parser = Parser()
+  private var parser: any UsageLogParser
 
   @discardableResult
   private mutating func read(since windowStart: Date) -> Bool {
     events.update { batch in
       file.read(
         restart: {
-          parser = Parser()
+          parser = type(of: parser).init()
           batch.removeAll()
           droppedInput = DroppedInput()
         },

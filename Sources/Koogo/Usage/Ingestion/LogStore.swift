@@ -63,7 +63,7 @@ struct LogStore: ~Copyable {
 
   private struct Entry: Sendable {
     let provider: Provider
-    var log: any TrackedLog
+    var log: TrackedLog
   }
 
   private var entries = [String: Entry]()
@@ -79,7 +79,13 @@ struct LogStore: ~Copyable {
     DispatchQueue.concurrentPerform(iterations: min(files.count, 4)) { _ in
       while case let index = nextFile.wrappingAdd(1, ordering: .relaxed).oldValue, index < files.count {
         let (path, metadata, root) = files[index]
-        if let log = root.format.open(path, metadata, windowStart) {
+        let file: any LogFile =
+          if path.hasSuffix(".zst") {
+            CompressedFile(path, observed: metadata)
+          } else {
+            AppendOnlyFile(path, observed: metadata)
+          }
+        if let log = TrackedLog(file, parser: root.parser, since: windowStart) {
           opened.withLock { $0.append((path, Entry(provider: root.provider, log: log))) }
         }
       }

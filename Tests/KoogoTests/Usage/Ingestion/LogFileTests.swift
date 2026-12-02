@@ -13,8 +13,9 @@ struct LogFileTests {
     let log = workspace.codexSessions.appending(path: "session.jsonl")
     try workspace.write(CodexLog.session(input: 100, output: 20), to: log)
     var parsed = try #require(
-      ParsedLog<CodexUsageLogParser>(
+      TrackedLog(
         AppendOnlyFile(log.path, observed: metadata(of: log)),
+        parser: CodexUsageLogParser.self,
         since: .distantPast,
       )
     )
@@ -75,8 +76,9 @@ struct LogFileTests {
     try workspace.write(Data.zstdFrame(of: text), to: url)
 
     let log = try #require(
-      ParsedLog<CodexUsageLogParser>(
+      TrackedLog(
         CompressedFile(url.path, observed: metadata(of: url)),
+        parser: CodexUsageLogParser.self,
         since: .distantPast,
       )
     )

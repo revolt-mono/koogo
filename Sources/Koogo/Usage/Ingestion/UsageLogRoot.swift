@@ -3,7 +3,7 @@ import Darwin
 struct UsageLogRoot: Sendable {
   let provider: Provider
   let path: String
-  let format: UsageLogFormat
+  let parser: any UsageLogParser.Type
 
   /// follows a symlinked root, and skips symlinks and hidden entries below it.
   func forEachLog(_ body: (_ path: String, _ metadata: UsageFileMetadata) -> Void) {
