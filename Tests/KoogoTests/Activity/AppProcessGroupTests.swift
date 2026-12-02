@@ -146,16 +146,20 @@ struct AppProcessGroupTests {
   }
 
   @Test
-  func `the running machine ranks the heaviest groups`() throws {
-    let before = try ProcessScan.read()
-    let after = try ProcessScan.read()
+  func `only the twenty heaviest groups rank`() {
+    let scan = ProcessScan(
+      records: (1...21).map { record(
+        pid: pid_t(1_000 + $0),
+        responsiblePID: pid_t(1_000 + $0),
+        path: "/bin/zsh",
+        footprint: UInt64($0),
+      ) },
+      taken: start,
+    )
 
-    let groups = AppProcessGroup.heaviest(in: after, since: before) { AppIdentity.running($0.pid) }
+    let groups = AppProcessGroup.heaviest(in: scan, since: scan) { _ in nil }
 
-    #expect(!groups.isEmpty)
-    #expect(groups.count <= 20)
-    #expect(groups.map(\.footprint) == groups.map(\.footprint).sorted(by: >))
-    #expect(groups.allSatisfy { $0.cpu >= 0 && $0.gpu >= 0 }, "\(groups.map { ($0.cpu, $0.gpu) })")
+    #expect(groups.map(\.footprint) == Array((2...21).reversed()))
   }
 
   @Test
@@ -169,7 +173,7 @@ struct AppProcessGroupTests {
     let scan = ProcessScan(
       records: [
         record(pid: 2_147_483_000, responsiblePID: 1, path: "/bin/sleep", footprint: 1),
-        record(identity: identity, responsiblePID: 1, path: "/bin/sleep", footprint: 1),
+        record(pid: identity.pid, startTicks: identity.startTicks, responsiblePID: 1, path: "/bin/sleep", footprint: 1),
       ],
       taken: start,
     )
@@ -189,11 +193,14 @@ struct AppProcessGroupTests {
     try child.run()
     defer { child.terminate() }
     let identity = try #require(LibProc.identity(of: child.processIdentifier))
-    let earlierOwner = ProcessIdentity(pid: identity.pid, startTicks: identity.startTicks - 1)
-    let scan = ProcessScan(
-      records: [record(identity: earlierOwner, responsiblePID: 1, path: "/bin/sleep", footprint: 1)],
-      taken: start,
+    let earlierOwner = record(
+      pid: identity.pid,
+      startTicks: identity.startTicks - 1,
+      responsiblePID: 1,
+      path: "/bin/sleep",
+      footprint: 1,
     )
+    let scan = ProcessScan(records: [earlierOwner], taken: start)
     let group = try #require(AppProcessGroup.heaviest(in: scan, since: scan) { _ in nil }.first)
 
     group.forceTerminate()
@@ -208,6 +215,7 @@ struct AppProcessGroupTests {
 
   private func record(
     pid: pid_t,
+    startTicks: UInt64 = 0,
     parentPID: pid_t? = nil,
     responsiblePID: pid_t,
     path: String,
@@ -216,31 +224,9 @@ struct AppProcessGroupTests {
     cpuTime: Duration = .zero,
     gpuTime: Duration = .zero,
   ) -> ProcessRecord {
-    record(
-      identity: ProcessIdentity(pid: pid, startTicks: 0),
-      parentPID: parentPID ?? (responsiblePID == pid ? Self.launchdPID : responsiblePID),
-      responsiblePID: responsiblePID,
-      path: path,
-      footprint: footprint,
-      launched: launched,
-      cpuTime: cpuTime,
-      gpuTime: gpuTime,
-    )
-  }
-
-  private func record(
-    identity: ProcessIdentity,
-    parentPID: pid_t = launchdPID,
-    responsiblePID: pid_t,
-    path: String,
-    footprint: UInt64,
-    launched: SuspendingClock.Instant? = nil,
-    cpuTime: Duration = .zero,
-    gpuTime: Duration = .zero,
-  ) -> ProcessRecord {
     ProcessRecord(
-      identity: identity,
-      parentPID: parentPID,
+      identity: ProcessIdentity(pid: pid, startTicks: startTicks),
+      parentPID: parentPID ?? (responsiblePID == pid ? Self.launchdPID : responsiblePID),
       responsiblePID: responsiblePID,
       executablePath: path,
       launched: launched ?? start - .seconds(60),
