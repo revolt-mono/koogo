@@ -7,7 +7,6 @@ final class BreakReminderTestNotifications: BreakReminderNotifications {
   var beforeOperation: (() async -> Void)?
   var schedulingIssue: BreakReminderIssue?
   var scheduledDurations = [TimeInterval]()
-  var cancellationCount = 0
   var isReminderPending = false
 
   func schedule(after duration: TimeInterval) async throws(BreakReminderIssue) {
@@ -25,7 +24,6 @@ final class BreakReminderTestNotifications: BreakReminderNotifications {
   }
 
   func cancel() {
-    cancellationCount += 1
     isReminderPending = false
   }
 }

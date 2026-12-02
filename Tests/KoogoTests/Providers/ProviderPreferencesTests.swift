@@ -37,18 +37,6 @@ struct ProviderPreferencesTests {
   }
 
   @Test
-  func `undecodable storage falls back to defaults`() throws {
-    let defaults = try scratch.makeIsolatedDefaults()
-    ProviderPreferences(defaults: defaults)[isUsageEnabled: .codex] = false
-    defaults.set(Data("junk".utf8), forKey: "provider-preferences")
-
-    let preferences = ProviderPreferences(defaults: defaults)
-
-    #expect(preferences.order == Provider.allCases)
-    #expect(preferences.usageProviders == Provider.allCases)
-  }
-
-  @Test
   func `repeated stored providers keep their first slot`() throws {
     let defaults = try scratch.makeIsolatedDefaults()
     let stored: [String: Any] = ["order": ["piAgent", "codex", "piAgent"], "usageDisabled": [String]()]

@@ -27,43 +27,28 @@ struct PanelDisclosureTests {
   }
 
   @Test
-  func `single clicks pass through unchanged`() throws {
-    let fixture = Fixture()
-    defer { fixture.window.close() }
-    let original = try fixture.event(count: 1)
-    #expect(original.independentClick(in: fixture.anchor) === original)
-  }
-
-  @Test
-  func `double clicks outside the trigger are untouched`() throws {
-    let fixture = Fixture()
-    defer { fixture.window.close() }
-    let original = try fixture.event(location: NSPoint(x: 250, y: 150))
-    #expect(original.independentClick(in: fixture.anchor) === original)
-  }
-
-  @Test
-  func `another windows clicks are untouched even at the same coordinates`() throws {
+  func `events that are not repeated clicks on the visible trigger pass through unchanged`() throws {
     let fixture = Fixture()
     let other = Fixture()
     defer {
       fixture.window.close()
       other.window.close()
     }
-    let original = try other.event()
-    #expect(original.independentClick(in: fixture.anchor) === original)
-  }
+    let repeated = try fixture.event()
+    let passed = [
+      try fixture.event(count: 1),
+      try fixture.event(location: NSPoint(x: 250, y: 150)),
+      try other.event(),
+    ]
+    for event in passed {
+      #expect(event.independentClick(in: fixture.anchor) === event)
+    }
 
-  @Test
-  func `hidden and detached triggers cannot change events`() throws {
-    let fixture = Fixture()
-    defer { fixture.window.close() }
-    let original = try fixture.event()
     fixture.anchor.isHidden = true
-    #expect(original.independentClick(in: fixture.anchor) === original)
+    #expect(repeated.independentClick(in: fixture.anchor) === repeated)
     fixture.anchor.isHidden = false
     fixture.anchor.removeFromSuperview()
-    #expect(original.independentClick(in: fixture.anchor) === original)
+    #expect(repeated.independentClick(in: fixture.anchor) === repeated)
   }
 }
 

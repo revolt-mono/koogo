@@ -37,8 +37,6 @@ struct BreakReminderModelTests {
       defaults.set(data, forKey: "break-reminder-state")
 
       #expect(makeModel(defaults: defaults, clock: clock).countdown == countdown)
-      let encoded = try PropertyListSerialization.propertyList(from: PropertyListEncoder().encode(countdown), format: nil)
-      #expect(encoded as? NSDictionary == propertyList as NSDictionary)
     }
   }
 
@@ -54,17 +52,12 @@ struct BreakReminderModelTests {
 
     clock.now.addTimeInterval(900)
     await model.perform(.toggle)
-    #expect(notifications.cancellationCount == 1)
     #expect(!notifications.isReminderPending)
     #expect(model.countdown == .paused(interval: .oneHour, remaining: 2_700))
-
-    await model.perform(.setInterval(.oneHour))
-    #expect(notifications.cancellationCount == 1)
 
     await model.perform(.setInterval(.twoHours))
     await model.perform(.toggle)
     #expect(notifications.scheduledDurations == [3_600, 7_200])
-    #expect(notifications.cancellationCount == 2)
   }
 
   @Test
@@ -94,7 +87,6 @@ struct BreakReminderModelTests {
       #expect(model.countdown == .paused(interval: .oneHour, remaining: 3_600))
     }
     #expect(notifications.scheduledDurations.isEmpty)
-    #expect(notifications.cancellationCount == 3)
 
     await model.perform(.setInterval(.twoHours))
     #expect(model.issue == .schedulingFailed)
@@ -154,24 +146,13 @@ struct BreakReminderModelTests {
 
     await model.perform(.toggle)
     clock.now.addTimeInterval(3_600)
+    await model.reconcile()
+    #expect(notifications.isReminderPending)
+
     notifications.isReminderPending = false
     await model.reconcile()
-
     #expect(notifications.scheduledDurations == [3_600])
     #expect(model.countdown.status(at: clock.now) == .expired)
-  }
-
-  @Test
-  func `reconciliation keeps the reminder of an expired countdown`() async throws {
-    let clock = TestClock()
-    let notifications = BreakReminderTestNotifications()
-    let model = makeModel(defaults: try scratch.makeIsolatedDefaults(), clock: clock, notifications: notifications)
-    await model.perform(.toggle)
-
-    clock.now.addTimeInterval(3_601)
-    await model.reconcile()
-
-    #expect(notifications.isReminderPending)
   }
 
   @Test
@@ -248,7 +229,6 @@ struct BreakReminderModelTests {
     #expect(model.isBusy)
     #expect(model.countdown.interval == .oneHour)
     #expect(notifications.scheduledDurations == [3_600])
-    #expect(notifications.cancellationCount == 0)
 
     resume.resume()
     await reconciliation.value

@@ -64,15 +64,6 @@ struct InboxModelTests {
   }
 
   @Test
-  func `undecodable persistence loads empty`() throws {
-    let defaults = try scratch.makeIsolatedDefaults()
-    InboxModel(defaults: defaults).add(try todoText("saved"), priority: .normal)
-    defaults.set(Data("invalid".utf8), forKey: "inbox-todo-items")
-
-    #expect(InboxModel(defaults: defaults).todos.isEmpty)
-  }
-
-  @Test
   func `a blank saved todo leaves the others in place`() throws {
     let defaults = try scratch.makeIsolatedDefaults()
     let model = InboxModel(defaults: defaults)

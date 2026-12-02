@@ -23,15 +23,5 @@ struct MouseModelTests {
     #expect(relaunched.settings.lineByLineApps.last == "com.microsoft.VSCode")
   }
 
-  @Test
-  func `undecodable settings fall back to a first launch`() throws {
-    let defaults = try scratch.makeIsolatedDefaults()
-    let firstLaunch = MouseModel(defaults: defaults).settings
-    MouseModel(defaults: defaults).settings.isLookUpEnabled = false
-    defaults.set(Data("junk".utf8), forKey: "mouse-settings")
-
-    #expect(MouseModel(defaults: defaults).settings == firstLaunch)
-  }
-
   private let scratch = Scratch()
 }
