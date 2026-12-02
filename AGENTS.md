@@ -34,5 +34,5 @@ all `swift` commands require `DEVELOPER_DIR=/Applications/Xcode-beta.app/Content
 ## observability
 
 - verify pipeline behavior with `--report`, not screenshots.
-- benchmark pipeline changes: same logs and day, repeated release runs, retired instructions, no allocation tracing. keep digest fixed unless snapshot should change.
+- benchmark pipeline changes: same logs and day, repeated release runs, retired instructions, no allocation tracing. read footprint under `MallocSpaceEfficient=1`, which the app bundle sets. keep digest fixed unless snapshot should change.
 - `malformedLines` counts known-kind lines with unusable parsed fields. `unpricedModels` lists unpriced models or billed options. log telemetry warnings for both.

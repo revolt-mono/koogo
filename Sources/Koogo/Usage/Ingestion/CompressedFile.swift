@@ -1,5 +1,4 @@
 import CZstd
-import Darwin
 import Foundation
 import System
 
@@ -29,41 +28,19 @@ struct CompressedFile: LogFile {
     return true
   }
 
-  /// the decoder's window spans megabytes, which malloc keeps dirty after free; unmapped pages return to the system.
-  /// the 16-byte header preserves malloc alignment. zstd never frees null.
-  private static var mappedMemory: ZSTD_customMem {
-    ZSTD_customMem(
-      customAlloc: { _, size in
-        let length = size + 16
-        guard
-          let pages = mmap(nil, length, PROT_READ | PROT_WRITE, MAP_PRIVATE | MAP_ANON, -1, 0),
-          pages != MAP_FAILED
-        else {
-          return nil
-        }
-        pages.storeBytes(of: length, as: Int.self)
-        return pages + 16
-      },
-      customFree: { _, memory in
-        let pages = memory! - 16
-        munmap(pages, pages.load(as: Int.self))
-      },
-      opaque: nil,
-    )
-  }
-
   private let path: String
   private var metadata: UsageFileMetadata
 
   private static func decode(_ file: FileDescriptor, consume: (UnsafeRawBufferPointer) -> Void) {
-    guard let stream = ZSTD_createDStream_advanced(mappedMemory) else {
+    guard let stream = ZSTD_createDStream() else {
       return
     }
     defer { ZSTD_freeDStream(stream) }
-    let compressed = PageBuffer(byteCount: ZSTD_DStreamInSize())
+    let compressed = UnsafeMutableRawBufferPointer.allocate(byteCount: ZSTD_DStreamInSize(), alignment: 1)
+    defer { compressed.deallocate() }
     var lines = LineBuffer(byteCount: ZSTD_DStreamOutSize())
-    while let count = try? file.read(into: compressed.bytes), count > 0 {
-      var input = ZSTD_inBuffer(src: compressed.bytes.baseAddress, size: count, pos: 0)
+    while let count = try? file.read(into: compressed), count > 0 {
+      var input = ZSTD_inBuffer(src: compressed.baseAddress, size: count, pos: 0)
       // a full output buffer holds back decoded bytes even after the input is consumed.
       var isOutputFilled = true
       while input.pos < input.size || isOutputFilled {

@@ -2,25 +2,32 @@ import Darwin
 
 struct LineBuffer: ~Copyable {
   init(byteCount: Int) {
-    pages = PageBuffer(byteCount: byteCount)
+    bytes = .allocate(byteCount: byteCount, alignment: 1)
+  }
+
+  deinit {
+    bytes.deallocate()
   }
 
   mutating func spaceToFill() -> UnsafeMutableRawBufferPointer {
     if partialLineStart > 0 {
-      memmove(pages.bytes.baseAddress, pages.bytes.baseAddress! + partialLineStart, filledCount - partialLineStart)
+      memmove(bytes.baseAddress, bytes.baseAddress! + partialLineStart, filledCount - partialLineStart)
       filledCount -= partialLineStart
       partialLineStart = 0
     }
-    if filledCount == pages.bytes.count {
-      pages.doubleCapacity()
+    if filledCount == bytes.count {
+      let larger = UnsafeMutableRawBufferPointer.allocate(byteCount: bytes.count * 2, alignment: 1)
+      larger.copyMemory(from: UnsafeRawBufferPointer(bytes))
+      bytes.deallocate()
+      bytes = larger
     }
-    return UnsafeMutableRawBufferPointer(rebasing: pages.bytes[filledCount...])
+    return UnsafeMutableRawBufferPointer(rebasing: bytes[filledCount...])
   }
 
   /// the returned bytes stay valid until the next `spaceToFill()`.
   @discardableResult
   mutating func handOutLines(filled count: Int, consume: (UnsafeRawBufferPointer) -> Void) -> UnsafeRawBufferPointer {
-    let base = pages.bytes.baseAddress!
+    let base = bytes.baseAddress!
     var lineStart = partialLineStart
     var unscanned = filledCount
     filledCount += count
@@ -35,7 +42,7 @@ struct LineBuffer: ~Copyable {
     return handedOut
   }
 
-  private var pages: PageBuffer
+  private var bytes: UnsafeMutableRawBufferPointer
   private var partialLineStart = 0
   private var filledCount = 0
 }

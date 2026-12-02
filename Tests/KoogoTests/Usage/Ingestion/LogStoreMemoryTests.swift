@@ -38,27 +38,6 @@ extension MemoryMeasurement {
     }
 
     @Test
-    func `decoding a compressed log keeps its window out of the heap`() throws {
-      let url = workspace.codexSessions.appending(path: "session.jsonl.zst")
-      try workspace.write(Data.zstdFrame(of: CodexLog.session(input: 100, output: 20)), to: url)
-      var file = CompressedFile(url.path, observed: try #require(UsageFileMetadata(path: url.path)))
-
-      let before = MemoryMeasurement.allocatedHeapBytes()
-      var peak = before
-      var lines = 0
-      _ = file.read(
-        restart: { },
-        consume: { _ in
-          lines += 1
-          peak = max(peak, MemoryMeasurement.allocatedHeapBytes())
-        },
-      )
-
-      #expect(lines > 0)
-      #expect(peak - before < 256 * 1_024)
-    }
-
-    @Test
     func `tracked events retain compact records`() throws {
       let fileCount = 400
       let repliesPerFile = 125
