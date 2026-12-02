@@ -22,11 +22,18 @@ struct ProviderUpstreamAccess: Sendable {
   static func denial(for reply: (Data, URLResponse)?) -> Denial? {
     guard
       let (data, response) = reply,
-      (response as? HTTPURLResponse)?.statusCode == 200,
+      (response as? HTTPURLResponse)?.statusCode == 200
+    else { return .unknownRegion }
+
+    guard
       let countryCode = try? JSONDecoder().decode(CountryResponse.self, from: data).countryCode,
       NSLocale.isoCountryCodes.contains(countryCode)
     else { return .unknownRegion }
-    return countryCode == "CN" ? .restrictedRegion : nil
+
+    if ["CN", "HK", "MO"].contains(countryCode) {
+      return .restrictedRegion
+    }
+    return nil
   }
 
   private struct CountryResponse: Decodable {
