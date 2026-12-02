@@ -9,7 +9,6 @@ struct ProcessIdentity: Hashable, Sendable {
 enum LibProc {
   struct BSDInfo {
     let parentPID: pid_t
-    let pidVersion: Int32
     let hasTerminal: Bool
   }
 
@@ -43,25 +42,14 @@ enum LibProc {
     }
   }
 
-  /// the kernel numbers each process image from one counter, so a pid version is unique among running processes
-  /// and changes on exec, as audit tokens rely on. the public headers omit this `PROC_PIDT_BSDINFOWITHUNIQID` flavor;
-  /// it appends a 56-byte `proc_uniqidentifierinfo` whose version follows a uuid and two unique ids.
   static func bsdInfo(of pid: pid_t) -> BSDInfo? {
-    let infoSize = MemoryLayout<proc_bsdinfo>.size
-    let size = infoSize + 56
-    let pidVersionOffset = infoSize + MemoryLayout<uuid_t>.size + 2 * MemoryLayout<UInt64>.size
-    return withUnsafeTemporaryAllocation(byteCount: size, alignment: MemoryLayout<proc_bsdinfo>.alignment) { buffer in
-      guard proc_pidinfo(pid, bsdInfoWithUniqueIDFlavor, 0, buffer.baseAddress, Int32(size)) == size else {
-        return nil
-      }
-      let info = buffer.load(as: proc_bsdinfo.self)
-      return BSDInfo(
-        parentPID: pid_t(info.pbi_ppid),
-        pidVersion: buffer.load(fromByteOffset: pidVersionOffset, as: Int32.self),
-        // the kernel reports `NODEV` for a process without a controlling terminal.
-        hasTerminal: info.e_tdev != UInt32.max,
-      )
+    var info = proc_bsdinfo()
+    let size = Int32(MemoryLayout<proc_bsdinfo>.size)
+    guard proc_pidinfo(pid, PROC_PIDTBSDINFO, 0, &info, size) == size else {
+      return nil
     }
+    // the kernel reports `NODEV` for a process without a controlling terminal.
+    return BSDInfo(parentPID: pid_t(info.pbi_ppid), hasTerminal: info.e_tdev != UInt32.max)
   }
 
   static func resourceUsage(of pid: pid_t) -> rusage_info_v4? {
@@ -73,6 +61,4 @@ enum LibProc {
     }
     return status == 0 ? usage : nil
   }
-
-  private static let bsdInfoWithUniqueIDFlavor: Int32 = 18
 }

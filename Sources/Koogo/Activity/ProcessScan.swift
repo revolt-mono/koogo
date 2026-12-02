@@ -3,7 +3,6 @@ import Darwin
 /// cpu and gpu times accumulate since process launch.
 struct ProcessRecord: Sendable {
   let identity: ProcessIdentity
-  let pidVersion: Int32
   let parentPID: pid_t
   let responsiblePID: pid_t
   let executablePath: String
@@ -26,29 +25,23 @@ struct ProcessScan: Sendable {
     Dictionary(records.map { ($0.pid, $0) }) { _, last in last }
   }
 
-  /// a path stays as exec saw it, like the kernel's process name. the kernel hands a process back to itself once its
-  /// responsible process exits.
-  static func read(after earlier: ProcessScan?) throws -> ProcessScan {
+  static func read() throws -> ProcessScan {
     guard let pids = LibProc.currentUserPIDs() else { throw ActivityReadFailure.processes }
     let taken = SuspendingClock.now
     let gpuTimes = GPULoad.timePerProcess()
-    // zombies stay listed until reaped, but their bsd info no longer reads.
-    let running = pids.compactMap { pid in LibProc.bsdInfo(of: pid).map { (pid: pid, bsd: $0) } }
-    let versions = Dictionary(running.map { ($0.pid, $0.bsd.pidVersion) }) { _, last in last }
-    let earlier = earlier?.recordsByPID ?? [:]
-    let unchanged = { (pid: pid_t) in earlier[pid].flatMap { $0.pidVersion == versions[pid] ? $0 : nil } }
     return ProcessScan(
-      records: running.compactMap { pid, bsd in
-        guard let usage = LibProc.resourceUsage(of: pid) else { return nil }
-        let image = unchanged(pid)
-        guard let executablePath = image?.executablePath ?? LibProc.executablePath(of: pid) else {
+      records: pids.compactMap { pid in
+        // zombies stay listed until reaped, but their bsd info no longer reads.
+        guard
+          let bsd = LibProc.bsdInfo(of: pid),
+          let usage = LibProc.resourceUsage(of: pid),
+          let executablePath = LibProc.executablePath(of: pid)
+        else {
           return nil
         }
-        let kept = image.flatMap { unchanged($0.responsiblePID)?.pid }
-        let responsible = kept ?? responsiblePID?(pid) ?? pid
+        let responsible = responsiblePID?(pid) ?? pid
         return ProcessRecord(
           identity: ProcessIdentity(pid: pid, startTicks: usage.ri_proc_start_abstime),
-          pidVersion: bsd.pidVersion,
           parentPID: bsd.parentPID,
           responsiblePID: responsible > 0 ? responsible : pid,
           executablePath: executablePath,

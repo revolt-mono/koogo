@@ -17,9 +17,11 @@ struct ActivitySample: Sendable {
 actor ActivitySampler {
   func sample() async throws -> ActivitySample {
     let previous = try await baseline()
-    let current = try Counters.read(after: previous)
+    let current = try Counters.read()
     counters = current
-    let processes = heaviestGroups(in: current.processes, since: previous.processes)
+    let processes = AppProcessGroup.heaviest(in: current.processes, since: previous.processes) {
+      AppIdentity.running($0.pid)
+    }
     return ActivitySample(
       taken: current.processes.taken,
       cpu: CPULoad(from: previous.ticks, to: current.ticks),
@@ -35,35 +37,21 @@ actor ActivitySampler {
     let ticks: CPUTicks
     let processes: ProcessScan
 
-    static func read(after earlier: Counters?) throws -> Counters {
-      Counters(ticks: try CPUTicks.read(), processes: try ProcessScan.read(after: earlier?.processes))
+    static func read() throws -> Counters {
+      Counters(ticks: try CPUTicks.read(), processes: try ProcessScan.read())
     }
   }
 
   private static let countersExpireAfter = Duration.seconds(10)
 
   private var counters: Counters?
-  /// launch services answers for the latest groups' leaders by pid version; a process that is not yet a registered
-  /// app is asked again.
-  private var apps = [Int32: AppIdentity]()
 
   private func baseline() async throws -> Counters {
     if let counters, SuspendingClock.now - counters.processes.taken < Self.countersExpireAfter {
       return counters
     }
-    let fresh = try Counters.read(after: counters)
+    let fresh = try Counters.read()
     try await Task.sleep(for: .milliseconds(250))
     return fresh
-  }
-
-  private func heaviestGroups(in scan: ProcessScan, since previous: ProcessScan) -> [AppProcessGroup] {
-    var leaders = [Int32: AppIdentity]()
-    let groups = AppProcessGroup.heaviest(in: scan, since: previous) { leader in
-      let app = apps[leader.pidVersion] ?? AppIdentity.running(leader.pid)
-      leaders[leader.pidVersion] = app
-      return app
-    }
-    apps = leaders
-    return groups
   }
 }

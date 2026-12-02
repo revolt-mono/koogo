@@ -147,8 +147,8 @@ struct AppProcessGroupTests {
 
   @Test
   func `the running machine ranks the heaviest groups`() throws {
-    let before = try ProcessScan.read(after: nil)
-    let after = try ProcessScan.read(after: before)
+    let before = try ProcessScan.read()
+    let after = try ProcessScan.read()
 
     let groups = AppProcessGroup.heaviest(in: after, since: before) { AppIdentity.running($0.pid) }
 
@@ -240,7 +240,6 @@ struct AppProcessGroupTests {
   ) -> ProcessRecord {
     ProcessRecord(
       identity: identity,
-      pidVersion: identity.pid,
       parentPID: parentPID,
       responsiblePID: responsiblePID,
       executablePath: path,
