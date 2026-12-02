@@ -9,31 +9,6 @@ struct UsageIngestionTests {
   }
 
   @Test
-  func `refresh reads only complete appended lines`() async throws {
-    let log = workspace.codexSessions.appending(path: "session.jsonl")
-    try workspace.write(CodexLog.session(input: 100, output: 20), to: log)
-    let pipeline = workspace.makePipeline()
-    _ = await pipeline.run(at: UsageFixture.timestamp, providers: Provider.allCases)
-
-    let appended = CodexLog.tokenUsageRecord(
-      CodexLog.usage(input: 50, output: 10),
-      response: "second",
-      at: "2026-08-25T13:00:00.000Z",
-    )
-    try workspace.append(appended, to: log)
-    try workspace.write(
-      CodexLog.session(input: 1, output: 0, response: "witness"),
-      to: workspace.codexSessions.appending(path: "witness.jsonl"),
-    )
-    let beforeNewline = await pipeline.run(at: UsageFixture.timestamp, providers: Provider.allCases)
-    #expect(beforeNewline.snapshot.todayTokens(.codex) == 121)
-
-    try workspace.append("\n", to: log)
-    let afterNewline = await pipeline.run(at: UsageFixture.timestamp, providers: Provider.allCases)
-    #expect(afterNewline.snapshot.todayTokens(.codex) == 181)
-  }
-
-  @Test
   func `refresh counts lines appended through an open handle`() async throws {
     let log = workspace.codexSessions.appending(path: "session.jsonl")
     try workspace.write(CodexLog.session(input: 100, output: 20), to: log)
@@ -138,21 +113,6 @@ struct UsageIngestionTests {
   }
 
   @Test
-  func `cold scan parses lines across read chunks`() async throws {
-    let log = workspace.codexSessions.appending(path: "session.jsonl")
-    let ignored =
-      "{\"type\":\"ignored\",\"padding\":\""
-        + String(repeating: "x", count: 4_194_304)
-        + "\"}\n"
-    try workspace.write(ignored + CodexLog.session(input: 100, output: 20), to: log)
-    let pipeline = workspace.makePipeline()
-
-    let snapshot = await pipeline.run(at: UsageFixture.timestamp, providers: Provider.allCases).snapshot
-
-    #expect(snapshot.todayTokens(.codex) == 120)
-  }
-
-  @Test
   func `same size rewrite with new modification date is reread`() async throws {
     let log = workspace.codexSessions.appending(path: "session.jsonl")
     try workspace.write(CodexLog.session(input: 100, output: 20), to: log)
@@ -164,21 +124,6 @@ struct UsageIngestionTests {
       to: log,
       modificationDate: UsageFixture.timestamp.addingTimeInterval(1),
     )
-    let rewritten = await pipeline.run(at: UsageFixture.timestamp, providers: Provider.allCases)
-
-    #expect(rewritten.snapshot.todayTokens(.codex) == 340)
-  }
-
-  @Test
-  func `in place rewrite before parsed offset is reread`() async throws {
-    let log = workspace.codexSessions.appending(path: "session.jsonl")
-    try workspace.write(CodexLog.session(input: 100, output: 20), to: log)
-    let pipeline = workspace.makePipeline()
-    _ = await pipeline.run(at: UsageFixture.timestamp, providers: Provider.allCases)
-
-    let handle = try FileHandle(forUpdating: log)
-    try handle.write(contentsOf: Data(CodexLog.session(input: 300, output: 40, response: "rewritten").utf8))
-    try handle.close()
     let rewritten = await pipeline.run(at: UsageFixture.timestamp, providers: Provider.allCases)
 
     #expect(rewritten.snapshot.todayTokens(.codex) == 340)

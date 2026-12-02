@@ -24,22 +24,16 @@ struct LineBuffer: ~Copyable {
     return UnsafeMutableRawBufferPointer(rebasing: bytes[filledCount...])
   }
 
-  /// the returned bytes stay valid until the next `spaceToFill()`.
-  @discardableResult
-  mutating func handOutLines(filled count: Int, consume: (UnsafeRawBufferPointer) -> Void) -> UnsafeRawBufferPointer {
+  mutating func handOutLines(filled count: Int, consume: (UnsafeRawBufferPointer) -> Void) {
     let base = bytes.baseAddress!
-    var lineStart = partialLineStart
     var unscanned = filledCount
     filledCount += count
     while let newline = memchr(base + unscanned, 0x0A, filledCount - unscanned) {
       let lineEnd = base.distance(to: newline)
-      consume(UnsafeRawBufferPointer(start: base + lineStart, count: lineEnd - lineStart))
-      lineStart = lineEnd + 1
-      unscanned = lineStart
+      consume(UnsafeRawBufferPointer(start: base + partialLineStart, count: lineEnd - partialLineStart))
+      partialLineStart = lineEnd + 1
+      unscanned = partialLineStart
     }
-    let handedOut = UnsafeRawBufferPointer(start: base + partialLineStart, count: lineStart - partialLineStart)
-    partialLineStart = lineStart
-    return handedOut
   }
 
   private var bytes: UnsafeMutableRawBufferPointer

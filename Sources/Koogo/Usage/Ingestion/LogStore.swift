@@ -16,25 +16,30 @@ struct LogStore: ~Copyable {
       )
     }
 
-    var known = entries
-    entries = Dictionary(minimumCapacity: known.count)
-    var unopened = [(path: String, metadata: UsageFileMetadata, root: UsageLogRoot)]()
+    let known = logs
+    logs = Dictionary(minimumCapacity: known.count)
+    var changed = [(path: String, metadata: UsageFileMetadata, root: UsageLogRoot)]()
     for root in roots {
       root.forEachLog { path, metadata in
         guard metadata.modificationTime >= windowStart else {
           return
         }
-        // removing the entry moves its log out, so the sync appends in place instead of copying its events.
-        if var entry = known.removeValue(forKey: path) {
-          entry.log.sync(observed: metadata)
-          entries[path] = entry
+        if let log = known[path], log.metadata == metadata {
+          logs[path] = log
         } else {
-          unopened.append((path, metadata, root))
+          changed.append((path, metadata, root))
         }
       }
     }
-    for (path, entry) in Self.open(unopened) {
-      entries[path] = entry
+    let read = Mutex([(path: String, log: Log)]())
+    DispatchQueue.concurrentPerform(iterations: changed.count) { index in
+      let (path, metadata, root) = changed[index]
+      if let log = Log(path: path, metadata: metadata, root: root) {
+        read.withLock { $0.append((path, log)) }
+      }
+    }
+    for (path, log) in read.withLock({ $0 }) {
+      logs[path] = log
     }
 
     var trackedFiles = EnumMap<Provider, Int> { _ in 0 }
@@ -42,11 +47,11 @@ struct LogStore: ~Copyable {
     var unpricedModels = Set<ModelID>()
     var events = [UsageEvent]()
     // path order makes an exact tie between logs keep the first path's copy.
-    for (_, entry) in entries.sorted(by: { $0.key < $1.key }) {
-      trackedFiles[entry.provider] += 1
-      malformedLines[entry.provider] += entry.log.droppedInput.malformedLines
-      unpricedModels.formUnion(entry.log.droppedInput.unpricedModels(since: windowStart))
-      events += entry.log.events
+    for (_, log) in logs.sorted(by: { $0.key < $1.key }) {
+      trackedFiles[log.provider] += 1
+      malformedLines[log.provider] += log.droppedInput.malformedLines
+      unpricedModels.formUnion(log.droppedInput.unpricedModels(since: windowStart))
+      events += log.events
     }
 
     events.keepLatestRevisions()
@@ -64,32 +69,38 @@ struct LogStore: ~Copyable {
     )
   }
 
-  private struct Entry: Sendable {
-    let provider: Provider
-    var log: TrackedLog
-  }
-
-  private var entries = [String: Entry]()
-
-  private static func open(
-    _ files: [(path: String, metadata: UsageFileMetadata, root: UsageLogRoot)]
-  ) -> [(path: String, entry: Entry)] {
-    let opened = Mutex([(path: String, entry: Entry)]())
-    let nextFile = Atomic(0)
-    DispatchQueue.concurrentPerform(iterations: min(files.count, 4)) { _ in
-      while case let index = nextFile.wrappingAdd(1, ordering: .relaxed).oldValue, index < files.count {
-        let (path, metadata, root) = files[index]
-        let file: any LogFile =
-          if path.hasSuffix(".zst") {
-            CompressedFile(path, observed: metadata)
-          } else {
-            AppendOnlyFile(path, observed: metadata)
+  private struct Log: Sendable {
+    /// nil when the file could not be read to its end, which leaves it untracked for the next refresh to retry.
+    init?(path: String, metadata: UsageFileMetadata, root: UsageLogRoot) {
+      var parser = root.parser.init()
+      var events = [UsageEvent]()
+      var droppedInput = DroppedInput()
+      let wasRead = LogFile.forEachLine(at: path) { line in
+        do {
+          switch try parser.parse(line) {
+          case .event(let event): events.append(event)
+          case .unpricedModel(let model, let timestamp): droppedInput.noteUnpricedModel(model, at: timestamp)
+          case nil: break
           }
-        if let log = TrackedLog(file, parser: root.parser) {
-          opened.withLock { $0.append((path, Entry(provider: root.provider, log: log))) }
+        } catch {
+          droppedInput.noteMalformedLine()
         }
       }
+      guard wasRead else {
+        return nil
+      }
+      events.keepLatestRevisions()
+      provider = root.provider
+      self.metadata = metadata
+      self.events = events
+      self.droppedInput = droppedInput
     }
-    return opened.withLock { $0 }
+
+    let provider: Provider
+    let metadata: UsageFileMetadata
+    let events: [UsageEvent]
+    let droppedInput: DroppedInput
   }
+
+  private var logs = [String: Log]()
 }

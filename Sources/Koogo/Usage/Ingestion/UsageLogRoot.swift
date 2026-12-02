@@ -24,7 +24,7 @@ struct UsageLogRoot: Sendable {
         }
         continue
       }
-      guard info == FTS_F, let metadata = UsageFileMetadata(status: status) else {
+      guard info == FTS_F, let metadata = UsageFileMetadata(status) else {
         continue
       }
       let path = String(cString: entry.pointee.fts_path)

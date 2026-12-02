@@ -9,15 +9,11 @@ struct LogFileTests {
   }
 
   @Test
-  func `append that cannot be read is read once it can be`() throws {
+  func `append that cannot be read is read once it can be`() async throws {
     let log = workspace.codexSessions.appending(path: "session.jsonl")
     try workspace.write(CodexLog.session(input: 100, output: 20), to: log)
-    var parsed = try #require(
-      TrackedLog(
-        AppendOnlyFile(log.path, observed: metadata(of: log)),
-        parser: CodexUsageLogParser.self,
-      )
-    )
+    let pipeline = workspace.makePipeline()
+    _ = await pipeline.run(at: UsageFixture.timestamp, providers: Provider.allCases)
     try workspace.append(
       CodexLog.tokenUsageRecord(
         CodexLog.usage(input: 50, output: 10),
@@ -28,12 +24,12 @@ struct LogFileTests {
     )
 
     try FileManager.default.setAttributes([.posixPermissions: 0], ofItemAtPath: log.path)
-    parsed.sync(observed: try metadata(of: log))
-    #expect(parsed.events.count == 1)
+    let unreadable = await pipeline.run(at: UsageFixture.timestamp, providers: Provider.allCases)
+    #expect(unreadable.ingestion.trackedFiles[.codex] == 0)
 
     try FileManager.default.setAttributes([.posixPermissions: 0o644], ofItemAtPath: log.path)
-    parsed.sync(observed: try metadata(of: log))
-    #expect(parsed.events.count == 2)
+    let readable = await pipeline.run(at: UsageFixture.timestamp, providers: Provider.allCases)
+    #expect(readable.ingestion.events[.codex] == 2)
   }
 
   @Test
@@ -68,26 +64,17 @@ struct LogFileTests {
   }
 
   @Test
-  func `lines spanning decoded chunks are delivered whole`() throws {
+  func `lines spanning decoded chunks are delivered whole`() async throws {
     let padding = String(repeating: "x", count: 1 << 20)
     let text = "{\"type\":\"ignored\",\"padding\":\"\(padding)\"}\n" + CodexLog.session(input: 100, output: 20)
     let url = workspace.codexSessions.appending(path: "padded.jsonl.zst")
     try workspace.write(Data.zstdFrame(of: text), to: url)
 
-    let log = try #require(
-      TrackedLog(
-        CompressedFile(url.path, observed: metadata(of: url)),
-        parser: CodexUsageLogParser.self,
-      )
-    )
+    let report = await workspace.makePipeline().run(at: UsageFixture.timestamp, providers: Provider.allCases)
 
-    #expect(log.events.count == 1)
-    #expect(log.droppedInput.malformedLines == 0)
+    #expect(report.ingestion.events[.codex] == 1)
+    #expect(report.ingestion.malformedLines[.codex] == 0)
   }
 
   private let workspace: UsageTestWorkspace
-
-  private func metadata(of url: URL) throws -> UsageFileMetadata {
-    try #require(UsageFileMetadata(path: url.path))
-  }
 }
