@@ -2,9 +2,13 @@ import Foundation
 import Synchronization
 
 struct LogStore: ~Copyable {
-  mutating func sync(roots: [UsageLogRoot], since windowStart: Date) {
-    moveWindow(to: windowStart)
-    logRoots = roots.map {
+  /// visits each event since `windowStart` once, from the logs written since then under `roots`.
+  mutating func refresh(
+    roots: [UsageLogRoot],
+    since windowStart: Date,
+    _ visit: (UsageEvent) -> Void,
+  ) -> UsageIngestionStats {
+    let logRoots = roots.map {
       UsageIngestionStats.LogRoot(
         provider: $0.provider,
         path: $0.path,
@@ -22,19 +26,17 @@ struct LogStore: ~Copyable {
         }
         // removing the entry moves its log out, so the sync appends in place instead of copying its events.
         if var entry = known.removeValue(forKey: path) {
-          entry.log.sync(observed: metadata, since: windowStart)
+          entry.log.sync(observed: metadata)
           entries[path] = entry
         } else {
           unopened.append((path, metadata, root))
         }
       }
     }
-    for (path, entry) in Self.open(unopened, since: windowStart) {
+    for (path, entry) in Self.open(unopened) {
       entries[path] = entry
     }
-  }
 
-  func collect(_ visit: (UsageEvent) -> Void) -> UsageIngestionStats {
     var trackedFiles = EnumMap<Provider, Int> { _ in 0 }
     var malformedLines = EnumMap<Provider, Int> { _ in 0 }
     var unpricedModels = Set<ModelID>()
@@ -43,13 +45,13 @@ struct LogStore: ~Copyable {
     for (_, entry) in entries.sorted(by: { $0.key < $1.key }) {
       trackedFiles[entry.provider] += 1
       malformedLines[entry.provider] += entry.log.droppedInput.malformedLines
-      unpricedModels.formUnion(entry.log.droppedInput.unpricedModels)
+      unpricedModels.formUnion(entry.log.droppedInput.unpricedModels(since: windowStart))
       events += entry.log.events
     }
 
     events.keepLatestRevisions()
     var eventCounts = EnumMap<Provider, Int> { _ in 0 }
-    for event in events {
+    for event in events where event.record.timestamp >= windowStart {
       eventCounts[event.provider] += 1
       visit(event)
     }
@@ -68,12 +70,9 @@ struct LogStore: ~Copyable {
   }
 
   private var entries = [String: Entry]()
-  private var logRoots = [UsageIngestionStats.LogRoot]()
-  private var windowStart = Date.distantPast
 
   private static func open(
-    _ files: [(path: String, metadata: UsageFileMetadata, root: UsageLogRoot)],
-    since windowStart: Date,
+    _ files: [(path: String, metadata: UsageFileMetadata, root: UsageLogRoot)]
   ) -> [(path: String, entry: Entry)] {
     let opened = Mutex([(path: String, entry: Entry)]())
     let nextFile = Atomic(0)
@@ -86,24 +85,11 @@ struct LogStore: ~Copyable {
           } else {
             AppendOnlyFile(path, observed: metadata)
           }
-        if let log = TrackedLog(file, parser: root.parser, since: windowStart) {
+        if let log = TrackedLog(file, parser: root.parser) {
           opened.withLock { $0.append((path, Entry(provider: root.provider, log: log))) }
         }
       }
     }
     return opened.withLock { $0 }
-  }
-
-  private mutating func moveWindow(to windowStart: Date) {
-    if windowStart < self.windowStart {
-      entries.removeAll(keepingCapacity: true)
-    } else if windowStart > self.windowStart {
-      var index = entries.startIndex
-      while index != entries.endIndex {
-        entries.values[index].log.discard(before: windowStart)
-        entries.formIndex(after: &index)
-      }
-    }
-    self.windowStart = windowStart
   }
 }

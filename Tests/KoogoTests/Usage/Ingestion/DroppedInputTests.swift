@@ -16,9 +16,7 @@ struct DroppedInputTests {
     dropped.noteUnpricedModel("aging", at: time(0))
     dropped.noteMalformedLine()
 
-    dropped.discard(before: time(1))
-
-    #expect(Array(dropped.unpricedModels) == ["kept"])
+    #expect(Array(dropped.unpricedModels(since: time(1))) == ["kept"])
     #expect(dropped.malformedLines == 1)
   }
 }

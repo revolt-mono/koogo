@@ -278,5 +278,28 @@ struct UsageIngestionTests {
     #expect(rescanned.snapshot.providers[.codex]?.periods[.last30Days].total.processedTokens == 240)
   }
 
+  @Test
+  func `a later copy does not revive an event that slid out of the window`() async throws {
+    try workspace.write(
+      CodexLog.session(input: 100, output: 20, response: "copied", usageTimestamp: "2026-07-27T12:00:00.000Z")
+        + CodexLog.tokenUsageRecord(
+          CodexLog.usage(input: 100, output: 20),
+          response: "copied",
+          at: "2026-07-28T12:00:00.000Z",
+        ) + "\n",
+      to: workspace.codexSessions.appending(path: "session.jsonl"),
+    )
+    let nextDay = try Date("2026-08-26T12:00:00Z", strategy: .iso8601)
+    let pipeline = workspace.makePipeline()
+    let inside = await pipeline.run(at: UsageFixture.timestamp, providers: Provider.allCases)
+    #expect(inside.ingestion.events[.codex] == 1)
+
+    let slid = await pipeline.run(at: nextDay, providers: Provider.allCases)
+    let cold = await workspace.makePipeline().run(at: nextDay, providers: Provider.allCases)
+
+    #expect(slid.ingestion.events[.codex] == 0)
+    #expect(cold.ingestion.events[.codex] == 0)
+  }
+
   private let workspace: UsageTestWorkspace
 }

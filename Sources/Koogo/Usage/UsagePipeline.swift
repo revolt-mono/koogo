@@ -21,11 +21,13 @@ actor UsagePipeline {
     let providers = Provider.allCases.filter {
       requested.contains($0) && FileManager.default.fileExists(atPath: $0.home(under: home).path)
     }
-    store.sync(roots: providers.flatMap { $0.logRoots(under: home) }, since: intervals.last30Days.lowerBound)
     modelNames.refresh(providers: providers, under: home)
 
     var builder = UsageSnapshotBuilder(providers: providers, intervals: intervals)
-    let ingestion = store.collect { builder.add($0) }
+    let ingestion = store.refresh(
+      roots: providers.flatMap { $0.logRoots(under: home) },
+      since: intervals.last30Days.lowerBound,
+    ) { builder.add($0) }
     log(ingestion, duration: ContinuousClock.now - started)
     return UsageReport(ingestion: ingestion, snapshot: builder.snapshot(modelName: modelNames.name))
   }

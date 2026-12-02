@@ -29,10 +29,10 @@ extension MemoryMeasurement {
 
       let before = MemoryMeasurement.allocatedHeapBytes()
       var store = LogStore()
-      store.sync(roots: roots, since: UsageFixture.timestamp.addingTimeInterval(-86_400))
+      let stats = store.refresh(roots: roots, since: UsageFixture.timestamp.addingTimeInterval(-86_400)) { _ in }
       let retainedPerEvent = (MemoryMeasurement.allocatedHeapBytes() - before) / (fileCount * repliesPerFile)
 
-      #expect(store.collect { _ in }.events[.claude] == fileCount * repliesPerFile)
+      #expect(stats.events[.claude] == fileCount * repliesPerFile)
       #expect(retainedPerEvent < 110)
     }
 

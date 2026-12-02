@@ -16,7 +16,6 @@ struct LogFileTests {
       TrackedLog(
         AppendOnlyFile(log.path, observed: metadata(of: log)),
         parser: CodexUsageLogParser.self,
-        since: .distantPast,
       )
     )
     try workspace.append(
@@ -29,11 +28,11 @@ struct LogFileTests {
     )
 
     try FileManager.default.setAttributes([.posixPermissions: 0], ofItemAtPath: log.path)
-    parsed.sync(observed: try metadata(of: log), since: .distantPast)
+    parsed.sync(observed: try metadata(of: log))
     #expect(parsed.events.count == 1)
 
     try FileManager.default.setAttributes([.posixPermissions: 0o644], ofItemAtPath: log.path)
-    parsed.sync(observed: try metadata(of: log), since: .distantPast)
+    parsed.sync(observed: try metadata(of: log))
     #expect(parsed.events.count == 2)
   }
 
@@ -79,7 +78,6 @@ struct LogFileTests {
       TrackedLog(
         CompressedFile(url.path, observed: metadata(of: url)),
         parser: CodexUsageLogParser.self,
-        since: .distantPast,
       )
     )
 

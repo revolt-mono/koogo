@@ -3,8 +3,8 @@ import Foundation
 struct DroppedInput: Sendable {
   private(set) var malformedLines = 0
 
-  var unpricedModels: some Collection<ModelID> {
-    unpricedModelLastUse.keys
+  func unpricedModels(since windowStart: Date) -> some Collection<ModelID> {
+    unpricedModelLastUse.filter { $0.value >= windowStart }.keys
   }
 
   mutating func noteMalformedLine() {
@@ -13,10 +13,6 @@ struct DroppedInput: Sendable {
 
   mutating func noteUnpricedModel(_ model: ModelID, at timestamp: Date) {
     unpricedModelLastUse[model] = max(unpricedModelLastUse[model] ?? timestamp, timestamp)
-  }
-
-  mutating func discard(before windowStart: Date) {
-    unpricedModelLastUse = unpricedModelLastUse.filter { $0.value >= windowStart }
   }
 
   private var unpricedModelLastUse = [ModelID: Date]()
