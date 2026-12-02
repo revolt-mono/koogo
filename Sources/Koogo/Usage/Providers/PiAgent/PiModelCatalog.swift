@@ -2,15 +2,34 @@ import Foundation
 import os
 
 struct PiModelCatalog: Sendable {
-  static func modelID(provider: String, model: String) -> ModelID {
-    ModelID(rawValue: "\(provider)/\(model)")
+  init(home: URL?) {
+    guard let home else {
+      names = [:]
+      return
+    }
+    var names = [ModelID: String]()
+    let stored = Self.decode([String: StoredProvider].self, at: home.appending(path: "models-store.json")) ?? [:]
+    for (provider, configuration) in stored {
+      for model in configuration.models {
+        names[Self.modelID(provider: provider, model: model.id)] = model.name
+      }
+    }
+    let custom = Self.decode(CustomModels.self, at: home.appending(path: "models.json"), allowsJSON5: true)
+    for (provider, configuration) in custom?.providers ?? [:] {
+      for model in configuration.models ?? [] {
+        names[Self.modelID(provider: provider, model: model.id)] = model.name ?? model.id
+      }
+      for (model, override) in configuration.modelOverrides ?? [:] {
+        if let name = override.name {
+          names[Self.modelID(provider: provider, model: model)] = name
+        }
+      }
+    }
+    self.names = names
   }
 
-  mutating func refresh(home: URL) {
-    names = Self.names(
-      storeURL: home.appending(path: "models-store.json", directoryHint: .notDirectory),
-      customURL: home.appending(path: "models.json", directoryHint: .notDirectory),
-    )
+  static func modelID(provider: String, model: String) -> ModelID {
+    ModelID(rawValue: "\(provider)/\(model)")
   }
 
   func name(of model: ModelID) -> String? {
@@ -44,30 +63,7 @@ struct PiModelCatalog: Sendable {
     let providers: [String: CustomProvider]
   }
 
-  private var names = [ModelID: String]()
-
-  private static func names(storeURL: URL, customURL: URL) -> [ModelID: String] {
-    var names = [ModelID: String]()
-    let stored = decode([String: StoredProvider].self, at: storeURL) ?? [:]
-    for (provider, configuration) in stored {
-      for model in configuration.models {
-        names[modelID(provider: provider, model: model.id)] = model.name
-      }
-    }
-    let custom = decode(CustomModels.self, at: customURL, allowsJSON5: true)?.providers ?? [:]
-    for (provider, configuration) in custom {
-      for model in configuration.models ?? [] {
-        names[modelID(provider: provider, model: model.id)] = model.name ?? model.id
-      }
-      for (model, override) in configuration.modelOverrides ?? [:] {
-        guard let name = override.name else {
-          continue
-        }
-        names[modelID(provider: provider, model: model)] = name
-      }
-    }
-    return names
-  }
+  private let names: [ModelID: String]
 
   private static func decode<Value: Decodable>(
     _ type: Value.Type,

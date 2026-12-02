@@ -3,8 +3,8 @@ import Foundation
 struct PiUsageLogParser: UsageLogParser {
   func parse(_ line: UnsafeRawBufferPointer) throws(MalformedUsageRecord) -> UsageLineOutcome? {
     guard
-      let entry = try UsageLogLine.decode(PiLine.self, from: line)?.entry,
-      let billed = try entry.billed(),
+      let entry = try UsageLogLine.decode(PiEntry.self, from: line),
+      let billed = entry.billed,
       billed.processedTokens > 0 || billed.cost > .zero
     else {
       return nil
@@ -25,50 +25,33 @@ struct PiUsageLogParser: UsageLogParser {
   }
 }
 
-private struct PiLine: Decodable {
+private struct PiEntry: Decodable {
   init(from decoder: any Decoder) throws {
-    let line = try decoder.container(keyedBy: CodingKeys.self)
-    entry =
-      switch line.kind(forKey: .type) {
-      case "message",
-           "compaction",
-           "branch_summary",
-           "usage": try Entry(from: decoder)
-      default: nil
-      }
-  }
-
-  struct Entry: Decodable {
-    let type: String
-    let id: String?
-    let timestamp: String?
-    let message: Message?
-    let provider: String?
-    let model: String?
-    let usage: Usage?
-
-    func billed() throws(MalformedUsageRecord) -> UsageRecord? {
-      switch type {
+    let entry = try decoder.container(keyedBy: CodingKeys.self)
+    id = try? entry.decode(String.self, forKey: .id)
+    billed =
+      switch try? entry.decode(String.self, forKey: .type) {
       case "message":
-        guard let message else {
-          throw MalformedUsageRecord()
-        }
-        return try message.billed()
+        try entry.decode(Message.self, forKey: .message).billed()
 
       case "usage":
         // usage entries bill model calls outside the conversation, such as cache warming.
-        guard let usage, let provider, let model else {
-          throw MalformedUsageRecord()
-        }
-        return try usage.record(
-          model: PiModelCatalog.modelID(provider: provider, model: model),
-          timestamp: timestamp.flatMap(UsageLogLine.date(iso8601:)),
+        try entry.decode(Usage.self, forKey: .usage).record(
+          model: PiModelCatalog.modelID(
+            provider: try entry.decode(String.self, forKey: .provider),
+            model: try entry.decode(String.self, forKey: .model),
+          ),
+          at: try entry.decode(Date.self, forKey: .timestamp),
         )
 
+      case "compaction",
+           "branch_summary":
+        try entry.decodeIfPresent(Usage.self, forKey: .usage)?
+          .record(model: nil, at: try entry.decode(Date.self, forKey: .timestamp))
+
       default:
-        return try usage?.record(model: nil, timestamp: timestamp.flatMap(UsageLogLine.date(iso8601:)))
+        nil
       }
-    }
   }
 
   struct Message: Decodable {
@@ -78,13 +61,13 @@ private struct PiLine: Decodable {
     let timestamp: UInt64?
     let usage: Usage?
 
-    func billed() throws(MalformedUsageRecord) -> UsageRecord? {
+    func billed() throws -> UsageRecord? {
+      guard let usage else {
+        return nil
+      }
       let billedModel: ModelID?
       switch role {
       case "assistant":
-        guard usage != nil else {
-          return nil
-        }
         guard let provider, let model else {
           throw MalformedUsageRecord()
         }
@@ -96,8 +79,10 @@ private struct PiLine: Decodable {
       default:
         return nil
       }
-      let timestamp = timestamp.map { Date(timeIntervalSince1970: TimeInterval($0) / 1_000) }
-      return try usage?.record(model: billedModel, timestamp: timestamp)
+      guard let timestamp else {
+        throw MalformedUsageRecord()
+      }
+      return try usage.record(model: billedModel, at: Date(timeIntervalSince1970: TimeInterval(timestamp) / 1_000))
     }
   }
 
@@ -109,17 +94,24 @@ private struct PiLine: Decodable {
     let totalTokens: UInt64
     let cost: Cost
 
-    func record(model: ModelID?, timestamp: Date?) throws(MalformedUsageRecord) -> UsageRecord {
-      guard let timestamp, let cost = Picodollars(usd: cost.total) else {
+    func record(model: ModelID?, at timestamp: Date) throws -> UsageRecord {
+      guard let cost = Picodollars(usd: cost.total) else {
         throw MalformedUsageRecord()
       }
       return UsageRecord(timestamp: timestamp, processedTokens: totalTokens, cost: cost, model: model)
     }
   }
 
-  let entry: Entry?
+  let id: String?
+  let billed: UsageRecord?
 
   private enum CodingKeys: CodingKey {
     case type
+    case id
+    case timestamp
+    case message
+    case provider
+    case model
+    case usage
   }
 }

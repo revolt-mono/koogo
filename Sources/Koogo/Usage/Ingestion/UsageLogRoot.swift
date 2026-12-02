@@ -5,7 +5,6 @@ struct UsageLogRoot: Sendable {
   let path: String
   let parser: any UsageLogParser.Type
 
-  /// follows a symlinked root, and skips symlinks and hidden entries below it.
   func forEachLog(_ body: (_ path: String, _ metadata: UsageFileMetadata) -> Void) {
     var paths: [UnsafeMutablePointer<CChar>?] = [strdup(path), nil]
     defer { free(paths[0]) }

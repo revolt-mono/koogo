@@ -1,10 +1,8 @@
 import Foundation
 
 struct UsageModelNames: Sendable {
-  mutating func refresh(providers: [Provider], under root: URL) {
-    if providers.contains(.piAgent) {
-      piCatalog.refresh(home: Provider.piAgent.home(under: root))
-    }
+  init(providers: [Provider], under root: URL) {
+    piCatalog = PiModelCatalog(home: providers.contains(.piAgent) ? Provider.piAgent.home(under: root) : nil)
   }
 
   func name(of model: ModelID, billedBy provider: Provider) -> String {
@@ -17,5 +15,5 @@ struct UsageModelNames: Sendable {
     return name ?? model.rawValue
   }
 
-  private var piCatalog = PiModelCatalog()
+  private let piCatalog: PiModelCatalog
 }

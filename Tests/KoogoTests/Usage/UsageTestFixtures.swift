@@ -111,19 +111,16 @@ extension UsageEvent {
     costUSD: Decimal,
     at eventDate: Date = UsageFixture.timestamp,
   ) -> Self {
+    guard let cost = Picodollars(usd: costUSD) else {
+      preconditionFailure("a stub costs a nonnegative amount")
+    }
     let record = UsageRecord(
       timestamp: eventDate,
       processedTokens: processedTokens,
-      cost: Picodollars(usd: costUSD),
+      cost: cost,
       model: model.map { ModelID(rawValue: $0) },
     )
     return UsageEvent(id: UsageEventID(provider) { $0.combine(id) }, record: record)
-  }
-}
-
-extension Picodollars {
-  init(usd: Decimal) {
-    self.init(NSDecimalNumber(decimal: usd * 1_000_000_000_000).uint64Value)
   }
 }
 
@@ -143,7 +140,7 @@ extension UsageSnapshot {
     for event in events {
       builder.add(event)
     }
-    self = builder.snapshot(modelName: UsageModelNames().name)
+    self = builder.snapshot(modelName: UsageModelNames(providers: [], under: FileManager.default.temporaryDirectory).name)
   }
 }
 

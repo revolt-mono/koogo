@@ -18,7 +18,7 @@ struct ClaudeUsageLogParser: UsageLogParser {
       let messageID = message.id?.nonEmpty,
       let requestID = reply.requestID?.nonEmpty,
       let model = message.model?.nonEmpty.map(ModelID.init(rawValue:)),
-      let timestamp = reply.timestamp.flatMap(UsageLogLine.date(iso8601:))
+      let timestamp = reply.timestamp
     else {
       throw MalformedUsageRecord()
     }
@@ -93,11 +93,11 @@ struct ClaudeBillableUsage: Sendable {
 private struct ClaudeLine: Decodable {
   init(from decoder: any Decoder) throws {
     let line = try decoder.container(keyedBy: CodingKeys.self)
-    reply = line.kind(forKey: .type) == "assistant" ? try Reply(from: decoder) : nil
+    reply = (try? line.decode(String.self, forKey: .type)) == "assistant" ? try Reply(from: decoder) : nil
   }
 
   struct Reply: Decodable {
-    let timestamp: String?
+    let timestamp: Date?
     let requestID: String?
     let message: Message?
 

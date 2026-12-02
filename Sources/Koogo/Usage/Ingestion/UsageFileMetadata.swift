@@ -1,7 +1,6 @@
 import Darwin
 import Foundation
 
-/// differs whenever a regular file is replaced, appended, or rewritten.
 struct UsageFileMetadata: Equatable, Sendable {
   init?(_ status: Darwin.stat) {
     guard status.st_mode & S_IFMT == S_IFREG else {

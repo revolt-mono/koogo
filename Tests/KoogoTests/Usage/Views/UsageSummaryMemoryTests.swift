@@ -57,9 +57,9 @@ private func summaryView(step: Int) -> some View {
   let period = UsageSummaryPeriodSnapshot(
     current: UsagePeriodSnapshot(
       processedTokens: UInt64(12_340_000 + step * 87_321),
-      cost: Picodollars(usd: Decimal(12_400 + step * 13) / 100),
+      cost: Picodollars(nanodollars: UInt64(12_400 + step * 13) * 10_000_000),
     ),
-    previous: UsagePeriodSnapshot(processedTokens: 0, cost: Picodollars(usd: 105)),
+    previous: UsagePeriodSnapshot(processedTokens: 0, cost: Picodollars(nanodollars: 105_000_000_000)),
   )
   return UsageSummaryView(summary: UsageSummarySnapshot(today: period, last7Days: period))
     .fontDesign(.rounded)

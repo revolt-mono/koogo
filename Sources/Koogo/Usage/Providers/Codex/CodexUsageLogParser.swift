@@ -17,7 +17,6 @@ struct CodexUsageLogParser: UsageLogParser {
 
     case .tokenUsage(let timestamp, let payload):
       guard
-        let timestamp = timestamp.flatMap(UsageLogLine.date(iso8601:)),
         let responseID = payload.responseID.nonEmpty,
         let usage = CodexTokenUsage(
           input: payload.usage.inputTokens,
@@ -57,13 +56,13 @@ private struct CodexLine: Decodable {
   init(from decoder: any Decoder) throws {
     let line = try decoder.container(keyedBy: CodingKeys.self)
     record =
-      switch line.kind(forKey: .type) {
+      switch try? line.decode(String.self, forKey: .type) {
       case "turn_context":
         .turnContext(model: (try? line.decode(TurnContext.self, forKey: .payload))?.model)
 
       case "token_usage_record":
         .tokenUsage(
-          timestamp: try line.decodeIfPresent(String.self, forKey: .timestamp),
+          timestamp: try line.decode(Date.self, forKey: .timestamp),
           try line.decode(TokenUsageRecord.self, forKey: .payload),
         )
 
@@ -74,7 +73,7 @@ private struct CodexLine: Decodable {
 
   enum Record {
     case turnContext(model: String?)
-    case tokenUsage(timestamp: String?, TokenUsageRecord)
+    case tokenUsage(timestamp: Date, TokenUsageRecord)
   }
 
   struct TurnContext: Decodable {

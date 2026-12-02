@@ -82,8 +82,7 @@ struct PiUsageTests {
   func `catalog prefers custom names and overrides over stored names`() throws {
     try writeModelCatalog()
 
-    var catalog = PiModelCatalog()
-    catalog.refresh(home: workspace.home(of: .piAgent))
+    let catalog = PiModelCatalog(home: workspace.home(of: .piAgent))
 
     let names = ["model-a", "model-b", "unnamed", "unknown"].map {
       catalog.name(of: PiModelCatalog.modelID(provider: "provider", model: $0))

@@ -21,7 +21,6 @@ actor UsagePipeline {
     let providers = Provider.allCases.filter {
       requested.contains($0) && FileManager.default.fileExists(atPath: $0.home(under: home).path)
     }
-    modelNames.refresh(providers: providers, under: home)
 
     var builder = UsageSnapshotBuilder(providers: providers, intervals: intervals)
     let ingestion = store.refresh(
@@ -29,13 +28,13 @@ actor UsagePipeline {
       since: intervals.last30Days.lowerBound,
     ) { builder.add($0) }
     log(ingestion, duration: ContinuousClock.now - started)
+    let modelNames = UsageModelNames(providers: providers, under: home)
     return UsageReport(ingestion: ingestion, snapshot: builder.snapshot(modelName: modelNames.name))
   }
 
   private let home: URL
   private let calendar: Calendar
   private var store = LogStore()
-  private var modelNames = UsageModelNames()
 
   private func log(_ ingestion: UsageIngestionStats, duration: Duration) {
     let files = ingestion.trackedFiles.values.reduce(0, +)

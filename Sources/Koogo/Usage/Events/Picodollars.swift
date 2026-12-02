@@ -9,7 +9,6 @@ struct Picodollars: Comparable, Sendable, Encodable {
     self = Self(1_000) * nanodollars
   }
 
-  /// nonnegative us dollars, rounded half up to whole picodollars.
   init?(usd: Decimal) {
     var scaled = usd * Decimal(sign: .plus, exponent: 12, significand: 1)
     var rounded = Decimal()

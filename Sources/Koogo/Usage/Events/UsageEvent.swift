@@ -50,7 +50,6 @@ struct UsageEvent: Sendable {
 }
 
 extension [UsageEvent] {
-  /// sorts by id and keeps the most complete revision of each event; an exact tie keeps the copy that came first.
   mutating func keepLatestRevisions() {
     sort { $0.id < $1.id }
     var survivorCount = 0
