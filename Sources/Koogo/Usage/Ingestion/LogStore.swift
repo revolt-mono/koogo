@@ -32,7 +32,7 @@ struct LogStore: ~Copyable {
       }
     }
     let read = Mutex([(path: String, log: Log)]())
-    DispatchQueue.concurrentPerform(iterations: changed.count) { index in
+    DispatchQueue.concurrentPerform(iterations: changed.count) { [changed] index in
       let (path, metadata, root) = changed[index]
       if let log = Log(path: path, metadata: metadata, root: root) {
         read.withLock { $0.append((path, log)) }
