@@ -22,7 +22,7 @@ struct UsageEventIndex: Sendable {
     return result
   }
 
-  mutating func discard(before windowStart: UsageTimestamp) {
+  mutating func discard(before windowStart: Date) {
     entries.removeAll { $0.timestamp < windowStart }
   }
 
@@ -38,7 +38,7 @@ struct UsageEventIndex: Sendable {
       self.model = model
     }
 
-    let timestamp: UsageTimestamp
+    let timestamp: Date
     let processedTokens: UInt64
     let cost: Picodollars
     let outputTokens: UInt64

@@ -18,7 +18,7 @@ struct ModelID: RawRepresentable, Hashable, Comparable, Sendable, Encodable, Exp
 }
 
 struct UsageRecord: Sendable {
-  let timestamp: UsageTimestamp
+  let timestamp: Date
   let processedTokens: UInt64
   let cost: Picodollars
   /// absent when the log bills usage without a model, such as tool results or compaction.

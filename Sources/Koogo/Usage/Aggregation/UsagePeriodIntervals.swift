@@ -19,24 +19,23 @@ struct UsagePeriodIntervals: Sendable {
     guard let todayInterval = calendar.dateInterval(of: .day, for: date) else {
       preconditionFailure("calendar must provide day intervals")
     }
-    dayStarts = sequence(first: todayInterval.start) { calendar.startOfDay(for: $0.addingTimeInterval(-1)) }
-      .prefix(UsagePeriod.last30Days.dayCount)
-      .map(UsageTimestamp.init)
-    end = UsageTimestamp(todayInterval.end)
+    last30DayStarts = Array(
+      sequence(first: todayInterval.start) { calendar.startOfDay(for: $0.addingTimeInterval(-1)) }
+        .prefix(UsagePeriod.last30Days.dayCount)
+    )
+    end = todayInterval.end
   }
 
-  var last30Days: Range<UsageTimestamp> {
-    dayStarts[dayStarts.count - 1]..<end
+  /// newest first.
+  let last30DayStarts: [Date]
+
+  var last30Days: Range<Date> {
+    last30DayStarts[last30DayStarts.count - 1]..<end
   }
 
-  var last30DayStarts: [Date] {
-    dayStarts.map(\.date)
+  func last30DayIndex(containing timestamp: Date) -> Int? {
+    timestamp < end ? last30DayStarts.firstIndex { $0 <= timestamp } : nil
   }
 
-  func last30DayIndex(containing timestamp: UsageTimestamp) -> Int? {
-    timestamp < end ? dayStarts.firstIndex { $0 <= timestamp } : nil
-  }
-
-  private let dayStarts: [UsageTimestamp]
-  private let end: UsageTimestamp
+  private let end: Date
 }

@@ -2,7 +2,7 @@ import Foundation
 import Synchronization
 
 struct LogStore: ~Copyable {
-  mutating func sync(roots: [UsageLogRoot], since windowStart: UsageTimestamp) {
+  mutating func sync(roots: [UsageLogRoot], since windowStart: Date) {
     moveWindow(to: windowStart)
     logRoots = roots.map {
       UsageIngestionStats.LogRoot(
@@ -68,11 +68,11 @@ struct LogStore: ~Copyable {
 
   private var entries = [String: Entry]()
   private var logRoots = [UsageIngestionStats.LogRoot]()
-  private var windowStart = UsageTimestamp(.distantPast)
+  private var windowStart = Date.distantPast
 
   private static func open(
     _ files: [(path: String, metadata: UsageFileMetadata, root: UsageLogRoot)],
-    since windowStart: UsageTimestamp,
+    since windowStart: Date,
   ) -> [(path: String, entry: Entry)] {
     let opened = Mutex([(path: String, entry: Entry)]())
     let nextFile = Atomic(0)
@@ -87,7 +87,7 @@ struct LogStore: ~Copyable {
     return opened.withLock { $0 }
   }
 
-  private mutating func moveWindow(to windowStart: UsageTimestamp) {
+  private mutating func moveWindow(to windowStart: Date) {
     if windowStart < self.windowStart {
       entries.removeAll(keepingCapacity: true)
     } else if windowStart > self.windowStart {

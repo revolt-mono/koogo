@@ -11,13 +11,13 @@ struct DroppedInput: Sendable {
     malformedLines += 1
   }
 
-  mutating func noteUnpricedModel(_ model: ModelID, at timestamp: UsageTimestamp) {
+  mutating func noteUnpricedModel(_ model: ModelID, at timestamp: Date) {
     unpricedModelLastUse[model] = max(unpricedModelLastUse[model] ?? timestamp, timestamp)
   }
 
-  mutating func discard(before windowStart: UsageTimestamp) {
+  mutating func discard(before windowStart: Date) {
     unpricedModelLastUse = unpricedModelLastUse.filter { $0.value >= windowStart }
   }
 
-  private var unpricedModelLastUse = [ModelID: UsageTimestamp]()
+  private var unpricedModelLastUse = [ModelID: Date]()
 }

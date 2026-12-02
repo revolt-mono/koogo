@@ -25,7 +25,7 @@ struct PiUsageTests {
       )?.event
     )
 
-    #expect(event.record.timestamp.date == UsageFixture.timestamp)
+    #expect(event.record.timestamp == UsageFixture.timestamp)
     #expect(event.record.processedTokens == 100)
     #expect(event.record.cost.usd == Decimal(string: "0.125"))
     #expect(event.record.model == "provider/model-a")

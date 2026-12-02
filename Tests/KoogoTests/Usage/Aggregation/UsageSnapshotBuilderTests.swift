@@ -22,7 +22,7 @@ struct UsageSnapshotBuilderTests {
   @Test
   func `totals saturate instead of overflowing`() {
     let record = UsageRecord(
-      timestamp: UsageTimestamp(UsageFixture.timestamp),
+      timestamp: UsageFixture.timestamp,
       processedTokens: .max,
       cost: Picodollars(.max),
       model: nil,

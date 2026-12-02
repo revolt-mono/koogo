@@ -9,7 +9,7 @@ protocol UsageLogParser: Sendable {
 
 enum UsageLineOutcome: Sendable {
   case event(UsageEvent)
-  case unpricedModel(ModelID, timestamp: UsageTimestamp)
+  case unpricedModel(ModelID, timestamp: Date)
 }
 
 struct MalformedUsageRecord: Error { }

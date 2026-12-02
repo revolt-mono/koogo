@@ -19,7 +19,7 @@ extension MemoryMeasurement {
       var store = LogStore()
       store.sync(
         roots: Provider.codex.logRoots(under: workspace.root),
-        since: UsageTimestamp(UsageFixture.timestamp.addingTimeInterval(-86_400)),
+        since: UsageFixture.timestamp.addingTimeInterval(-86_400),
       )
 
       let before = MemoryMeasurement.allocatedHeapBytes()
@@ -57,7 +57,7 @@ extension MemoryMeasurement {
 
       let before = MemoryMeasurement.allocatedHeapBytes()
       var store = LogStore()
-      store.sync(roots: roots, since: UsageTimestamp(UsageFixture.timestamp.addingTimeInterval(-86_400)))
+      store.sync(roots: roots, since: UsageFixture.timestamp.addingTimeInterval(-86_400))
       let retainedPerEvent = (MemoryMeasurement.allocatedHeapBytes() - before) / (fileCount * repliesPerFile)
 
       #expect(store.collect { _ in }.events[.claude] == fileCount * repliesPerFile)

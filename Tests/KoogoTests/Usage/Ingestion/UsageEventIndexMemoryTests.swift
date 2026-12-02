@@ -7,7 +7,7 @@ extension MemoryMeasurement {
     @Test
     func `retained heap stores each event identity once`() {
       var index = UsageEventIndex()
-      let usage = UsageRecord(timestamp: UsageTimestamp(UsageFixture.timestamp), processedTokens: 1, cost: .zero, model: nil)
+      let usage = UsageRecord(timestamp: UsageFixture.timestamp, processedTokens: 1, cost: .zero, model: nil)
       let before = MemoryMeasurement.allocatedHeapBytes()
 
       index.update { batch in

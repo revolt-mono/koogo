@@ -26,7 +26,7 @@ struct UsageFileMetadata: Equatable, Sendable {
     }
     identity = Identity(status)
     size = UInt64(status.st_size)
-    modificationTime = UsageTimestamp(
+    modificationTime = Date(
       timeIntervalSince1970: TimeInterval(status.st_mtimespec.tv_sec)
         + TimeInterval(status.st_mtimespec.tv_nsec) / 1_000_000_000
     )
@@ -44,5 +44,5 @@ struct UsageFileMetadata: Equatable, Sendable {
 
   let identity: Identity
   let size: UInt64
-  let modificationTime: UsageTimestamp
+  let modificationTime: Date
 }

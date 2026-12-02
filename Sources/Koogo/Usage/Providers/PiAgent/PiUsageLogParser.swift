@@ -88,7 +88,7 @@ private struct PiEntry {
 }
 
 private struct PiBilledEntry {
-  init(usage: JSONValue, model: ModelID?, timestamp: UsageTimestamp?) throws(MalformedUsageRecord) {
+  init(usage: JSONValue, model: ModelID?, timestamp: Date?) throws(MalformedUsageRecord) {
     var processedTokens: JSONValue?
     var cost: JSONValue?
     var fields = try usage.object()
@@ -149,7 +149,7 @@ private struct PiBilledEntry {
     default:
       return nil
     }
-    let timestamp = try milliseconds?.uint64().map(UsageTimestamp.init(unixMilliseconds:))
+    let timestamp = try milliseconds?.uint64().map { Date(timeIntervalSince1970: TimeInterval($0) / 1_000) }
     guard let usage = usage.nonNull else {
       return nil
     }
@@ -159,12 +159,12 @@ private struct PiBilledEntry {
   let processedTokens: UInt64
   let cost: Picodollars
   let model: ModelID?
-  let timestamp: UsageTimestamp
+  let timestamp: Date
 }
 
 extension UsageEventID {
   /// pi entry ids are eight hex digits unique only within a session; forks copy entries with their timestamps.
-  fileprivate static func piAgent(entryID: JSONText, timestamp: UsageTimestamp) -> Self {
+  fileprivate static func piAgent(entryID: JSONText, timestamp: Date) -> Self {
     Self(.piAgent) {
       $0.combine(text: entryID)
       $0.combine(timestamp)

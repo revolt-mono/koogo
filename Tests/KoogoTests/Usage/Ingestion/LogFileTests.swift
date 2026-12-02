@@ -15,7 +15,7 @@ struct LogFileTests {
     var parsed = try #require(
       ParsedLog<CodexUsageLogParser>(
         AppendOnlyFile(log.path, observed: metadata(of: log)),
-        since: UsageTimestamp(.distantPast),
+        since: .distantPast,
       )
     )
     try workspace.append(
@@ -28,11 +28,11 @@ struct LogFileTests {
     )
 
     try FileManager.default.setAttributes([.posixPermissions: 0], ofItemAtPath: log.path)
-    parsed.sync(observed: try metadata(of: log), since: UsageTimestamp(.distantPast))
+    parsed.sync(observed: try metadata(of: log), since: .distantPast)
     #expect(parsed.events.count == 1)
 
     try FileManager.default.setAttributes([.posixPermissions: 0o644], ofItemAtPath: log.path)
-    parsed.sync(observed: try metadata(of: log), since: UsageTimestamp(.distantPast))
+    parsed.sync(observed: try metadata(of: log), since: .distantPast)
     #expect(parsed.events.count == 2)
   }
 
@@ -77,7 +77,7 @@ struct LogFileTests {
     let log = try #require(
       ParsedLog<CodexUsageLogParser>(
         CompressedFile(url.path, observed: metadata(of: url)),
-        since: UsageTimestamp(.distantPast),
+        since: .distantPast,
       )
     )
 

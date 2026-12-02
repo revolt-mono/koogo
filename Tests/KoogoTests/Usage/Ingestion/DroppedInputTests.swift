@@ -6,8 +6,8 @@ import Testing
 struct DroppedInputTests {
   @Test
   func `unpriced models keep their latest use inside the window`() {
-    func time(_ offset: TimeInterval) -> UsageTimestamp {
-      UsageTimestamp(UsageFixture.timestamp.addingTimeInterval(offset))
+    func time(_ offset: TimeInterval) -> Date {
+      UsageFixture.timestamp.addingTimeInterval(offset)
     }
     var dropped = DroppedInput()
     dropped.noteUnpricedModel("old", at: time(-1))

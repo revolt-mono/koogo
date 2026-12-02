@@ -112,7 +112,7 @@ extension UsageEvent {
     at eventDate: Date = UsageFixture.timestamp,
   ) -> Self {
     let record = UsageRecord(
-      timestamp: UsageTimestamp(eventDate),
+      timestamp: eventDate,
       processedTokens: processedTokens,
       cost: Picodollars(usd: costUSD),
       model: model.map { ModelID(rawValue: $0) },

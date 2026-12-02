@@ -16,7 +16,7 @@ struct UsageEventIndexTests {
 
     #expect(index.events.map(\.record.processedTokens).sorted() == [20, 30])
 
-    index.discard(before: UsageTimestamp(UsageFixture.timestamp))
+    index.discard(before: UsageFixture.timestamp)
 
     #expect(index.events.map(\.record.processedTokens) == [20])
   }
@@ -32,7 +32,7 @@ struct UsageEventIndexTests {
         batch.insert(UsageEvent(id: id, record: record(tokens: 10, at: UsageFixture.timestamp + 2)))
       }
 
-      #expect(index.events.map(\.record.timestamp.date) == [UsageFixture.timestamp], "\(provider)")
+      #expect(index.events.map(\.record.timestamp) == [UsageFixture.timestamp], "\(provider)")
     }
   }
 
@@ -129,7 +129,7 @@ struct UsageEventIndexTests {
 
   private func record(tokens: UInt64, at date: Date = UsageFixture.timestamp) -> UsageRecord {
     UsageRecord(
-      timestamp: UsageTimestamp(date),
+      timestamp: date,
       processedTokens: tokens,
       cost: .zero,
       model: nil,
