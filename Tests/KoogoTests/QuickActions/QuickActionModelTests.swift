@@ -51,7 +51,7 @@ struct QuickActionModelTests {
     model.refresh()
     try await Poll.until { model.phase == .ready(7) }
 
-    model.perform()
+    model.activate?()
 
     try await Poll.until { model.phase == .empty }
     #expect(performed.value == 1)
@@ -63,7 +63,7 @@ struct QuickActionModelTests {
     model.refresh()
     try await Poll.until { model.phase == .ready(1) }
 
-    model.perform()
+    model.activate?()
     try await Poll.until { model.phase == .performFailed("test failure") }
 
     model.refresh()
@@ -79,7 +79,7 @@ struct QuickActionModelTests {
     model.refresh()
     try await Poll.until { model.phase == .ready(1) }
 
-    model.perform()
+    model.activate?()
     #expect(model.phase == .performing(1))
     model.refresh()
     #expect(model.phase == .performing(1))
@@ -89,16 +89,12 @@ struct QuickActionModelTests {
   }
 
   @Test
-  func `perform is ignored unless ready`() async throws {
-    let performed = Counter()
-    let model = QuickActionModel<Int>(scan: { nil }, perform: { _ in performed.increment() })
+  func `an empty scan offers no action`() async throws {
+    let model = QuickActionModel<Int>(scan: { nil }, perform: { _ in })
     model.refresh()
     try await Poll.until { model.phase == .empty }
 
-    model.perform()
-
-    #expect(model.phase == .empty)
-    #expect(performed.value == 0)
+    #expect(model.activate == nil)
   }
 
   @Test
@@ -142,7 +138,7 @@ struct QuickActionModelTests {
     let performing = QuickActionModel(scan: { 1 }, perform: { _ in await gate.wait() })
     performing.refresh()
     try await Poll.until { performing.phase == .ready(1) }
-    performing.perform()
+    performing.activate?()
 
     scanning.refresh()
     try await Poll.until { scans.value == 1 }
@@ -160,7 +156,7 @@ struct QuickActionModelTests {
     let model = QuickActionModel(perform: { performed.increment() })
 
     #expect(model.phase.isReady)
-    model.perform()
+    model.activate?()
 
     try await Poll.until { model.phase.isReady }
     #expect(performed.value == 1)

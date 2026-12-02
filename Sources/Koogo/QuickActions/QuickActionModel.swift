@@ -68,7 +68,15 @@ final class QuickActionModel<Targets: Sendable> {
     phase = .unscanned
   }
 
-  func perform() {
+  private enum Source {
+    case fixed(Targets)
+    case scan(@Sendable () async throws -> Targets?)
+  }
+
+  private let source: Source
+  private let action: @Sendable (Targets) async throws -> Void
+
+  private func perform() {
     guard case .ready(let targets) = phase else {
       return
     }
@@ -82,14 +90,6 @@ final class QuickActionModel<Targets: Sendable> {
       }
     }
   }
-
-  private enum Source {
-    case fixed(Targets)
-    case scan(@Sendable () async throws -> Targets?)
-  }
-
-  private let source: Source
-  private let action: @Sendable (Targets) async throws -> Void
 
   private func startScan() {
     cancel()
