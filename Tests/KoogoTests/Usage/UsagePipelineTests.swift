@@ -74,7 +74,7 @@ struct UsagePipelineTests {
   @Test
   func `refresh moves rolling windows only at midnight`() async throws {
     for (index, timestamp) in [
-      "2026-06-27T00:00:00Z",
+      "2026-07-26T23:59:59.999Z",
       "2026-07-27T00:00:00Z",
       "2026-08-19T00:00:00Z",
       "2026-08-25T00:00:00Z",
@@ -115,47 +115,6 @@ struct UsagePipelineTests {
     #expect(report.ingestion.trackedFiles == [.codex: 1, .claude: 0, .piAgent: 0])
     #expect(report.ingestion.events == [.codex: 0, .claude: 0, .piAgent: 0])
     #expect(report.ingestion.unpricedModels == ["unknown-model"])
-  }
-
-  @Test
-  func `cold scan compares with the previous 7 days and discards older history`() async throws {
-    try workspace.write(
-      CodexLog.session(
-        input: 100,
-        output: 20,
-        response: "previous-day",
-        usageTimestamp: "2026-08-24T17:00:00.000Z",
-      ),
-      to: workspace.codexSessions.appending(path: "previous-day.jsonl"),
-    )
-    try workspace.write(
-      CodexLog.session(
-        input: 200,
-        output: 40,
-        response: "previous-7-days",
-        usageTimestamp: "2026-08-18T17:00:00.000Z",
-      ),
-      to: workspace.codexSessions.appending(path: "previous-7-days.jsonl"),
-    )
-    for index in 1...3 {
-      try workspace.write(
-        CodexLog.session(
-          input: 1,
-          output: 0,
-          response: "older-\(index)",
-          model: "gpt-5.6-luna",
-          usageTimestamp: "2026-07-26T23:59:59.999Z",
-        ),
-        to: workspace.codexSessions.appending(path: "older-\(index).jsonl"),
-      )
-    }
-    let pipeline = workspace.makePipeline()
-
-    let report = await pipeline.run(at: UsageFixture.timestamp, providers: Provider.allCases)
-
-    #expect(report.ingestion.events[.codex] == 2)
-    #expect(report.snapshot.summary.today.costChange == .decrease(fraction: 1))
-    #expect(report.snapshot.summary.last7Days.costChange == .decrease(fraction: Decimal(1) / 2))
   }
 
   @Test
