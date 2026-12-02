@@ -3,171 +3,123 @@ import Foundation
 struct PiUsageLogParser: UsageLogParser {
   func parse(_ line: UnsafeRawBufferPointer) throws(MalformedUsageRecord) -> UsageLineOutcome? {
     guard
-      let entry = try PiEntry(line),
-      let billed = entry.billed,
+      let entry = try UsageLogLine.decode(PiLine.self, from: line)?.entry,
+      let billed = try entry.billed(),
       billed.processedTokens > 0 || billed.cost > .zero
     else {
       return nil
     }
+    guard let entryID = entry.id else {
+      throw MalformedUsageRecord()
+    }
     return .event(
       UsageEvent(
-        id: .piAgent(entryID: entry.id, timestamp: billed.timestamp),
-        record: UsageRecord(
-          timestamp: billed.timestamp,
-          processedTokens: billed.processedTokens,
-          cost: billed.cost,
-          model: billed.model,
-        ),
+        // pi entry ids are eight hex digits unique only within a session; forks copy entries with their timestamps.
+        id: UsageEventID(.piAgent) {
+          $0.combine(entryID)
+          $0.combine(billed.timestamp)
+        },
+        record: billed,
       )
     )
   }
 }
 
-private struct PiEntry {
-  init?(_ line: UnsafeRawBufferPointer) throws(MalformedUsageRecord) {
-    guard var record = JSONObjectReader(line) else {
-      return nil
-    }
-    var type: JSONValue?
-    var id: JSONValue?
-    var timestamp: JSONValue?
-    var message: JSONValue?
-    var provider: JSONValue?
-    var model: JSONValue?
-    var usage: JSONValue?
-    while let member = try record.next() {
-      switch member.key {
-      case "type": type = member.value
-      case "id": id = member.value
-      case "timestamp": timestamp = member.value
-      case "message": message = member.value
-      case "provider": provider = member.value
-      case "model": model = member.value
-      case "usage": usage = member.value
-      default: break
+private struct PiLine: Decodable {
+  init(from decoder: any Decoder) throws {
+    let line = try decoder.container(keyedBy: CodingKeys.self)
+    entry =
+      switch line.kind(forKey: .type) {
+      case "message",
+           "compaction",
+           "branch_summary",
+           "usage": try Entry(from: decoder)
+      default: nil
       }
-    }
-    guard let type, let id = try id?.text() else {
-      throw MalformedUsageRecord()
-    }
-    self.id = id
-    switch type {
-    case "message":
-      guard let message else {
-        throw MalformedUsageRecord()
-      }
-      billed = try PiBilledEntry(message: message)
+  }
 
-    case "compaction",
-         "branch_summary":
-      billed =
-        if let usage = usage?.nonNull {
-          try PiBilledEntry(usage: usage, model: nil, timestamp: timestamp?.iso8601())
-        } else {
-          nil
+  struct Entry: Decodable {
+    let type: String
+    let id: String?
+    let timestamp: String?
+    let message: Message?
+    let provider: String?
+    let model: String?
+    let usage: Usage?
+
+    func billed() throws(MalformedUsageRecord) -> UsageRecord? {
+      switch type {
+      case "message":
+        guard let message else {
+          throw MalformedUsageRecord()
         }
+        return try message.billed()
 
-    // usage entries bill model calls outside the conversation, such as cache warming.
-    case "usage":
-      guard let usage, let providerName = try provider?.string(), let modelName = try model?.string() else {
+      case "usage":
+        // usage entries bill model calls outside the conversation, such as cache warming.
+        guard let usage, let provider, let model else {
+          throw MalformedUsageRecord()
+        }
+        return try usage.record(
+          model: PiModelCatalog.modelID(provider: provider, model: model),
+          timestamp: timestamp.flatMap(UsageLogLine.date(iso8601:)),
+        )
+
+      default:
+        return try usage?.record(model: nil, timestamp: timestamp.flatMap(UsageLogLine.date(iso8601:)))
+      }
+    }
+  }
+
+  struct Message: Decodable {
+    let role: String
+    let provider: String?
+    let model: String?
+    let timestamp: UInt64?
+    let usage: Usage?
+
+    func billed() throws(MalformedUsageRecord) -> UsageRecord? {
+      let billedModel: ModelID?
+      switch role {
+      case "assistant":
+        guard usage != nil else {
+          return nil
+        }
+        guard let provider, let model else {
+          throw MalformedUsageRecord()
+        }
+        billedModel = PiModelCatalog.modelID(provider: provider, model: model)
+
+      case "toolResult":
+        billedModel = nil
+
+      default:
+        return nil
+      }
+      let timestamp = timestamp.map { Date(timeIntervalSince1970: TimeInterval($0) / 1_000) }
+      return try usage?.record(model: billedModel, timestamp: timestamp)
+    }
+  }
+
+  struct Usage: Decodable {
+    struct Cost: Decodable {
+      let total: Decimal
+    }
+
+    let totalTokens: UInt64
+    let cost: Cost
+
+    func record(model: ModelID?, timestamp: Date?) throws(MalformedUsageRecord) -> UsageRecord {
+      guard let timestamp, let cost = Picodollars(usd: cost.total) else {
         throw MalformedUsageRecord()
       }
-      billed = try PiBilledEntry(
-        usage: usage,
-        model: PiModelCatalog.modelID(provider: providerName, model: modelName),
-        timestamp: try timestamp?.iso8601(),
-      )
-
-    default:
-      billed = nil
+      return UsageRecord(timestamp: timestamp, processedTokens: totalTokens, cost: cost, model: model)
     }
   }
 
-  let id: JSONText
-  let billed: PiBilledEntry?
-}
+  let entry: Entry?
 
-private struct PiBilledEntry {
-  init(usage: JSONValue, model: ModelID?, timestamp: Date?) throws(MalformedUsageRecord) {
-    var processedTokens: JSONValue?
-    var cost: JSONValue?
-    var fields = try usage.object()
-    while let member = try fields.next() {
-      switch member.key {
-      case "totalTokens": processedTokens = member.value
-      case "cost": cost = member.value
-      default: break
-      }
-    }
-    guard
-      let processedTokens = try processedTokens?.uint64(),
-      let cost = try cost?.member("total")?.usd(),
-      let timestamp
-    else {
-      throw MalformedUsageRecord()
-    }
-    self.processedTokens = processedTokens
-    self.cost = cost
-    self.model = model
-    self.timestamp = timestamp
-  }
-
-  init?(message: JSONValue) throws(MalformedUsageRecord) {
-    var role: JSONValue?
-    var provider: JSONValue?
-    var model: JSONValue?
-    var milliseconds: JSONValue?
-    var usage: JSONValue?
-    var fields = try message.object()
-    while let member = try fields.next() {
-      switch member.key {
-      case "role": role = member.value
-      case "provider": provider = member.value
-      case "model": model = member.value
-      case "timestamp": milliseconds = member.value
-      case "usage": usage = member.value
-      default: break
-      }
-    }
-    guard let role else {
-      throw MalformedUsageRecord()
-    }
-    guard let usage else {
-      return nil
-    }
-    let billedModel: ModelID?
-    switch role {
-    case "assistant":
-      guard let providerName = try provider?.string(), let modelName = try model?.string() else {
-        throw MalformedUsageRecord()
-      }
-      billedModel = PiModelCatalog.modelID(provider: providerName, model: modelName)
-
-    case "toolResult":
-      billedModel = nil
-
-    default:
-      return nil
-    }
-    let timestamp = try milliseconds?.uint64().map { Date(timeIntervalSince1970: TimeInterval($0) / 1_000) }
-    guard let usage = usage.nonNull else {
-      return nil
-    }
-    try self.init(usage: usage, model: billedModel, timestamp: timestamp)
-  }
-
-  let processedTokens: UInt64
-  let cost: Picodollars
-  let model: ModelID?
-  let timestamp: Date
-}
-
-extension UsageEventID {
-  /// pi entry ids are eight hex digits unique only within a session; forks copy entries with their timestamps.
-  fileprivate static func piAgent(entryID: JSONText, timestamp: Date) -> Self {
-    Self(.piAgent) {
-      $0.combine(text: entryID)
-      $0.combine(timestamp)
-    }
+  private enum CodingKeys: CodingKey {
+    case type
   }
 }

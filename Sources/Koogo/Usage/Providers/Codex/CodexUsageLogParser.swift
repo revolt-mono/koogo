@@ -3,56 +3,45 @@ import Foundation
 /// codex writes one `token_usage_record` per completed response; the preceding `turn_context` names the model.
 struct CodexUsageLogParser: UsageLogParser {
   mutating func parse(_ line: UnsafeRawBufferPointer) throws(MalformedUsageRecord) -> UsageLineOutcome? {
-    guard var record = JSONObjectReader(line) else {
+    switch try UsageLogLine.decode(CodexLine.self, from: line)?.record {
+    case nil:
       return nil
-    }
-    var kind: RecordKind?
-    var timestamp: JSONValue?
-    var payload: JSONValue?
-    while let member = try record.next() {
-      switch member.key {
-      case "type":
-        guard let recordKind = RecordKind(member.value) else {
-          return nil
-        }
-        kind = recordKind
 
-      case "timestamp": timestamp = member.value
-
-      case "payload": payload = member.value
-
-      default: break
-      }
-    }
-    guard let kind else {
-      return nil
-    }
-    switch kind {
-    case .turnContext:
+    case .turnContext(let name):
       model = nil
-      guard let name = try payload?.member("model")?.string()?.nonEmpty else {
+      guard let name = name?.nonEmpty else {
         throw MalformedUsageRecord()
       }
       model = ModelID(rawValue: name)
       return nil
 
-    case .tokenUsageRecord:
-      guard let payload, let timestamp = try timestamp?.iso8601() else {
+    case .tokenUsage(let timestamp, let payload):
+      guard
+        let timestamp = timestamp.flatMap(UsageLogLine.date(iso8601:)),
+        let responseID = payload.responseID.nonEmpty,
+        let usage = CodexTokenUsage(
+          input: payload.usage.inputTokens,
+          cachedInput: payload.usage.cachedInputTokens,
+          cacheWrite: payload.usage.cacheWriteInputTokens ?? 0,
+          output: payload.usage.outputTokens,
+          processed: payload.usage.totalTokens,
+        )
+      else {
         throw MalformedUsageRecord()
       }
-      let usageRecord = try CodexTokenUsageRecord(payload)
       guard let model else {
         return nil
       }
-      guard let quote = CodexUsagePricing.quote(model: model, tokens: usageRecord.usage) else {
+      guard let quote = CodexUsagePricing.quote(model: model, tokens: usage) else {
         return .unpricedModel(model, timestamp: timestamp)
       }
       return .event(
         UsageEvent(
-          id: .codex(responseID: usageRecord.responseID),
+          // codex forks change thread ids, ordinals, and timestamps; each copied record keeps its response id.
+          id: UsageEventID(.codex) { $0.combine(responseID) },
           record: UsageRecord(
             timestamp: timestamp,
-            processedTokens: usageRecord.usage.processed,
+            processedTokens: usage.processed,
             cost: quote.cost,
             model: quote.model,
           ),
@@ -61,47 +50,70 @@ struct CodexUsageLogParser: UsageLogParser {
     }
   }
 
-  private enum RecordKind {
-    case turnContext
-    case tokenUsageRecord
-
-    init?(_ value: JSONValue) {
-      switch value {
-      case "turn_context": self = .turnContext
-      case "token_usage_record": self = .tokenUsageRecord
-      default: return nil
-      }
-    }
-  }
-
   private var model: ModelID?
 }
 
-private struct CodexTokenUsageRecord {
-  init(_ payload: JSONValue) throws(MalformedUsageRecord) {
-    var responseID: JSONValue?
-    var usage: JSONValue?
-    var fields = try payload.object()
-    while let member = try fields.next() {
-      switch member.key {
-      case "response_id": responseID = member.value
-      case "usage": usage = member.value
-      default: break
+private struct CodexLine: Decodable {
+  init(from decoder: any Decoder) throws {
+    let line = try decoder.container(keyedBy: CodingKeys.self)
+    record =
+      switch line.kind(forKey: .type) {
+      case "turn_context":
+        .turnContext(model: (try? line.decode(TurnContext.self, forKey: .payload))?.model)
+
+      case "token_usage_record":
+        .tokenUsage(
+          timestamp: try line.decodeIfPresent(String.self, forKey: .timestamp),
+          try line.decode(TokenUsageRecord.self, forKey: .payload),
+        )
+
+      default:
+        nil
       }
-    }
-    guard
-      let responseID = try responseID?.text(),
-      !responseID.isEmpty,
-      let usage = try usage.map(CodexTokenUsage.init)
-    else {
-      throw MalformedUsageRecord()
-    }
-    self.responseID = responseID
-    self.usage = usage
   }
 
-  let responseID: JSONText
-  let usage: CodexTokenUsage
+  enum Record {
+    case turnContext(model: String?)
+    case tokenUsage(timestamp: String?, TokenUsageRecord)
+  }
+
+  struct TurnContext: Decodable {
+    let model: String?
+  }
+
+  struct TokenUsageRecord: Decodable {
+    struct Usage: Decodable {
+      let inputTokens: UInt64
+      let cachedInputTokens: UInt64
+      let cacheWriteInputTokens: UInt64?
+      let outputTokens: UInt64
+      let totalTokens: UInt64
+
+      private enum CodingKeys: String, CodingKey {
+        case inputTokens = "input_tokens"
+        case cachedInputTokens = "cached_input_tokens"
+        case cacheWriteInputTokens = "cache_write_input_tokens"
+        case outputTokens = "output_tokens"
+        case totalTokens = "total_tokens"
+      }
+    }
+
+    let responseID: String
+    let usage: Usage
+
+    private enum CodingKeys: String, CodingKey {
+      case responseID = "response_id"
+      case usage
+    }
+  }
+
+  let record: Record?
+
+  private enum CodingKeys: CodingKey {
+    case type
+    case timestamp
+    case payload
+  }
 }
 
 struct CodexTokenUsage: Sendable {
@@ -116,41 +128,6 @@ struct CodexTokenUsage: Sendable {
     self.processed = processed
   }
 
-  fileprivate init(_ value: JSONValue) throws(MalformedUsageRecord) {
-    var input: JSONValue?
-    var cachedInput: JSONValue?
-    var cacheWrite: JSONValue?
-    var output: JSONValue?
-    var processed: JSONValue?
-    var fields = try value.object()
-    while let member = try fields.next() {
-      switch member.key {
-      case "input_tokens": input = member.value
-      case "cached_input_tokens": cachedInput = member.value
-      case "cache_write_input_tokens": cacheWrite = member.value
-      case "output_tokens": output = member.value
-      case "total_tokens": processed = member.value
-      default: break
-      }
-    }
-    guard
-      let input = try input?.uint64(),
-      let cachedInput = try cachedInput?.uint64(),
-      let output = try output?.uint64(),
-      let processed = try processed?.uint64(),
-      let usage = CodexTokenUsage(
-        input: input,
-        cachedInput: cachedInput,
-        cacheWrite: try cacheWrite?.uint64() ?? 0,
-        output: output,
-        processed: processed,
-      )
-    else {
-      throw MalformedUsageRecord()
-    }
-    self = usage
-  }
-
   let input: UInt64
   let cachedInput: UInt64
   let cacheWrite: UInt64
@@ -159,12 +136,5 @@ struct CodexTokenUsage: Sendable {
 
   var uncachedInput: UInt64 {
     input - cachedInput - cacheWrite
-  }
-}
-
-extension UsageEventID {
-  /// codex forks change thread ids, ordinals, and timestamps; each copied record keeps its response id.
-  fileprivate static func codex(responseID: JSONText) -> Self {
-    Self(.codex) { $0.combine(text: responseID) }
   }
 }

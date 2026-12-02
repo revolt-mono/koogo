@@ -8,7 +8,7 @@ struct UsageEventIDTests {
     func id(_ provider: Provider, _ fields: String...) -> UsageEventID {
       UsageEventID(provider) { hasher in
         for field in fields {
-          hasher.combine(text: field.utf8)
+          hasher.combine(field)
         }
       }
     }

@@ -21,13 +21,3 @@ struct UsageEventID: Hashable, Comparable, Sendable {
   private let high: UInt64
   private let low: UInt64
 }
-
-extension Hasher {
-  /// the length prefix keeps adjacent fields from trading bytes.
-  mutating func combine(text: some Collection<UInt8>) {
-    combine(text.count)
-    if text.withContiguousStorageIfAvailable({ combine(bytes: UnsafeRawBufferPointer($0)) }) == nil {
-      Array(text).withUnsafeBytes { combine(bytes: $0) }
-    }
-  }
-}

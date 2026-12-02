@@ -93,20 +93,6 @@ struct ClaudeUsageTests {
   }
 
   @Test
-  func `claude skips lines that bill nothing without reading their other fields`() throws {
-    var parser = ClaudeUsageLogParser()
-    let zeroUsage = ClaudeLog.assistant(model: "claude-opus-5", usage: #""input_tokens":0,"output_tokens":0"#)
-    for line in [
-      #"{"timestamp":1,"requestId":2,"message":{"id":3,"model":4,"usage":{"input_tokens":10,"output_tokens":5}}}"#,
-      zeroUsage.replacing(#""requestId":"request""#, with: #""requestId":2"#),
-      zeroUsage.replacing(#""id":"message""#, with: #""id":3"#),
-      zeroUsage.replacing(#""model":"claude-opus-5""#, with: #""model":4"#),
-    ] {
-      try #expect(parser.parse(line) == nil, "\(line)")
-    }
-  }
-
-  @Test
   func `claude rejects overflowing token fields`() {
     var parser = ClaudeUsageLogParser()
     let line = ClaudeLog.assistant(

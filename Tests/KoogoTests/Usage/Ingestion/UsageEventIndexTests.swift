@@ -24,7 +24,7 @@ struct UsageEventIndexTests {
   @Test
   func `identical copies keep the earliest timestamp`() {
     for provider in Provider.allCases {
-      let id = UsageEventID(provider) { $0.combine(text: "event".utf8) }
+      let id = UsageEventID(provider) { $0.combine("event") }
       var index = UsageEventIndex()
       index.update { batch in
         batch.insert(UsageEvent(id: id, record: record(tokens: 10, at: UsageFixture.timestamp + 1)))
@@ -143,7 +143,7 @@ struct UsageEventIndexTests {
     at date: Date = UsageFixture.timestamp,
   ) -> UsageEvent {
     UsageEvent(
-      id: UsageEventID(.claude) { $0.combine(text: "message".utf8) },
+      id: UsageEventID(.claude) { $0.combine("message") },
       record: record(tokens: tokens, at: date),
       revision: UsageEvent.Revision(outputTokens: outputTokens, metadataCompleteness: metadataCompleteness),
     )

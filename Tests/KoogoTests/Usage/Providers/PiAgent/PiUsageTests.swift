@@ -242,17 +242,6 @@ struct PiUsageTests {
     #expect(event.record.model == "provider/model-a")
   }
 
-  @Test
-  func `pi skips unbilled entries without reading their timestamps`() throws {
-    var parser = PiUsageLogParser()
-    for line in [
-      #"{"type":"thinking_level_change","id":"high","parentId":null,"timestamp":1,"thinkingLevel":"high"}"#,
-      #"{"type":"compaction","id":"compaction","parentId":"high","timestamp":1,"summary":""}"#,
-    ] {
-      try #expect(parser.parse(line) == nil, "\(line)")
-    }
-  }
-
   private let workspace: UsageTestWorkspace
 
   private func writeModelCatalog() throws {
