@@ -6,18 +6,6 @@ import Testing
 @MainActor
 struct QuickActionModelTests {
   @Test
-  func `scan leaves targets ready or empty`() async throws {
-    let ready = QuickActionModel(scan: { ["a", "b"] }, perform: { _ in })
-    let empty = QuickActionModel<[String]>(scan: { nil }, perform: { _ in })
-
-    #expect(ready.phase == .unscanned)
-    ready.refresh()
-    empty.refresh()
-
-    try await Poll.until { ready.phase == .ready(["a", "b"]) && empty.phase == .empty }
-  }
-
-  @Test
   func `scan failure carries the message and activating rescans`() async throws {
     let scans = Counter()
     let model = QuickActionModel<Int>(
@@ -38,7 +26,7 @@ struct QuickActionModelTests {
   }
 
   @Test
-  func `perform runs the action then rescans`() async throws {
+  func `perform runs the action then rescans to nothing left`() async throws {
     let scans = Counter()
     let performed = Counter()
     let model = QuickActionModel(
@@ -48,6 +36,7 @@ struct QuickActionModelTests {
         performed.increment()
       },
     )
+    #expect(model.phase == .unscanned)
     model.refresh()
     try await Poll.until { model.phase == .ready(7) }
 
@@ -55,6 +44,7 @@ struct QuickActionModelTests {
 
     try await Poll.until { model.phase == .empty }
     #expect(performed.value == 1)
+    #expect(model.activate == nil)
   }
 
   @Test
@@ -84,17 +74,8 @@ struct QuickActionModelTests {
     model.refresh()
     #expect(model.phase == .performing(1))
 
-    await gate.open()
+    gate.open()
     try await Poll.until { model.phase == .ready(1) }
-  }
-
-  @Test
-  func `an empty scan offers no action`() async throws {
-    let model = QuickActionModel<Int>(scan: { nil }, perform: { _ in })
-    model.refresh()
-    try await Poll.until { model.phase == .empty }
-
-    #expect(model.activate == nil)
   }
 
   @Test
@@ -114,12 +95,16 @@ struct QuickActionModelTests {
 
     model.refresh()
     try await Poll.until { scans.value == 1 }
+    guard case .scanning(let replaced) = model.phase else {
+      Issue.record("the first scan is in flight")
+      return
+    }
     model.refresh()
     try await Poll.until { model.phase == .ready(2) }
 
-    await gate.open()
+    gate.open()
+    await replaced.value
 
-    try await Task.sleep(for: .milliseconds(50))
     #expect(model.phase == .ready(2))
   }
 
@@ -144,7 +129,7 @@ struct QuickActionModelTests {
     try await Poll.until { scans.value == 1 }
     scanning.cancel()
     performing.cancel()
-    await gate.open()
+    gate.open()
 
     try await Poll.until { performing.phase == .ready(1) }
     #expect(scanning.phase == .unscanned)
@@ -155,10 +140,11 @@ struct QuickActionModelTests {
     let performed = Counter()
     let model = QuickActionModel(perform: { performed.increment() })
 
-    #expect(model.phase.isReady)
+    #expect(model.activate != nil)
     model.activate?()
+    #expect(model.activate == nil)
 
-    try await Poll.until { model.phase.isReady }
+    try await Poll.until { model.activate != nil }
     #expect(performed.value == 1)
   }
 }
@@ -169,30 +155,22 @@ private struct TestFailure: LocalizedError {
   }
 }
 
-extension QuickActionModel.Phase {
-  fileprivate var isReady: Bool {
-    if case .ready = self {
-      true
-    } else {
-      false
-    }
+/// waiters resume once opened.
+private struct Gate: Sendable {
+  init() {
+    let (stream, continuation) = AsyncStream<Never>.makeStream()
+    opened = Task { for await _ in stream { } }
+    self.continuation = continuation
   }
-}
 
-private actor Gate {
   func wait() async {
-    guard !isOpen else { return }
-    await withCheckedContinuation { waiters.append($0) }
+    await opened.value
   }
 
   func open() {
-    isOpen = true
-    for waiter in waiters {
-      waiter.resume()
-    }
-    waiters.removeAll()
+    continuation.finish()
   }
 
-  private var isOpen = false
-  private var waiters = [CheckedContinuation<Void, Never>]()
+  private let opened: Task<Void, Never>
+  private let continuation: AsyncStream<Never>.Continuation
 }
