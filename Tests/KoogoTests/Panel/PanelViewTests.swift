@@ -21,7 +21,6 @@ struct PanelViewTests {
         activitySamples.increment()
         return ActivitySample.stub()
       },
-      isInstalled: { _ in false },
       now: { UsageFixture.timestamp },
     )
     models.preferences[isUsageEnabled: .codex] = false

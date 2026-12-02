@@ -9,7 +9,6 @@ struct AppModels {
     quotaSources: QuotaSources = .production,
     breakNotifications: any BreakReminderNotifications = BreakReminderNotificationCenter(),
     activitySample: @escaping @Sendable () async throws -> ActivitySample = ActivitySampler().sample,
-    isInstalled: (String) -> Bool = { NSWorkspace.shared.urlForApplication(withBundleIdentifier: $0) != nil },
     now: @escaping @MainActor () -> Date = { .now },
   ) {
     preferences = ProviderPreferences(defaults: defaults)
@@ -19,7 +18,7 @@ struct AppModels {
     breakReminder = BreakReminderModel(notifications: breakNotifications, defaults: defaults, now: now)
     inbox = InboxModel(defaults: defaults)
     activity = ActivityModel(sample: activitySample)
-    mouse = MouseModel(defaults: defaults, isInstalled: isInstalled)
+    mouse = MouseModel(defaults: defaults)
     keepAwake = KeepAwakeModel(defaults: defaults)
   }
 

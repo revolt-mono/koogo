@@ -18,7 +18,6 @@ struct UsagePageTests {
       ),
       breakNotifications: BreakReminderTestNotifications(),
       activitySample: { ActivitySample.stub() },
-      isInstalled: { _ in false },
       now: { UsageFixture.timestamp },
     )
     let quota = models.quota

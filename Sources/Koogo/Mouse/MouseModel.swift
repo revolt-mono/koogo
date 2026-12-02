@@ -5,10 +5,15 @@ import Observation
 @MainActor
 @Observable
 final class MouseModel {
-  init(defaults: UserDefaults, isInstalled: (String) -> Bool) {
+  init(defaults: UserDefaults) {
     storage = PersistedValue(key: "mouse-settings", defaults: defaults)
     settings =
-      storage.load() ?? MouseSettings(lineByLineApps: MouseSettings.terminalApps.filter(isInstalled))
+      storage.load()
+        ?? MouseSettings(
+          lineByLineApps: MouseSettings.terminalApps.filter {
+            NSWorkspace.shared.urlForApplication(withBundleIdentifier: $0) != nil
+          }
+        )
     isTrusted = AccessibilityPermission.isTrusted
   }
 

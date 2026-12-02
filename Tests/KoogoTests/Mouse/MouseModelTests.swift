@@ -6,18 +6,10 @@ import Testing
 @MainActor
 struct MouseModelTests {
   @Test
-  func `starts off with installed terminals as line by line apps`() throws {
-    let installed: Set = ["com.mitchellh.ghostty", "com.apple.Terminal", "com.apple.Safari"]
-    let mouse = MouseModel(defaults: try scratch.makeIsolatedDefaults(), isInstalled: installed.contains)
-
-    #expect(mouse.settings.lineByLineApps == ["com.apple.Terminal", "com.mitchellh.ghostty"])
-    #expect(!mouse.settings.isEnabled)
-  }
-
-  @Test
   func `settings persist across launches including removed presets`() throws {
     let defaults = try scratch.makeIsolatedDefaults()
-    let mouse = MouseModel(defaults: defaults, isInstalled: { _ in true })
+    let mouse = MouseModel(defaults: defaults)
+    #expect(mouse.settings.lineByLineApps.contains("com.apple.Terminal"))
 
     mouse.settings.wheelStep = .slow
     mouse.settings.direction = .natural
@@ -25,22 +17,20 @@ struct MouseModelTests {
     mouse.settings.removeLineByLineApp("com.apple.Terminal")
     mouse.settings.addLineByLineApps(["com.microsoft.VSCode"])
 
-    let relaunched = MouseModel(defaults: defaults, isInstalled: { _ in true })
+    let relaunched = MouseModel(defaults: defaults)
     #expect(relaunched.settings == mouse.settings)
     #expect(!relaunched.settings.lineByLineApps.contains("com.apple.Terminal"))
     #expect(relaunched.settings.lineByLineApps.last == "com.microsoft.VSCode")
   }
 
   @Test
-  func `undecodable settings fall back to defaults with installed terminals`() throws {
+  func `undecodable settings fall back to a first launch`() throws {
     let defaults = try scratch.makeIsolatedDefaults()
-    MouseModel(defaults: defaults, isInstalled: { _ in true }).settings.isLookUpEnabled = false
+    let firstLaunch = MouseModel(defaults: defaults).settings
+    MouseModel(defaults: defaults).settings.isLookUpEnabled = false
     defaults.set(Data("junk".utf8), forKey: "mouse-settings")
 
-    #expect(
-      MouseModel(defaults: defaults, isInstalled: { _ in true }).settings
-        == MouseSettings(lineByLineApps: MouseSettings.terminalApps)
-    )
+    #expect(MouseModel(defaults: defaults).settings == firstLaunch)
   }
 
   private let scratch = Scratch()
