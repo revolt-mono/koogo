@@ -55,7 +55,7 @@ enum Poll {
       try await Task.sleep(for: .milliseconds(10))
       met = condition()
     }
-    #expect(met, "condition not met within timeout", sourceLocation: sourceLocation)
+    try #require(met, "condition not met within timeout", sourceLocation: sourceLocation)
   }
 }
 

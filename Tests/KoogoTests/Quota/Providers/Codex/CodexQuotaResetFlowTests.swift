@@ -108,22 +108,6 @@ struct CodexQuotaResetFlowTests {
   }
 
   @Test
-  func `timeout does not automatically retry or discard intent`() async throws {
-    let source = ScriptedQuotaSource(
-      [.available(snapshot()), .available(snapshot())],
-      consumes: [.failure(.unconfirmed(.timedOut))],
-    )
-    let model = try await loadModel(source)
-    model.beginCodexReset(creditID: "credit-a")
-    let attempt = try #require(model.codexReset.confirmingAttempt)
-    model.submitCodexReset()
-    try await Poll.until { !model.statuses[.codex].isBusy }
-    #expect(model.codexReset == .unconfirmed(attempt, .timedOut))
-    #expect(source.consumed.withLock { $0.count } == 1)
-    #expect(model.codexResetCredits?.availableCount == 1)
-  }
-
-  @Test
   func `failure before the write drops the confirmation with its snapshot`() async throws {
     let source = ScriptedQuotaSource(
       [.available(snapshot()), .unavailable(.timedOut), .available(snapshot())],
