@@ -85,9 +85,13 @@ struct LogStore {
         }
       }
       events.keepLatestRevisions()
+      // appending leaves up to twice the room the events need, and a copy of the whole array shares that buffer.
+      var retained = [UsageEvent]()
+      retained.reserveCapacity(events.count)
+      retained += events
       provider = root.provider
       self.metadata = metadata
-      self.events = events
+      self.events = retained
       self.droppedInput = droppedInput
     }
 

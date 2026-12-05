@@ -8,8 +8,9 @@ struct LogStoreMemoryTests {
   func `tracked events retain compact records`() async {
     await #expect(processExitsWith: .success) {
       let workspace = try UsageTestWorkspace()
-      let fileCount = 400
-      let repliesPerFile = 125
+      let fileCount = 300
+      // just past a doubling, where an array that grew by appending holds the most unused room.
+      let repliesPerFile = 172
       for file in 0..<fileCount {
         let replies = (0..<repliesPerFile).map { reply in
           let serial = String(format: "%08d%04d", file, reply)
@@ -23,14 +24,20 @@ struct LogStoreMemoryTests {
         )
       }
       let roots = Provider.claude.logRoots(under: workspace.root)
+      let windowStart = UsageFixture.timestamp.addingTimeInterval(-86_400)
+      // the first read in a process also pays for decoders, worker threads, and allocator caches, which stay allocated.
+      do {
+        var firstRead = LogStore()
+        _ = firstRead.refresh(roots: roots, since: windowStart) { _ in }
+      }
 
       let before = MemoryMeasurement.allocatedHeapBytes()
       var store = LogStore()
-      let stats = store.refresh(roots: roots, since: UsageFixture.timestamp.addingTimeInterval(-86_400)) { _ in }
+      let stats = store.refresh(roots: roots, since: windowStart) { _ in }
       let retainedPerEvent = (MemoryMeasurement.allocatedHeapBytes() - before) / (fileCount * repliesPerFile)
 
       #expect(stats.events[.claude] == fileCount * repliesPerFile)
-      #expect(retainedPerEvent < 110)
+      #expect(retainedPerEvent < 105)
     }
   }
 }

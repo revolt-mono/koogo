@@ -63,7 +63,7 @@ extension [UsageEvent] {
         survivorCount += 1
       }
     }
-    self = Array(self[..<survivorCount])
+    removeSubrange(survivorCount...)
   }
 }
 

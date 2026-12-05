@@ -37,16 +37,6 @@ struct UsageEventTests {
     }
   }
 
-  @Test
-  func `merged revisions release the room their duplicates took`() {
-    var events = (0..<100_000).map { UsageEvent.stub(.piAgent, id: $0 % 50_000, processedTokens: 1, costUSD: 0) }
-
-    events.keepLatestRevisions()
-
-    #expect(events.count == 50_000)
-    #expect(events.capacity < 100_000)
-  }
-
   private func copy(
     tokens: UInt64,
     outputTokens: UInt64,
