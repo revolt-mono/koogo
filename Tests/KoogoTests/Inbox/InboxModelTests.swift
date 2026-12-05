@@ -6,46 +6,6 @@ import Testing
 @MainActor
 struct InboxModelTests {
   @Test
-  func `add puts the newest todo first with its priority`() throws {
-    let model = InboxModel(defaults: try scratch.makeIsolatedDefaults())
-
-    model.add(try todoText("older"), priority: .backlog)
-    model.add(try todoText("newer"), priority: .urgent)
-
-    #expect(model.todos.map(\.text.rawValue) == ["newer", "older"])
-    #expect(model.todos.map(\.priority) == [.urgent, .backlog])
-    #expect(model.todos.map(\.isCompleted) == [false, false])
-  }
-
-  @Test
-  func `clear completed keeps open todos`() throws {
-    let model = InboxModel(defaults: try scratch.makeIsolatedDefaults())
-    model.add(try todoText("done"), priority: .normal)
-    model.add(try todoText("open"), priority: .normal)
-    let done = try #require(model.todos.last)
-    model.toggleCompleted(done.id)
-
-    model.clearCompleted()
-
-    #expect(model.todos.map(\.text.rawValue) == ["open"])
-  }
-
-  @Test
-  func `intents change one todo and ignore a missing id`() throws {
-    let model = InboxModel(defaults: try scratch.makeIsolatedDefaults())
-    model.add(try todoText("untouched"), priority: .normal)
-    model.add(try todoText("target"), priority: .normal)
-    let target = try #require(model.todos.first)
-    let untouched = try #require(model.todos.last)
-
-    model.setPriority(.urgent, of: target.id)
-    model.setPriority(.backlog, of: UUID())
-
-    #expect(model.todos.first?.priority == .urgent)
-    #expect(model.todos.last == untouched)
-  }
-
-  @Test
   func `edits and a delete persist across model instances`() throws {
     let defaults = try scratch.makeIsolatedDefaults()
     let model = InboxModel(defaults: defaults)

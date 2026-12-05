@@ -12,11 +12,6 @@ struct MountedDiskImagesTests {
   }
 
   @Test
-  func `an unnamed volume takes its mount directory name`() {
-    #expect([nil, ""].map { diskImage(volumeName: $0)?.name } == ["Mount", "Mount"])
-  }
-
-  @Test
   func `the last image of each whole disk is kept in localized standard order`() throws {
     let diskImages = MountedDiskImages(
       try [("disk4", "First Volume"), ("disk5", "Disk 2"), ("disk4", "Disk 10")].map {

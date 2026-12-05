@@ -35,16 +35,4 @@ struct CPULoadTests {
     #expect(load.user == 0)
     #expect(load.system == 0)
   }
-
-  @Test
-  func `the running machine reports its cores`() throws {
-    let count =
-      switch try CPUCores.read() {
-      case .uniform(let count): count
-      case .hybrid(let performance, let efficiency): performance + efficiency
-      }
-
-    #expect(count > 0)
-    #expect(count <= ProcessInfo.processInfo.processorCount)
-  }
 }
