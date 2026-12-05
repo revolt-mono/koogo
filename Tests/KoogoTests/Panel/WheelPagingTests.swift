@@ -3,6 +3,7 @@ import Testing
 
 @testable import Koogo
 
+@MainActor
 struct WheelPagingTests {
   @Test
   func `wheel clicks step when sideways pass when vertical and drop when tilted`() throws {
