@@ -25,7 +25,7 @@ struct PanelView: View {
     stops: (0...32).map { step in
       let progress = Double(step) / 32
       let fade = progress * progress
-      return .init(color: .black.opacity(0.85 * (1 - fade * fade * (3 - 2 * fade))), location: 0.9 * progress)
+      return .init(color: .black.opacity(0.9 * (1 - fade * fade * (3 - 2 * fade))), location: 0.9 * progress)
     }
   )
 
