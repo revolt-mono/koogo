@@ -20,7 +20,7 @@ custom_rules:
     severity: error
   dropped_input_in_ui:
     name: Dropped Input In UI
-    included: 'Sources/Koogo/(.+/Views|Panel|Settings)/.*\.swift'
+    included: 'Sources/(.+/Views|Panel|PanelUI|Settings)/.*\.swift'
     regex: 'malformedLines|unpricedModels|droppedInput'
     message: Report dropped input through telemetry and --report, never in views.
     severity: error

@@ -1,9 +1,10 @@
 import AppKit
 import Foundation
+import ProcessKit
 import SwiftUI
 import Testing
 
-@testable import Koogo
+@testable import Usage
 
 struct UsageSummaryMemoryTests {
   @Test(

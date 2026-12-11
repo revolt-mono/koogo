@@ -3,7 +3,7 @@ import Foundation
 import Synchronization
 import Testing
 
-@testable import Koogo
+@testable import Quota
 
 extension [QuotaWindow] {
   subscript(title: String) -> QuotaWindow? {

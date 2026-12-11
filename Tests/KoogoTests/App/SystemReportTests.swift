@@ -3,6 +3,7 @@ import Synchronization
 import Testing
 
 @testable import Koogo
+@testable import Quota
 
 struct SystemReportTests {
   init() throws {

@@ -1,7 +1,8 @@
 import Foundation
 import Testing
 
-@testable import Koogo
+@testable import Activity
+@testable import ProcessKit
 
 struct AppProcessGroupTests {
   @Test

@@ -1,6 +1,6 @@
 import Testing
 
-@testable import Koogo
+@testable import Activity
 
 @MainActor
 struct ActivityModelTests {

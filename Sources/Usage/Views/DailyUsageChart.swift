@@ -1,0 +1,111 @@
+import AppKit
+import PanelUI
+import SwiftUI
+
+struct DailyUsageChart: View {
+  let days: [UsageDaySnapshot]
+
+  var body: some View {
+    let peakCost = Double(days.lazy.map(\.usage.cost).max()?.rawValue ?? 0)
+    let heights = days.map { peakCost > 0 ? Double($0.usage.cost.rawValue) / peakCost : 0 }
+
+    GeometryReader { geometry in
+      let slotWidth = geometry.size.width / CGFloat(heights.count)
+      DotMatrixChart(values: heights, displayScale: displayScale)
+        .fill(.panelLabel)
+        .background {
+          DotMatrixChart(values: Array(repeating: 1, count: heights.count), displayScale: displayScale)
+            .fill(.panelLabel.opacity(0.08))
+        }
+        .onContinuousPointerHover { phase in
+          hoveredSlot =
+            if case .active(let point) = phase {
+              Int(point.x / slotWidth)
+            } else {
+              nil
+            }
+        }
+        .overlay(alignment: .top) {
+          if let hoveredSlot, let day = usedDay(at: hoveredSlot) {
+            let anchorX = (CGFloat(hoveredSlot) + 0.5) * slotWidth
+            let chartWidth = geometry.size.width
+            UsageChartAnnotation(day: day)
+              .fixedSize()
+              .visualEffect { annotation, proxy in
+                let halfWidth = proxy.size.width / 2
+                return annotation.offset(
+                  x: min(max(anchorX, halfWidth), chartWidth - halfWidth) - chartWidth / 2,
+                  y: -proxy.size.height - 4,
+                )
+              }
+              .allowsHitTesting(false)
+          }
+        }
+    }
+    .frame(height: 44)
+    .accessibilityHidden(true)
+    .motionAnimation(.smooth(duration: 0.35), value: days)
+  }
+
+  @Environment(\.displayScale) private var displayScale
+
+  @State private var hoveredSlot: Int?
+
+  private func usedDay(at slot: Int) -> UsageDaySnapshot? {
+    guard days.indices.contains(slot), !days[slot].usage.isEmpty else { return nil }
+    return days[slot]
+  }
+}
+
+private struct DotMatrixChart: SeriesShape {
+  var values: [Double]
+  let displayScale: CGFloat
+
+  func path(in rect: CGRect) -> Path {
+    let slot = rect.width / CGFloat(values.count)
+    guard slot.isFinite, slot > 0 else { return Path() }
+    let rows = Int((rect.height + Self.gap) / slot)
+    let cornerSize = CGSize(width: slot / 4, height: slot / 4)
+    var path = Path()
+    for (column, value) in values.enumerated() {
+      let left = pixelSnapped(slot * CGFloat(column) + Self.gap / 2)
+      let right = pixelSnapped(slot * CGFloat(column + 1) - Self.gap / 2)
+      for row in 0..<Int((value * Double(rows)).rounded(.up)) {
+        let bottom = pixelSnapped(slot * CGFloat(row))
+        let top = pixelSnapped(slot * CGFloat(row + 1) - Self.gap)
+        path.addRoundedRect(
+          in: CGRect(x: rect.minX + left, y: rect.maxY - top, width: right - left, height: top - bottom),
+          cornerSize: cornerSize,
+        )
+      }
+    }
+    return path
+  }
+
+  private static let gap: CGFloat = 2
+}
+
+private struct UsageChartAnnotation: View {
+  let day: UsageDaySnapshot
+
+  var body: some View {
+    VStack(alignment: .leading, spacing: 2) {
+      Text(day.date, format: .dateTime.month(.abbreviated).day())
+        .fontWeight(.semibold)
+
+      Text(
+        "\(day.usage.cost.usd.formatted(.usd)) · "
+          + "\(day.usage.processedTokens.formatted(.compactTokens)) tokens"
+      )
+      .foregroundStyle(Color(nsColor: .secondaryLabelColor))
+      .monospacedDigit()
+    }
+    .font(.system(size: 8, weight: .medium))
+    .padding(.horizontal, 8)
+    .padding(.vertical, 4)
+    .background(
+      Color(nsColor: .windowBackgroundColor),
+      in: .rect(cornerRadius: 6),
+    )
+  }
+}

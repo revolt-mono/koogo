@@ -1,0 +1,60 @@
+import CryptoKit
+import Darwin
+import Foundation
+import KoogoCore
+import ProcessKit
+import Usage
+
+enum UsageBenchmark {
+  static func run(home: URL) async throws -> Data {
+    let pipeline = UsagePipeline(home: home)
+    let date = Date.now
+    let encoder = JSONEncoder()
+    encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
+    let (cold, report) = await measure { await pipeline.run(at: date, providers: Provider.allCases) }
+    let output = Output(
+      digest: SHA256.hash(data: try encoder.encode(report.snapshot)).map { String(format: "%02x", $0) }.joined(),
+      cold: cold,
+      unchanged: await measure { await pipeline.run(at: date, providers: Provider.allCases) }.phase,
+      rebuild: await measure {
+        await pipeline.run(at: date.addingTimeInterval(86_400), providers: Provider.allCases)
+      }.phase,
+    )
+    return try encoder.encode(output)
+  }
+
+  private struct Phase: Encodable {
+    let instructions: UInt64
+    let milliseconds: Int
+    let footprintBytes: UInt64
+    let peakFootprintBytes: UInt64
+  }
+
+  private struct Output: Encodable {
+    let digest: String
+    let cold: Phase
+    let unchanged: Phase
+    let rebuild: Phase
+  }
+
+  private static func measure(_ work: () async -> UsageReport) async -> (phase: Phase, report: UsageReport) {
+    let startInstructions = resourceUsage().ri_instructions
+    let started = ContinuousClock.now
+    let report = await work()
+    let usage = resourceUsage()
+    let phase = Phase(
+      instructions: usage.ri_instructions - startInstructions,
+      milliseconds: Int((ContinuousClock.now - started) / .milliseconds(1)),
+      footprintBytes: usage.ri_phys_footprint,
+      peakFootprintBytes: usage.ri_lifetime_max_phys_footprint,
+    )
+    return (phase, report)
+  }
+
+  private static func resourceUsage() -> rusage_info_v4 {
+    guard let usage = LibProc.resourceUsage(of: getpid()) else {
+      preconditionFailure("a process can always read its own resource usage")
+    }
+    return usage
+  }
+}

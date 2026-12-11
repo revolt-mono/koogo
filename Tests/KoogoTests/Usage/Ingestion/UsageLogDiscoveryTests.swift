@@ -1,7 +1,8 @@
 import Foundation
+import KoogoCore
 import Testing
 
-@testable import Koogo
+@testable import Usage
 
 struct UsageLogDiscoveryTests {
   init() throws {

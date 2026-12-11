@@ -1,7 +1,7 @@
 import Foundation
 import Testing
 
-@testable import Koogo
+@testable import Usage
 
 struct UsageEventTests {
   @Test
@@ -26,26 +26,27 @@ struct UsageEventTests {
 
   @Test
   func `exact ties keep the first copy`() {
-    let cheap = UsageEvent.stub(.claude, processedTokens: 10, costUSD: 1)
-    let costly = UsageEvent.stub(.claude, processedTokens: 10, costUSD: 2)
+    let cheap = copy(tokens: 10, cost: Picodollars(1))
+    let costly = copy(tokens: 10, cost: Picodollars(2))
 
     for copies in [[cheap, costly], [costly, cheap]] {
-      var events = [UsageEvent.stub(.codex, id: 1, processedTokens: 1, costUSD: 0)] + copies
+      var events = copies
       events.keepLatestRevisions()
 
-      #expect(events.filter { $0.provider == .claude }.map(\.record.cost) == [copies[0].record.cost])
+      #expect(events.map(\.record.cost) == [copies[0].record.cost])
     }
   }
 
   private func copy(
     tokens: UInt64,
-    outputTokens: UInt64,
-    metadataCompleteness: UInt8,
+    cost: Picodollars = .zero,
+    outputTokens: UInt64 = 0,
+    metadataCompleteness: UInt8 = 0,
     at date: Date = UsageFixture.timestamp,
   ) -> UsageEvent {
     UsageEvent(
-      id: UsageEventID(.claude) { $0.combine("message") },
-      record: UsageRecord(timestamp: date, processedTokens: tokens, cost: .zero, model: nil),
+      id: UsageEventID { $0.combine("message") },
+      record: UsageRecord(timestamp: date, processedTokens: tokens, cost: cost, model: nil),
       revision: UsageEvent.Revision(outputTokens: outputTokens, metadataCompleteness: metadataCompleteness),
     )
   }

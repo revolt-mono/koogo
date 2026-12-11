@@ -1,6 +1,7 @@
+import KoogoCore
 import Testing
 
-@testable import Koogo
+@testable import Quota
 
 @MainActor
 struct QuotaModelTests {
@@ -10,7 +11,7 @@ struct QuotaModelTests {
     let model = QuotaModel(sources: .scripted(claude: source))
 
     model.refresh([.claude])
-    model.reload([.claude])
+    model.reload(.claude)
     #expect(model.statuses[.claude] == .reading(last: nil))
     try await Poll.until { !model.statuses[.claude].isBusy }
     #expect(model.statuses[.claude].latest == .available(.stub(1)))
@@ -19,7 +20,7 @@ struct QuotaModelTests {
     #expect(!model.statuses[.claude].isBusy)
     #expect(source.loads.withLock { $0 } == 1)
 
-    model.reload([.claude])
+    model.reload(.claude)
     #expect(model.statuses[.claude] == .reading(last: .available(.stub(1))))
     try await Poll.until { !model.statuses[.claude].isBusy }
     #expect(model.statuses[.claude].latest == .available(.stub(2)))
@@ -44,7 +45,7 @@ struct QuotaModelTests {
     try await Poll.until { !model.statuses[.claude].isBusy }
     #expect(model.statuses[.claude].latest == .available(.stub(1)))
 
-    model.reload([.claude])
+    model.reload(.claude)
     #expect(model.statuses[.claude].latest == .available(.stub(1)))
     try await Poll.until { !model.statuses[.claude].isBusy }
     #expect(model.statuses[.claude].latest == .unavailable(.sessionFailed))

@@ -37,6 +37,7 @@ SIGNING_IDENTITY="${SIGNING_IDENTITY:-$("$ROOT_DIR/script/setup_signing.sh")}"
 SWIFT_BUILD=(xcrun swift build --package-path "$ROOT_DIR" --configuration "$CONFIGURATION" --sdk "$SDKROOT")
 
 "${SWIFT_BUILD[@]}" \
+  --explicit-target-dependency-import-check error \
   -Xlinker -platform_version \
   -Xlinker macos \
   -Xlinker "$MIN_SYSTEM_VERSION" \
@@ -56,7 +57,7 @@ APP_ICON="$ROOT_DIR/Sources/Koogo/Resources/$APP_NAME.icon"
 rm -rf "$APP_BUNDLE"
 mkdir -p "$MACOS_DIR" "$RESOURCES_DIR" "$FRAMEWORKS_DIR"
 cp "$BUILD_DIR/$APP_NAME" "$MACOS_DIR/$APP_NAME"
-ditto "$BUILD_DIR/${APP_NAME}_${APP_NAME}.bundle" "$RESOURCES_DIR/${APP_NAME}_${APP_NAME}.bundle"
+ditto "$BUILD_DIR/${APP_NAME}_Usage.bundle" "$RESOURCES_DIR/${APP_NAME}_Usage.bundle"
 ditto "$BUILD_DIR/Sparkle.framework" "$FRAMEWORKS_DIR/Sparkle.framework"
 xcrun actool \
   --compile "$RESOURCES_DIR" \

@@ -1,6 +1,6 @@
 import Testing
 
-@testable import Koogo
+@testable import Activity
 
 struct BatteryStateTests {
   @Test

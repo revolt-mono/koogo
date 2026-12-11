@@ -1,6 +1,7 @@
 import Foundation
 
-@testable import Koogo
+@testable import ProcessKit
+@testable import QuickActions
 
 extension LingeringApp {
   static func stub(_ name: String, processes: [(pid: pid_t, name: String)]) -> LingeringApp? {

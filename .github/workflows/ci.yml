@@ -36,7 +36,7 @@ jobs:
           exit 1
       - name: lint
         run: script/format.sh --lint
-      - run: swift test
+      - run: swift test --explicit-target-dependency-import-check error
       - name: import signing identity
         env:
           P12_BASE64: ${{ secrets.KOOGO_SIGNING_P12_BASE64 }}

@@ -1,7 +1,8 @@
 import Foundation
+import KoogoCore
 import Testing
 
-@testable import Koogo
+@testable import Usage
 
 struct UsagePipelineTests {
   init() throws {
@@ -69,6 +70,24 @@ struct UsagePipelineTests {
     #expect(codexOnly.snapshot.summary.today.current.processedTokens == 120)
     #expect(codexOnly.ingestion.trackedFiles[.claude] == 0)
     #expect(Set(codexAndPi.snapshot.providers.keys) == [.codex, .piAgent])
+  }
+
+  @Test
+  func `disabling a cached provider removes previous period costs from comparisons`() async throws {
+    try workspace.write(
+      CodexLog.session(input: 100, output: 20, usageTimestamp: "2026-08-24T18:00:00Z"),
+      to: workspace.codexSessions.appending(path: "yesterday.jsonl"),
+    )
+    try workspace.write(ClaudeLog.session(output: 40), to: workspace.claudeProjects.appending(path: "today.jsonl"))
+    let pipeline = workspace.makePipeline()
+    let all = await pipeline.run(at: UsageFixture.timestamp, providers: [.codex, .claude])
+    let todayOnly = await pipeline.run(at: UsageFixture.timestamp, providers: [.claude])
+    let yesterdayOnly = await pipeline.run(at: UsageFixture.timestamp, providers: [.codex])
+    let restored = await pipeline.run(at: UsageFixture.timestamp, providers: [.codex, .claude])
+
+    #expect(todayOnly.snapshot.summary.today.costChange == .increase(fraction: 1))
+    #expect(yesterdayOnly.snapshot.summary.today.costChange == .decrease(fraction: 1))
+    #expect(restored.snapshot == all.snapshot)
   }
 
   @Test

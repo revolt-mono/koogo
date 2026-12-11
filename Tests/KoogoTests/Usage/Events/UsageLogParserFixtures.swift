@@ -1,6 +1,6 @@
 import Foundation
 
-@testable import Koogo
+@testable import Usage
 
 extension UsageLogParser {
   mutating func parse(_ line: String) throws -> UsageLineOutcome? {

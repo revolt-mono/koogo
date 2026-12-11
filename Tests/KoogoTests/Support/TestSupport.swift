@@ -1,9 +1,8 @@
 import Darwin
 import Foundation
+import KoogoCore
 import Synchronization
 import Testing
-
-@testable import Koogo
 
 extension EnumMap: ExpressibleByDictionaryLiteral {
   public init(dictionaryLiteral elements: (Key, Value)...) {

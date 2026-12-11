@@ -1,6 +1,6 @@
 import Foundation
 
-@testable import Koogo
+@testable import BreakReminder
 
 @MainActor
 final class BreakReminderTestNotifications: BreakReminderNotifications {
@@ -8,6 +8,8 @@ final class BreakReminderTestNotifications: BreakReminderNotifications {
   var schedulingIssue: BreakReminderIssue?
   var scheduledDurations = [TimeInterval]()
   var isReminderPending = false
+
+  func start() { }
 
   func schedule(after duration: TimeInterval) async throws(BreakReminderIssue) {
     await beforeOperation?()

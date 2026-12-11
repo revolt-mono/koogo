@@ -2,7 +2,7 @@ import AppKit
 import SwiftUI
 import Testing
 
-@testable import Koogo
+@testable import Inbox
 
 @MainActor
 struct TodoPrioritySelectorTests {

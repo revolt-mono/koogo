@@ -1,7 +1,8 @@
 import Foundation
+import KoogoCore
 import Testing
 
-@testable import Koogo
+@testable import Usage
 
 struct LogStoreMemoryTests {
   @Test
@@ -28,12 +29,12 @@ struct LogStoreMemoryTests {
       // the first read in a process also pays for decoders, worker threads, and allocator caches, which stay allocated.
       do {
         var firstRead = LogStore()
-        _ = firstRead.refresh(roots: roots, since: windowStart) { _ in }
+        _ = firstRead.refresh(roots: roots, since: windowStart)
       }
 
       let before = MemoryMeasurement.allocatedHeapBytes()
       var store = LogStore()
-      let stats = store.refresh(roots: roots, since: windowStart) { _ in }
+      let stats = store.refresh(roots: roots, since: windowStart).stats
       let retainedPerEvent = (MemoryMeasurement.allocatedHeapBytes() - before) / (fileCount * repliesPerFile)
 
       #expect(stats.events[.claude] == fileCount * repliesPerFile)

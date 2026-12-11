@@ -1,7 +1,7 @@
 import AppKit
 import Testing
 
-@testable import Koogo
+@testable import Panel
 
 @MainActor
 struct WheelPagingTests {

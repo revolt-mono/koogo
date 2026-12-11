@@ -1,7 +1,8 @@
 import Foundation
+import KoogoCore
 import Testing
 
-@testable import Koogo
+@testable import Usage
 
 enum UsageFixture {
   static let timestamp = Date(timeIntervalSince1970: 1_787_680_800)
@@ -99,42 +100,6 @@ struct UsageTestWorkspace {
 extension UsageSnapshot {
   func todayTokens(_ provider: Provider) -> UInt64? {
     providers[provider]?.periods[.today].total.processedTokens
-  }
-}
-
-extension UsageEvent {
-  static func stub(
-    _ provider: Provider,
-    id: Int = 0,
-    model: String? = nil,
-    processedTokens: UInt64,
-    costUSD: Decimal,
-    at eventDate: Date = UsageFixture.timestamp,
-  ) -> Self {
-    guard let cost = Picodollars(usd: costUSD) else {
-      preconditionFailure("a stub costs a nonnegative amount")
-    }
-    let record = UsageRecord(
-      timestamp: eventDate,
-      processedTokens: processedTokens,
-      cost: cost,
-      model: model.map { ModelID(rawValue: $0) },
-    )
-    return UsageEvent(id: UsageEventID(provider) { $0.combine(id) }, record: record)
-  }
-}
-
-extension UsageSnapshot {
-  init(
-    events: [UsageEvent],
-    providers: [Provider] = Provider.allCases,
-    intervals: UsagePeriodIntervals = UsagePeriodIntervals(containing: UsageFixture.timestamp, calendar: UsageFixture.calendar),
-  ) {
-    var builder = UsageSnapshotBuilder(providers: providers, intervals: intervals)
-    for event in events {
-      builder.add(event)
-    }
-    self = builder.snapshot(modelName: UsageModelNames(providers: [], under: URL(filePath: "/")).name)
   }
 }
 

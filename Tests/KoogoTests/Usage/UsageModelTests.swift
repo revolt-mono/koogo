@@ -1,7 +1,8 @@
 import Foundation
+import KoogoCore
 import Testing
 
-@testable import Koogo
+@testable import Usage
 
 @MainActor
 struct UsageModelTests {
@@ -28,18 +29,24 @@ struct UsageModelTests {
   }
 
   @Test
-  func `a queued refresh uses its own provider set`() async throws {
+  func `a burst of refreshes keeps only the latest queued provider set`() async throws {
     try workspace.write(
       CodexLog.session(input: 100, output: 20),
       to: workspace.codexSessions.appending(path: "session.jsonl"),
     )
-    let model = UsageModel(pipeline: workspace.makePipeline(), now: { UsageFixture.timestamp })
+    var starts = 0
+    let model = UsageModel(pipeline: workspace.makePipeline()) {
+      starts += 1
+      return UsageFixture.timestamp
+    }
 
     model.refresh(Provider.allCases)
+    model.refresh([.piAgent])
     model.refresh([.claude, .piAgent])
-    try await Poll.until { model.snapshot != nil && model.snapshot?.providers[.codex] == nil }
+    try await Poll.until { model.snapshot?.providers[.claude] != nil && model.snapshot?.providers[.codex] == nil }
 
     let snapshot = try #require(model.snapshot)
+    #expect(starts == 2)
     #expect(Set(snapshot.providers.keys) == [.claude, .piAgent])
     #expect(snapshot.summary.today.current.processedTokens == 0)
   }

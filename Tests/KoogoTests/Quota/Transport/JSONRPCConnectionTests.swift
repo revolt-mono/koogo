@@ -1,7 +1,7 @@
 import Foundation
 import Testing
 
-@testable import Koogo
+@testable import Quota
 
 struct JSONRPCConnectionTests {
   @Test

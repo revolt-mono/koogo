@@ -1,7 +1,8 @@
 import Foundation
+import KoogoCore
 import Testing
 
-@testable import Koogo
+@testable import Usage
 
 struct UsageIngestionTests {
   init() throws {
@@ -77,6 +78,21 @@ struct UsageIngestionTests {
     try FileManager.default.removeItem(at: archived)
     let replaced = await pipeline.run(at: UsageFixture.timestamp, providers: Provider.allCases)
     #expect(replaced.snapshot.todayTokens(.codex) == 50)
+  }
+
+  @Test
+  func `an exact tie across roots keeps the first path even when only the other file changes`() async throws {
+    let archived = workspace.codexArchivedSessions.appending(path: "archived.jsonl")
+    let active = workspace.codexSessions.appending(path: "active.jsonl")
+    try workspace.write(CodexLog.session(input: 100, output: 20, model: "gpt-5.6-terra"), to: archived)
+    let pipeline = workspace.makePipeline()
+
+    for model in ["gpt-5.6-sol", "gpt-5.6-luna"] {
+      try workspace.write(CodexLog.session(input: 100, output: 20, model: model), to: active)
+      let report = await pipeline.run(at: UsageFixture.timestamp, providers: [.codex])
+      #expect(report.ingestion.events[.codex] == 1)
+      #expect(report.snapshot.providers[.codex]?.periods[.today].models.map(\.id) == ["gpt-5.6-terra"])
+    }
   }
 
   @Test

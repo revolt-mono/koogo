@@ -1,7 +1,7 @@
 import ApplicationServices
 import Testing
 
-@testable import Koogo
+@testable import Mouse
 
 @MainActor
 struct EventTapTests {

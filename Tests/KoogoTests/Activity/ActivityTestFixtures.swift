@@ -1,4 +1,4 @@
-@testable import Koogo
+@testable import Activity
 
 extension ActivitySample {
   static func stub(

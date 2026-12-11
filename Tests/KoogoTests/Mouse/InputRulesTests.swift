@@ -1,7 +1,7 @@
 import Synchronization
 import Testing
 
-@testable import Koogo
+@testable import Mouse
 
 struct InputRulesTests {
   @Test

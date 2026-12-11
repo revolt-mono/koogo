@@ -1,7 +1,8 @@
 import Foundation
+import KoogoCore
 import Testing
 
-@testable import Koogo
+@testable import Usage
 
 struct ClaudeUsageTests {
   init() throws {
@@ -20,7 +21,6 @@ struct ClaudeUsageTests {
 
     let event = try #require(parser.parse(line)?.event)
 
-    #expect(event.provider == .claude)
     #expect(event.record.processedTokens == 140)
     #expect(event.record.cost.usd == Decimal(string: "0.0236245"))
     #expect(event.record.model == "claude-opus-5")
@@ -161,7 +161,7 @@ struct ClaudeUsageTests {
 
   @Test
   func `claude quotes match published rates`() throws {
-    let usage = { (options: ClaudeBillableUsage.Options) in
+    func usage(_ options: ClaudeBillableUsage.Options) -> ClaudeBillableUsage {
       ClaudeBillableUsage.stub(
         uncachedInput: 100_000,
         cachedInput: 100_000,

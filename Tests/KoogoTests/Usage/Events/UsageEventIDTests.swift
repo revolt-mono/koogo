@@ -1,28 +1,25 @@
 import Testing
 
-@testable import Koogo
+@testable import Usage
 
 struct UsageEventIDTests {
   @Test
-  func `ids differ whenever the provider or any logged field differs`() {
-    func id(_ provider: Provider, _ fields: String...) -> UsageEventID {
-      UsageEventID(provider) { hasher in
+  func `ids preserve the order and boundaries of logged fields`() {
+    func id(_ fields: String...) -> UsageEventID {
+      UsageEventID { hasher in
         for field in fields {
           hasher.combine(field)
         }
       }
     }
     let ids = [
-      id(.claude, "ab", "c"),
-      id(.claude, "a", "bc"),
-      id(.claude, "c", "ab"),
-      id(.claude, "abc"),
-      id(.codex, "ab", "c"),
-      id(.piAgent, "ab", "c"),
+      id("ab", "c"),
+      id("a", "bc"),
+      id("c", "ab"),
+      id("abc"),
     ]
 
     #expect(Set(ids).count == ids.count)
-    #expect(ids.map(\.provider) == [.claude, .claude, .claude, .claude, .codex, .piAgent])
-    #expect(id(.claude, "ab", "c") == id(.claude, "ab", "c"))
+    #expect(id("ab", "c") == id("ab", "c"))
   }
 }

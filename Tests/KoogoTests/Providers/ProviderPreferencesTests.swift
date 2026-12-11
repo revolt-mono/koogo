@@ -1,7 +1,8 @@
 import Foundation
+import KoogoCore
 import Testing
 
-@testable import Koogo
+@testable import Providers
 
 @MainActor
 struct ProviderPreferencesTests {

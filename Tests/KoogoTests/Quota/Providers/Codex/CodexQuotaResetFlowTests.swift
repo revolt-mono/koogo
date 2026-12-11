@@ -1,7 +1,8 @@
 import Foundation
+import KoogoCore
 import Testing
 
-@testable import Koogo
+@testable import Quota
 
 @MainActor
 struct CodexQuotaResetFlowTests {
@@ -44,7 +45,7 @@ struct CodexQuotaResetFlowTests {
     model.submitCodexReset()
     model.submitCodexReset()
     model.beginCodexReset(creditID: "credit-a")
-    model.reload([.codex])
+    model.reload(.codex)
     #expect(model.codexReset == .submitting)
     try await Poll.until { !model.statuses[.codex].isBusy }
 
@@ -70,7 +71,7 @@ struct CodexQuotaResetFlowTests {
     #expect(model.codexReset == .completed(.reset))
     #expect(model.statuses[.codex].latest == .unavailable(.sessionFailed))
 
-    model.reload([.codex])
+    model.reload(.codex)
     try await Poll.until { !model.statuses[.codex].isBusy }
     #expect(model.codexResetCredits?.availableCount == 0)
     #expect(model.codexReset == .completed(.reset))
@@ -81,8 +82,8 @@ struct CodexQuotaResetFlowTests {
   func `lost response keeps intent across refresh and retries identical request`() async throws {
     let afterConsume = QuotaReading.available(snapshot(credits: []))
     let source = ScriptedQuotaSource(
-      [.available(snapshot()), afterConsume, afterConsume, afterConsume],
-      consumes: [.failure(.unconfirmed(.closed)), .success(.alreadyRedeemed)],
+      [.available(snapshot()), afterConsume, afterConsume, afterConsume, afterConsume],
+      consumes: [.failure(.unconfirmed(.closed)), .failure(.rejected(.timedOut)), .success(.alreadyRedeemed)],
     )
     let model = try await loadModel(source)
     model.beginCodexReset(creditID: "credit-a")
@@ -94,7 +95,7 @@ struct CodexQuotaResetFlowTests {
 
     model.cancelCodexReset()
     model.beginCodexReset(creditID: "credit-b")
-    model.reload([.codex])
+    model.reload(.codex)
     try await Poll.until { !model.statuses[.codex].isBusy }
     #expect(model.codexReset == .unconfirmed(attempt, .closed))
     model.beginCodexReset(creditID: "credit-a")
@@ -103,8 +104,13 @@ struct CodexQuotaResetFlowTests {
 
     model.submitCodexReset()
     try await Poll.until { !model.statuses[.codex].isBusy }
-    #expect(model.codexReset == .completed(.alreadyRedeemed))
+    #expect(model.codexReset == .unconfirmed(attempt, .timedOut))
     #expect(source.consumed.withLock { $0 } == [attempt, attempt])
+
+    model.submitCodexReset()
+    try await Poll.until { !model.statuses[.codex].isBusy }
+    #expect(model.codexReset == .completed(.alreadyRedeemed))
+    #expect(source.consumed.withLock { $0 } == [attempt, attempt, attempt])
   }
 
   @Test
@@ -123,7 +129,7 @@ struct CodexQuotaResetFlowTests {
     model.beginCodexReset(creditID: "credit-a")
     #expect(model.codexReset == .idle, "a failed reread leaves no credit to choose")
 
-    model.reload([.codex])
+    model.reload(.codex)
     try await Poll.until { !model.statuses[.codex].isBusy }
     #expect(model.codexResetCredits?.availableCount == 1)
     #expect(model.codexReset == .idle, "a read that restores the credit doesn't revive the confirmation")
@@ -168,7 +174,7 @@ struct CodexQuotaResetFlowTests {
       )
       let model = try await loadModel(source)
       model.beginCodexReset(creditID: "credit-a")
-      model.reload([.codex])
+      model.reload(.codex)
       try await Poll.until { !model.statuses[.codex].isBusy }
       #expect(model.codexReset == .idle)
       model.submitCodexReset()
@@ -185,7 +191,7 @@ struct CodexQuotaResetFlowTests {
     let model = try await loadModel(source)
     model.beginCodexReset(creditID: "credit-a")
     let attempt = try #require(model.codexReset.confirmingAttempt)
-    model.reload([.codex])
+    model.reload(.codex)
     model.submitCodexReset()
     #expect(model.statuses[.codex].isBusy)
     #expect(model.codexReset == .confirming(attempt))
@@ -202,7 +208,7 @@ struct CodexQuotaResetFlowTests {
     now: @escaping @MainActor () -> Date = { .now },
   ) async throws -> QuotaModel {
     let model = QuotaModel(sources: .scripted(codex: source), now: now)
-    model.reload([.codex])
+    model.reload(.codex)
     try await Poll.until { !model.statuses[.codex].isBusy }
     #expect(model.codexResetCredits != nil)
     return model

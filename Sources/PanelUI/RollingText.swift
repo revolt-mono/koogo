@@ -1,0 +1,37 @@
+import SwiftUI
+
+/// replaces the system numeric transition, which rasterizes each digit into gpu scratch buffers and adds over 100 MB to the footprint.
+package struct RollingText: View {
+  package init(text: String) {
+    self.text = text
+  }
+
+  package var body: some View {
+    HStack(alignment: .firstTextBaseline, spacing: 0) {
+      ForEach(Self.runs(of: text).enumerated(), id: \.offset) { _, run in
+        Text(run)
+          .id(run)
+          .transition(run.first?.isNumber == true ? Self.roll : .opacity)
+      }
+    }
+    .clipped()
+    .accessibilityRepresentation { Text(text) }
+  }
+
+  private static let roll = AnyTransition.asymmetric(
+    insertion: .move(edge: .bottom).combined(with: .opacity),
+    removal: .move(edge: .top).combined(with: .opacity),
+  )
+
+  private let text: String
+
+  private static func runs(of text: String) -> [String] {
+    text.reduce(into: []) { runs, character in
+      if character.isNumber || runs.last?.first?.isNumber != false {
+        runs.append(String(character))
+      } else {
+        runs[runs.count - 1].append(character)
+      }
+    }
+  }
+}

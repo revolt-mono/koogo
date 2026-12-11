@@ -1,0 +1,18 @@
+import PanelUI
+import SwiftUI
+
+package struct UpdateAvailableButton: View {
+  package init() { }
+
+  package var body: some View {
+    Button(action: updateModel.checkForUpdates) {
+      Text("Update")
+        .capsuleBadge(.tint)
+    }
+    .buttonStyle(.plain)
+    .accessibilityLabel("Update available")
+    .transition(.move(edge: .top).combined(with: .opacity))
+  }
+
+  @Environment(UpdateModel.self) private var updateModel
+}

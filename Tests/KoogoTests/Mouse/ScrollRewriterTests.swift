@@ -4,7 +4,7 @@ import Darwin
 import Synchronization
 import Testing
 
-@testable import Koogo
+@testable import Mouse
 
 struct ScrollRewriterTests {
   @Test

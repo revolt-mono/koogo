@@ -1,7 +1,7 @@
 import IOKit.pwr_mgt
 import Testing
 
-@testable import Koogo
+@testable import KeepAwake
 
 struct KeepAwakeModelTests {
   @Test

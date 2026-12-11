@@ -1,0 +1,53 @@
+import Foundation
+import KoogoCore
+import Observation
+
+@MainActor
+@Observable
+package final class InboxModel {
+  package init(defaults: UserDefaults) {
+    storage = PersistedValue(key: "inbox-todo-items", defaults: defaults)
+    todos = storage.loadDecodableElements() ?? []
+  }
+
+  private(set) var todos: [Todo] {
+    didSet { storage.save(todos) }
+  }
+
+  var hasCompleted: Bool {
+    todos.contains(where: \.isCompleted)
+  }
+
+  func add(_ text: TodoText, priority: TodoPriority) {
+    todos.insert(Todo(id: UUID(), text: text, priority: priority), at: 0)
+  }
+
+  func delete(_ id: Todo.ID) {
+    todos.removeAll { $0.id == id }
+  }
+
+  func clearCompleted() {
+    todos.removeAll(where: \.isCompleted)
+  }
+
+  func toggleCompleted(_ id: Todo.ID) {
+    update(id) { $0.isCompleted.toggle() }
+  }
+
+  func setPriority(_ priority: TodoPriority, of id: Todo.ID) {
+    update(id) { $0.priority = priority }
+  }
+
+  func setText(_ text: TodoText, of id: Todo.ID) {
+    update(id) { $0.text = text }
+  }
+
+  private let storage: PersistedValue<[Todo]>
+
+  private func update(_ id: Todo.ID, _ change: (inout Todo) -> Void) {
+    guard let index = todos.firstIndex(where: { $0.id == id }) else {
+      return
+    }
+    change(&todos[index])
+  }
+}
