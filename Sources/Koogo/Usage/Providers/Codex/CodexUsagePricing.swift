@@ -70,6 +70,10 @@ enum CodexUsagePricing {
 
   /// pricing checked 2026-08-26: https://developers.openai.com/api/docs/pricing and https://openai.com/index/gpt-5-6
   private static let prices: [ModelID: ModelPrice] = [
+    "gpt-6.3-astra": ModelPrice(
+      displayName: "GPT 6.3 Astra",
+      rates: .tiered(Rates(input: 8_000, cachedInput: 400, output: 40_000, supportsCacheWrite: true)),
+    ),
     // https://developers.openai.com/api/docs/models/gpt-6.2-astra
     "gpt-6.2-astra": ModelPrice(
       displayName: "GPT 6.2 Astra",
