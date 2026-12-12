@@ -32,15 +32,19 @@ package struct QuotaSnapshot: Equatable, Sendable, Encodable {
     let availableCount: UInt64
     let credits: [ResetCredit]?
 
-    func credit(id: String) -> ResetCredit? {
-      credits?.first { $0.id == id }
+    func canUse(_ credit: ResetCredit, at date: Date) -> Bool {
+      credit.canUse(at: date) && credits?.contains(credit) == true
     }
   }
 
-  struct ResetCredit: Equatable, Identifiable, Sendable, Encodable {
+  struct ResetCredit: Equatable, Sendable, Encodable {
     let id: String
     let title: String
     let expiresAt: Date?
+
+    var expirationOrder: (Date, String) {
+      (expiresAt ?? .distantFuture, id)
+    }
 
     func canUse(at date: Date) -> Bool {
       expiresAt.map { $0 > date } ?? true

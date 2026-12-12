@@ -51,15 +51,22 @@ private struct CodexQuotaResetDetail: View {
         .accessibilityLabel("Refresh")
         .disabled(quota.statuses[.codex].isBusy)
       }
-      CodexQuotaResetStatus()
-      if let credits = quota.codexResetCredits?.credits, !credits.isEmpty {
-        VStack(spacing: 8) {
-          ForEach(credits) { credit in
-            if credit.id != credits.first?.id {
-              Divider()
+      notice
+      let rows = quota.codexResetRows
+      if !rows.isEmpty {
+        TimelineView(.periodic(from: .now, by: 60)) { _ in
+          let now = quota.now()
+          VStack(spacing: 8) {
+            ForEach(rows.enumerated(), id: \.element.credit.id) { index, row in
+              if index > 0 {
+                Divider()
+              }
+              CodexQuotaResetCreditRow(row: row, now: now)
             }
-            CodexQuotaResetCreditRow(credit: credit)
           }
+        }
+        .onLocalEvent(.leftMouseDown) { event, view in
+          event.clickCount > 1 && event.isInside(view) ? nil : event
         }
       } else if let credits = quota.codexResetCredits, credits.availableCount > 0 {
         Text("Banked reset details are unavailable. Refresh to load them.")
@@ -67,130 +74,141 @@ private struct CodexQuotaResetDetail: View {
       }
     }
     .controlSize(.small)
+    .transaction { $0.animation = nil }
+    .onDisappear(perform: quota.dismissCodexResets)
   }
 
   @Environment(QuotaModel.self) private var quota
-}
 
-private struct CodexQuotaResetStatus: View {
-  var body: some View {
-    switch quota.codexReset {
-    case .idle:
+  @ContentBuilder
+  private var notice: some View {
+    switch quota.codexReset.phase {
+    case .idle,
+         .submitting,
+         .confirming(_, nil):
       EmptyView()
 
-    case .confirming(let attempt, let rejection):
-      CodexQuotaResetConfirmation(credit: attempt.credit, rejection: rejection)
-
-    case .submitting:
-      HStack(spacing: 8) {
-        ProgressView()
-        Text("Resetting usage and refreshing quota…")
-      }
-
-    case .completed(let outcome):
-      Text(outcome.message)
-
-    case .unconfirmed(_, let failure):
-      CodexQuotaResetRetry(failure: failure)
-    }
-  }
-
-  @Environment(QuotaModel.self) private var quota
-}
-
-private struct CodexQuotaResetConfirmation: View {
-  let credit: QuotaSnapshot.ResetCredit
-  let rejection: ToolFailure?
-
-  var body: some View {
-    VStack(alignment: .leading, spacing: 8) {
-      Text("Use \"\(credit.title)\"?")
-        .fontWeight(.semibold)
-      if let expiration = credit.expiresAt {
-        Text("Expires \(expiration.formatted(.display(date: .abbreviated, time: .shortened)))")
-      } else {
-        Text("Does not expire")
-      }
-      Text("This consumes one banked reset for eligible usage limits. This can't be undone.")
-        .foregroundStyle(.secondary)
-      if let rejection {
-        Text("No banked reset was used. \(rejection.codexResetMessage)")
-          .foregroundStyle(.orange)
-      }
-      HStack(spacing: 8) {
-        Button("Use banked reset", action: quota.submitCodexReset)
-          .buttonStyle(.borderedProminent)
-          .disabled(quota.statuses[.codex].isBusy)
-        Button("Cancel", action: quota.cancelCodexReset)
-      }
-    }
-  }
-
-  @Environment(QuotaModel.self) private var quota
-}
-
-private struct CodexQuotaResetRetry: View {
-  let failure: ToolFailure
-
-  var body: some View {
-    VStack(alignment: .leading, spacing: 8) {
-      Text(failure.codexResetMessage)
+    case .confirming(_, let rejection?):
+      Text("No banked reset was used. \(rejection.codexResetMessage)")
         .foregroundStyle(.orange)
-      Text("Reset outcome not confirmed. Retry uses the same request to avoid spending twice.")
-        .foregroundStyle(.secondary)
-      Button("Retry same reset", action: quota.submitCodexReset)
+
+    case .nothingToReset:
+      Text("No eligible usage to reset. No banked reset was used.")
+
+    case .noCredit:
+      Text("This banked reset is no longer available.")
+
+    case .unconfirmed(let attempt, let failure):
+      VStack(alignment: .leading, spacing: 8) {
+        Text(failure.codexResetMessage)
+          .foregroundStyle(.orange)
+        Text("Reset outcome not confirmed. Retry uses the same request to avoid spending twice.")
+          .foregroundStyle(.secondary)
+        Button("Retry same reset") {
+          quota.submitCodexReset(.retry(attempt))
+        }
+        .buttonStyle(.glass)
         .disabled(quota.statuses[.codex].isBusy)
+      }
     }
   }
-
-  @Environment(QuotaModel.self) private var quota
 }
 
 private struct CodexQuotaResetCreditRow: View {
-  let credit: QuotaSnapshot.ResetCredit
+  let row: CodexQuotaResetFlow.Row
+  let now: Date
 
   var body: some View {
-    TimelineView(.periodic(from: .now, by: 60)) { _ in
-      HStack(spacing: 8) {
-        VStack(alignment: .leading, spacing: 2) {
-          Text(credit.title)
-            .fontWeight(.semibold)
-          if let expiration = credit.expiresAt {
-            let now = quota.now()
-            let date = expiration.formatted(.display(date: .abbreviated, time: .shortened))
-            Text(credit.canUse(at: now) ? "Expires \(date)" : "Expired \(date)")
-              .foregroundStyle(
-                expiration.timeIntervalSince(now) <= Self.expiryWarning
-                  ? Color.orange
-                  : .secondary
-              )
-          } else {
-            Text("Does not expire").foregroundStyle(.secondary)
-          }
+    let credit = row.credit
+    HStack(spacing: 8) {
+      VStack(alignment: .leading, spacing: 2) {
+        Text(credit.title)
+          .fontWeight(.semibold)
+        if let expiration = credit.expiresAt {
+          let date = expiration.formatted(.display(date: .abbreviated, time: .shortened))
+          Text(credit.canUse(at: now) ? "Expires \(date)" : "Expired \(date)")
+            .foregroundStyle(expiration.timeIntervalSince(now) <= Self.expiryWarning ? Color.orange : .secondary)
+        } else {
+          Text("Does not expire").foregroundStyle(.secondary)
         }
-        Spacer()
-        Button("Use") { quota.beginCodexReset(creditID: credit.id) }
-          .buttonStyle(.borderedProminent)
-          .disabled(!quota.canUseCodexReset(credit))
       }
+      Spacer(minLength: 0)
+      CodexQuotaResetButton(row: row, now: now)
     }
   }
 
   private static let expiryWarning: TimeInterval = 48 * 3_600
-
-  @Environment(QuotaModel.self) private var quota
 }
 
-extension CodexQuotaResetOutcome {
-  fileprivate var message: String {
-    switch self {
-    case .reset,
-         .alreadyRedeemed:
-      "Banked reset used."
-    case .nothingToReset:
-      "No eligible usage to reset. No banked reset was used."
-    case .noCredit:
-      "This banked reset is no longer available."
+private struct CodexQuotaResetButton: View {
+  let row: CodexQuotaResetFlow.Row
+  let now: Date
+
+  var body: some View {
+    let action = activate
+    let isStatus = action == nil
+    let animation: Animation? = reduceMotion ? nil : .smooth(duration: 0.36)
+    Button {
+      withAnimation(animation) {
+        action?()
+      }
+    } label: {
+      label
+        .fontWeight(.medium)
+        .transition(.blurReplace)
+    }
+    .buttonStyle(.glass)
+    .buttonBorderShape(.capsule)
+    .tint(tint)
+    .fixedSize()
+    .frame(width: 64, alignment: .trailing)
+    .animation(animation, value: row)
+    .geometryGroup()
+    .disabled(!isStatus && !quota.canUseCodexReset(row.credit, at: now))
+    .allowsHitTesting(!isStatus)
+    .accessibilityRemoveTraits(isStatus ? .isButton : [])
+    .accessibilityAddTraits(isStatus ? .isStaticText : [])
+  }
+
+  @Environment(\.accessibilityReduceMotion) private var reduceMotion
+  @Environment(QuotaModel.self) private var quota
+
+  private var activate: (() -> Void)? {
+    switch row {
+    case .available(let credit): { quota.beginCodexReset(credit) }
+    case .confirming(let attempt): { quota.submitCodexReset(.first(attempt)) }
+    case .submitting,
+         .used: nil
+    }
+  }
+
+  private var tint: Color? {
+    switch row {
+    case .confirming: .red
+    case .used: .panelGreen
+    case .available,
+         .submitting: nil
+    }
+  }
+
+  @ContentBuilder
+  private var label: some View {
+    switch row {
+    case .available: Text("Use")
+
+    case .confirming:
+      Text("Confirm")
+        .accessibilityHint("This consumes one banked reset for eligible usage limits. This can't be undone.")
+
+    case .submitting:
+      Image(systemName: "progress.indicator")
+        .symbolEffect(.variableColor.iterative, options: .repeat(.continuous))
+        .frame(width: 20, height: 14)
+        .accessibilityLabel("Resetting usage and refreshing quota")
+
+    case .used:
+      Text("Done")
+        .foregroundStyle(.white)
     }
   }
 }

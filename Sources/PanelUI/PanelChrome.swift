@@ -94,4 +94,8 @@ extension ShapeStyle where Self == Color {
   package static var panelLabel: Color {
     Color(white: 0xFC / 255)
   }
+
+  package static var panelGreen: Color {
+    Color(red: 0, green: 128 / 255, blue: 9 / 255).opacity(0.6)
+  }
 }

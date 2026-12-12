@@ -129,14 +129,14 @@ private struct CodexRateLimitResetCredits: Decodable {
       availableCount: availableCount,
       credits: credits?
         .filter { $0.status == "available" && $0.resetType == "codexRateLimits" }
-        .sorted { ($0.expiresAt ?? .distantFuture, $0.id) < ($1.expiresAt ?? .distantFuture, $1.id) }
         .map {
           QuotaSnapshot.ResetCredit(
             id: $0.id,
             title: $0.title ?? "Banked reset",
             expiresAt: $0.expiresAt,
           )
-        },
+        }
+        .sorted { $0.expirationOrder < $1.expirationOrder },
     )
   }
 }

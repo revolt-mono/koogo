@@ -7,17 +7,42 @@ import Testing
 @MainActor
 struct CodexQuotaResetFlowTests {
   @Test
-  func `confirmation and cancellation never send a consume`() async throws {
+  func `a dismissed confirmation cannot authorize another attempt on the same credit`() async throws {
     let source = ScriptedQuotaSource([.available(snapshot())])
     let model = try await loadModel(source)
-    model.beginCodexReset(creditID: "credit-a")
-    let attempt = try #require(model.codexReset.confirmingAttempt)
-    model.beginCodexReset(creditID: "credit-a")
-    #expect(model.codexReset == .confirming(attempt))
-    model.cancelCodexReset()
-    model.submitCodexReset()
-    #expect(model.codexReset == .idle)
+    let attempt = try select(in: model)
+    model.beginCodexReset(.stub)
+    #expect(model.codexReset.phase == .confirming(attempt))
+    model.dismissCodexResets()
+    #expect(model.codexReset.isIdle)
+    let next = try select(in: model)
+    model.submitCodexReset(.first(attempt))
+    #expect(model.codexResetRows == [.confirming(next)])
     #expect(source.consumed.withLock { $0 } == [])
+  }
+
+  @Test
+  func `switching rows invalidates the previous confirmation without spending a reset`() async throws {
+    let other = QuotaSnapshot.ResetCredit(id: "credit-b", title: "Usage reset", expiresAt: nil)
+    let source = ScriptedQuotaSource(
+      [.available(snapshot(credits: [.stub, other])), .available(snapshot())],
+      consumes: [.success(.reset)],
+    )
+    let model = try await loadModel(source)
+    let first = try select(in: model)
+    let second = try select(other, in: model)
+
+    model.submitCodexReset(.first(first))
+    #expect(model.codexReset.phase == .confirming(second))
+    #expect(source.consumed.withLock { $0 } == [])
+
+    model.submitCodexReset(.first(second))
+    try await Poll.until { !model.statuses[.codex].isBusy }
+    #expect(source.consumed.withLock { $0 } == [second])
+    #expect(model.codexResetRows == [.available(.stub), .used(other)])
+
+    model.dismissCodexResets()
+    #expect(model.codexResetRows == [.available(.stub)])
   }
 
   @Test
@@ -25,12 +50,11 @@ struct CodexQuotaResetFlowTests {
     var now = Date.distantPast
     let source = ScriptedQuotaSource([.available(snapshot())])
     let model = try await loadModel(source, now: { now })
-    model.beginCodexReset(creditID: "credit-a")
-    let attempt = try #require(model.codexReset.confirmingAttempt)
+    let attempt = try select(in: model)
 
     now = try #require(attempt.credit.expiresAt)
-    model.submitCodexReset()
-    #expect(model.codexReset == .idle)
+    model.submitCodexReset(.first(attempt))
+    #expect(model.codexReset.isIdle)
     #expect(source.consumed.withLock { $0 } == [])
   }
 
@@ -41,20 +65,40 @@ struct CodexQuotaResetFlowTests {
       consumes: [.success(.reset)],
     )
     let model = try await loadModel(source)
-    model.beginCodexReset(creditID: "credit-a")
-    model.submitCodexReset()
-    model.submitCodexReset()
-    model.beginCodexReset(creditID: "credit-a")
+    let attempt = try select(in: model)
+    model.submitCodexReset(.first(attempt))
+    model.submitCodexReset(.first(attempt))
+    model.beginCodexReset(.stub)
     model.reload(.codex)
-    #expect(model.codexReset == .submitting)
+    #expect(model.codexResetRows == [.submitting(.stub)])
     try await Poll.until { !model.statuses[.codex].isBusy }
 
-    #expect(model.codexReset == .completed(.reset))
+    #expect(model.codexResetRows == [.used(.stub)])
     let shown = try #require(model.statuses[.codex].latest?.snapshot)
     #expect(shown.windows["Session"]?.usedPercent == 17)
     #expect(shown.resetCredits?.availableCount == 0)
-    #expect(source.consumed.withLock { $0.count } == 1)
+    #expect(source.consumed.withLock { $0 } == [attempt])
     #expect(source.loads.withLock { $0 } == 2)
+  }
+
+  @Test
+  func `a reply without redemption shows the refreshed credits without a receipt`() async throws {
+    let source = ScriptedQuotaSource(
+      [.available(snapshot()), .available(snapshot()), .available(snapshot(credits: []))],
+      consumes: [.success(.nothingToReset), .success(.noCredit)],
+    )
+    let model = try await loadModel(source)
+    let first = try select(in: model)
+    model.submitCodexReset(.first(first))
+    try await Poll.until { !model.statuses[.codex].isBusy }
+    #expect(model.codexReset.phase == .nothingToReset)
+    #expect(model.codexResetRows == [.available(.stub)])
+
+    let second = try select(in: model)
+    model.submitCodexReset(.first(second))
+    try await Poll.until { !model.statuses[.codex].isBusy }
+    #expect(model.codexReset.phase == .noCredit)
+    #expect(model.codexResetRows.isEmpty)
   }
 
   @Test
@@ -64,52 +108,54 @@ struct CodexQuotaResetFlowTests {
       consumes: [.success(.reset)],
     )
     let model = try await loadModel(source)
-    model.beginCodexReset(creditID: "credit-a")
-    model.submitCodexReset()
+    let attempt = try select(in: model)
+    model.submitCodexReset(.first(attempt))
     try await Poll.until { !model.statuses[.codex].isBusy }
 
-    #expect(model.codexReset == .completed(.reset))
+    #expect(model.codexResetRows == [.used(.stub)])
     #expect(model.statuses[.codex].latest == .unavailable(.sessionFailed))
 
     model.reload(.codex)
     try await Poll.until { !model.statuses[.codex].isBusy }
     #expect(model.codexResetCredits?.availableCount == 0)
-    #expect(model.codexReset == .completed(.reset))
-    #expect(source.consumed.withLock { $0.count } == 1)
+    #expect(model.codexResetRows == [.used(.stub)])
+    #expect(source.consumed.withLock { $0 } == [attempt])
   }
 
   @Test
   func `lost response keeps intent across refresh and retries identical request`() async throws {
-    let afterConsume = QuotaReading.available(snapshot(credits: []))
+    let other = QuotaSnapshot.ResetCredit(id: "credit-b", title: "Full reset", expiresAt: nil)
+    let afterConsume = QuotaReading.available(snapshot(credits: [other]))
     let source = ScriptedQuotaSource(
-      [.available(snapshot()), afterConsume, afterConsume, afterConsume, afterConsume],
+      [.available(snapshot()), .available(snapshot()), afterConsume, afterConsume, afterConsume],
       consumes: [.failure(.unconfirmed(.closed)), .failure(.rejected(.timedOut)), .success(.alreadyRedeemed)],
     )
     let model = try await loadModel(source)
-    model.beginCodexReset(creditID: "credit-a")
-    let attempt = try #require(model.codexReset.confirmingAttempt)
-    model.submitCodexReset()
+    let attempt = try select(in: model)
+    model.submitCodexReset(.first(attempt))
     try await Poll.until { !model.statuses[.codex].isBusy }
-    #expect(model.codexReset == .unconfirmed(attempt, .closed))
-    #expect(model.codexResetCredits?.availableCount == 0)
+    #expect(model.codexReset.phase == .unconfirmed(attempt, .closed))
 
-    model.cancelCodexReset()
-    model.beginCodexReset(creditID: "credit-b")
+    model.submitCodexReset(.first(attempt))
+    model.dismissCodexResets()
+    model.beginCodexReset(.stub)
+    #expect(model.codexReset.phase == .unconfirmed(attempt, .closed))
     model.reload(.codex)
     try await Poll.until { !model.statuses[.codex].isBusy }
-    #expect(model.codexReset == .unconfirmed(attempt, .closed))
-    model.beginCodexReset(creditID: "credit-a")
-    #expect(model.codexReset == .unconfirmed(attempt, .closed))
+    #expect(model.codexResetRows == [.available(other)])
+    model.beginCodexReset(other)
+    #expect(model.codexReset.phase == .unconfirmed(attempt, .closed))
     #expect(source.consumed.withLock { $0 } == [attempt])
 
-    model.submitCodexReset()
+    model.submitCodexReset(.retry(attempt))
     try await Poll.until { !model.statuses[.codex].isBusy }
-    #expect(model.codexReset == .unconfirmed(attempt, .timedOut))
+    #expect(model.codexReset.phase == .unconfirmed(attempt, .timedOut))
     #expect(source.consumed.withLock { $0 } == [attempt, attempt])
 
-    model.submitCodexReset()
+    model.submitCodexReset(.retry(attempt))
+    #expect(model.codexResetRows == [.submitting(.stub), .available(other)])
     try await Poll.until { !model.statuses[.codex].isBusy }
-    #expect(model.codexReset == .completed(.alreadyRedeemed))
+    #expect(model.codexResetRows == [.used(.stub), .available(other)])
     #expect(source.consumed.withLock { $0 } == [attempt, attempt, attempt])
   }
 
@@ -120,19 +166,18 @@ struct CodexQuotaResetFlowTests {
       consumes: [.failure(.rejected(.timedOut))],
     )
     let model = try await loadModel(source)
-    model.beginCodexReset(creditID: "credit-a")
-    #expect(model.codexReset.confirmingAttempt != nil)
-    model.submitCodexReset()
+    let attempt = try select(in: model)
+    model.submitCodexReset(.first(attempt))
     try await Poll.until { !model.statuses[.codex].isBusy }
     #expect(model.statuses[.codex].latest == .unavailable(.timedOut))
-    #expect(model.codexReset == .idle)
-    model.beginCodexReset(creditID: "credit-a")
-    #expect(model.codexReset == .idle, "a failed reread leaves no credit to choose")
+    #expect(model.codexReset.isIdle)
+    model.beginCodexReset(.stub)
+    #expect(model.codexReset.isIdle)
 
     model.reload(.codex)
     try await Poll.until { !model.statuses[.codex].isBusy }
     #expect(model.codexResetCredits?.availableCount == 1)
-    #expect(model.codexReset == .idle, "a read that restores the credit doesn't revive the confirmation")
+    #expect(model.codexResetRows == [.available(.stub)])
   }
 
   @Test
@@ -142,13 +187,12 @@ struct CodexQuotaResetFlowTests {
       consumes: [.failure(.rejected(.rpc(code: -32601)))],
     )
     let model = try await loadModel(source)
-    model.beginCodexReset(creditID: "credit-a")
-    let attempt = try #require(model.codexReset.confirmingAttempt)
-    model.submitCodexReset()
+    let attempt = try select(in: model)
+    model.submitCodexReset(.first(attempt))
     try await Poll.until { !model.statuses[.codex].isBusy }
-    #expect(model.codexReset == .confirming(attempt, rejection: .rpc(code: -32601)))
-    model.beginCodexReset(creditID: "credit-a")
-    #expect(model.codexReset == .confirming(attempt, rejection: .rpc(code: -32601)))
+    #expect(model.codexReset.phase == .confirming(attempt, rejection: .rpc(code: -32601)))
+    model.beginCodexReset(.stub)
+    #expect(model.codexReset.phase == .confirming(attempt, rejection: .rpc(code: -32601)))
   }
 
   @Test
@@ -158,26 +202,27 @@ struct CodexQuotaResetFlowTests {
       consumes: [.failure(.rejected(.closed))],
     )
     let model = try await loadModel(source)
-    model.beginCodexReset(creditID: "credit-a")
-    model.submitCodexReset()
+    let attempt = try select(in: model)
+    model.submitCodexReset(.first(attempt))
     try await Poll.until { !model.statuses[.codex].isBusy }
 
-    #expect(model.codexReset == .idle)
+    #expect(model.codexReset.isIdle)
     #expect(model.codexResetCredits?.availableCount == 0)
   }
 
   @Test
-  func `refresh invalidates confirmation when credit disappears`() async throws {
-    for credits in [[], nil] as [[QuotaSnapshot.ResetCredit]?] {
+  func `refresh invalidates confirmation when the chosen credit changes or disappears`() async throws {
+    let changed = QuotaSnapshot.ResetCredit(id: "credit-a", title: "Usage reset", expiresAt: nil)
+    for credits in [[changed], [], nil] as [[QuotaSnapshot.ResetCredit]?] {
       let source = ScriptedQuotaSource(
         [.available(snapshot()), .available(snapshot(credits: credits))]
       )
       let model = try await loadModel(source)
-      model.beginCodexReset(creditID: "credit-a")
+      let attempt = try select(in: model)
       model.reload(.codex)
       try await Poll.until { !model.statuses[.codex].isBusy }
-      #expect(model.codexReset == .idle)
-      model.submitCodexReset()
+      #expect(model.codexReset.isIdle)
+      model.submitCodexReset(.first(attempt))
       #expect(source.consumed.withLock { $0 } == [])
     }
   }
@@ -189,18 +234,29 @@ struct CodexQuotaResetFlowTests {
       consumes: [.success(.reset)],
     )
     let model = try await loadModel(source)
-    model.beginCodexReset(creditID: "credit-a")
-    let attempt = try #require(model.codexReset.confirmingAttempt)
+    let attempt = try select(in: model)
     model.reload(.codex)
-    model.submitCodexReset()
+    model.submitCodexReset(.first(attempt))
     #expect(model.statuses[.codex].isBusy)
-    #expect(model.codexReset == .confirming(attempt))
+    #expect(model.codexReset.phase == .confirming(attempt))
     try await Poll.until { !model.statuses[.codex].isBusy }
     #expect(source.consumed.withLock { $0 } == [])
-    model.submitCodexReset()
+    model.submitCodexReset(.first(attempt))
     try await Poll.until { !model.statuses[.codex].isBusy }
-    #expect(model.codexReset == .completed(.reset))
+    model.beginCodexReset(.stub)
+    #expect(model.codexResetRows == [.used(.stub)])
     #expect(source.consumed.withLock { $0 } == [attempt])
+  }
+
+  private func select(
+    _ credit: QuotaSnapshot.ResetCredit = .stub,
+    in model: QuotaModel,
+  ) throws -> CodexQuotaResetAttempt {
+    model.beginCodexReset(credit)
+    let attempt = try #require(model.codexReset.submission?.attempt)
+    #expect(attempt.credit == credit)
+    #expect(model.codexResetRows.contains(.confirming(attempt)))
+    return attempt
   }
 
   private func loadModel(
@@ -222,14 +278,5 @@ struct CodexQuotaResetFlowTests {
       windows: [QuotaWindow(title: "Session", usedPercent: Double(usedPercent), resetsAt: nil)],
       resetCredits: QuotaSnapshot.ResetCredits(availableCount: UInt64(credits?.count ?? 0), credits: credits),
     )!
-  }
-}
-
-extension CodexQuotaResetFlow {
-  fileprivate var confirmingAttempt: CodexQuotaResetAttempt? {
-    guard case .confirming(let attempt, _) = self else {
-      return nil
-    }
-    return attempt
   }
 }

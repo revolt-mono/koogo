@@ -20,10 +20,14 @@ package final class QuotaModel {
   }
 
   let now: @MainActor () -> Date
-  private(set) var codexReset = CodexQuotaResetFlow.idle
+  private(set) var codexReset = CodexQuotaResetFlow()
 
   var codexResetCredits: QuotaSnapshot.ResetCredits? {
     statuses[.codex].latest?.snapshot?.resetCredits
+  }
+
+  var codexResetRows: [CodexQuotaResetFlow.Row] {
+    codexReset.rows(for: codexResetCredits)
   }
 
   func reload(_ provider: QuotaProvider) {
@@ -34,29 +38,27 @@ package final class QuotaModel {
     }
   }
 
-  func canUseCodexReset(_ credit: QuotaSnapshot.ResetCredit) -> Bool {
-    !statuses[.codex].isBusy && codexReset.acceptsChoice && credit.canUse(at: now())
+  func canUseCodexReset(_ credit: QuotaSnapshot.ResetCredit, at date: Date) -> Bool {
+    !statuses[.codex].isBusy && codexReset.canSelect(credit) && codexResetCredits?.canUse(credit, at: date) == true
   }
 
-  func beginCodexReset(creditID: String) {
-    guard let credit = codexResetCredits?.credit(id: creditID), canUseCodexReset(credit) else {
-      return
-    }
-    codexReset = .confirming(CodexQuotaResetAttempt(credit: credit, idempotencyKey: UUID()))
+  func beginCodexReset(_ credit: QuotaSnapshot.ResetCredit) {
+    guard codexReset.submission?.attempt.credit != credit, canUseCodexReset(credit, at: now()) else { return }
+    codexReset.phase = .confirming(CodexQuotaResetAttempt(credit: credit, idempotencyKey: UUID()))
   }
 
-  func cancelCodexReset() {
-    codexReset.cancel()
+  func dismissCodexResets() {
+    codexReset.dismiss()
   }
 
-  func submitCodexReset() {
+  func submitCodexReset(_ submission: CodexQuotaResetFlow.Submission) {
     codexReset.reconcile(with: codexResetCredits, at: now())
-    guard let submission = codexReset.submission, statuses[.codex].beginReading() else { return }
-    codexReset = .submitting
+    guard codexReset.submission == submission, statuses[.codex].beginReading() else { return }
+    codexReset.phase = .submitting(submission.attempt.credit)
     Task {
       let result = await sources.codex.consume(submission.attempt)
       let reading = await sources.codex.load()
-      codexReset = submission.settled(by: result)
+      codexReset.settle(submission, with: result)
       finish(reading, for: .codex)
     }
   }

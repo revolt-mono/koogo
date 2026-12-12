@@ -9,7 +9,7 @@ package struct QuotaSection: View {
 
   package var body: some View {
     let reading = quotaModel.statuses[provider].latest
-    let showsReset = provider == .codex && (reading?.snapshot?.resetCredits != nil || quotaModel.codexReset != .idle)
+    let showsReset = provider == .codex && (reading?.snapshot?.resetCredits != nil || !quotaModel.codexReset.isIdle)
     if reading?.snapshot != nil || showsReset || reading?.denial != nil {
       VStack(spacing: 16) {
         VStack(spacing: 8) {

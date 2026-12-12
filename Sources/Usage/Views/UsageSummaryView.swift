@@ -89,7 +89,7 @@ private struct UsageCostChangeCapsule: View {
   var body: some View {
     let (prefix, fraction, color): (String, Decimal, Color) =
       switch change {
-      case .increase(let fraction): ("+", fraction, .riseFill)
+      case .increase(let fraction): ("+", fraction, .panelGreen)
       case .decrease(let fraction): ("-", fraction, .fallFill)
       case .unchanged: ("", 0, .flatFill)
       }
@@ -130,7 +130,6 @@ private struct AnimatedNumericText: View {
 }
 
 extension Color {
-  fileprivate static let riseFill = Color(red: 0, green: 128 / 255, blue: 9 / 255).opacity(0.6)
   fileprivate static let fallFill = Color(red: 182 / 255, green: 68 / 255, blue: 0).opacity(0.6)
   fileprivate static let flatFill = Color.secondary.opacity(0.6)
 }
