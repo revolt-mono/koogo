@@ -83,6 +83,11 @@ enum ClaudeUsagePricing {
       rates: Rates(input: 10_000, cacheRead: 1_000, output: 50_000),
       options: [.usInference],
     ),
+    "claude-opus-5-6": ModelPrice(
+      displayName: "Opus 5.6",
+      rates: Rates(input: 4_000, cacheRead: 200, output: 20_000),
+      options: [.usInference],
+    ),
     "claude-opus-5-5": ModelPrice(
       displayName: "Opus 5.5",
       rates: Rates(input: 4_000, cacheRead: 200, output: 20_000),
@@ -112,6 +117,11 @@ enum ClaudeUsagePricing {
       displayName: "Opus 4.5",
       rates: Rates(input: 5_000, cacheRead: 500, output: 25_000),
       options: [],
+    ),
+    "claude-sonnet-5-6": ModelPrice(
+      displayName: "Sonnet 5.6",
+      rates: Rates(input: 2_000, cacheRead: 100, output: 10_000),
+      options: [.usInference],
     ),
     "claude-sonnet-5-5": ModelPrice(
       displayName: "Sonnet 5.5",
