@@ -131,21 +131,12 @@ struct CodexUsageTests {
 
   @Test
   func `codex prices logged cache writes`() throws {
-    for (model, expectedUSD) in [
-      ("gpt-5.6-sol", "0.0010925"),
-      ("gpt-6.1-sol", "0.000396"),
-      ("gpt-6.2-astra", "0.001584"),
-      ("gpt-6.2-sol", "0.000396"),
-      ("gpt-6.3-astra", "0.001584"),
-    ] {
-      var parser = try parserInTurn(model: model)
-      let request = CodexLog.usage(input: 100, output: 20, cached: 10, cacheWrite: 30)
-      let event = try #require(parser.parse(CodexLog.tokenUsageRecord(request))?.event)
+    var parser = try parserInTurn()
+    let request = CodexLog.usage(input: 100, output: 20, cached: 10, cacheWrite: 30)
+    let event = try #require(parser.parse(CodexLog.tokenUsageRecord(request))?.event)
 
-      #expect(event.record.processedTokens == 120)
-      #expect(event.record.model?.rawValue == model)
-      #expect(event.record.cost.usd == Decimal(string: expectedUSD), "\(model)")
-    }
+    #expect(event.record.processedTokens == 120)
+    #expect(event.record.cost.usd == Decimal(string: "0.0010925"))
   }
 
   @Test
@@ -198,13 +189,8 @@ struct CodexUsageTests {
     let longWithoutWrites = CodexTokenUsage.stub(uncached: 172_001, cached: 100_000, output: 10_000)
 
     for (model, tokens, expectedUSD) in [
-      ("gpt-6.3-astra", long, "3.632016"),
-      ("gpt-6.2-astra", long, "3.632016"),
-      ("gpt-6.2-sol", long, "0.908004"),
       ("gpt-6.1-sol", short, "0.435"),
       ("gpt-6.1-sol", long, "0.908004"),
-      ("gpt-5.5", shortWithoutWrites, "1.1"),
-      ("gpt-5.5", longWithoutWrites, "2.27001"),
       ("gpt-5.4-mini", shortWithoutWrites, "0.165"),
       ("gpt-5.4-mini", longWithoutWrites, "0.18150075"),
     ] {

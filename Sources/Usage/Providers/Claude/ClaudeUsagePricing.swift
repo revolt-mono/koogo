@@ -56,7 +56,7 @@ enum ClaudeUsagePricing {
   private static let longPromptThreshold: UInt64 = 100_000
   private static let webSearchRequestPrice = Picodollars(nanodollars: 10_000_000)
 
-  /// pricing checked 2026-11-10: https://platform.claude.com/docs/en/about-claude/pricing and https://platform.claude.com/docs/en/models/overview
+  /// https://platform.claude.com/docs/en/about-claude/pricing and https://platform.claude.com/docs/en/models/overview
   private static let prices: [ModelID: ModelPrice] = [
     "claude-fable-5-2": ModelPrice(
       displayName: "Fable 5.2",

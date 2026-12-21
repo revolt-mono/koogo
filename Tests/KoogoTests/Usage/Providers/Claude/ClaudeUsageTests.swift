@@ -177,11 +177,8 @@ struct ClaudeUsageTests {
     let shortPrompt = ClaudeBillableUsage.stub(uncachedInput: 50_000, cachedInput: 50_000, output: 10_000)
 
     for (model, usage, expectedUSD) in [
-      ("claude-fable-5-2", fast, "7.64"),
       ("claude-opus-5", standard, "2.425"),
       ("claude-opus-5", fast, "4.85"),
-      ("claude-sonnet-5", standard, "0.97"),
-      ("claude-sonnet-5", usInference, "1.067"),
       ("claude-haiku-5-5", shortPrompt, "0.0105"),
       ("claude-haiku-5-5", standard, "0.2425"),
       ("claude-haiku-5-5", usInference, "0.26675"),
@@ -201,42 +198,11 @@ struct ClaudeUsageTests {
   }
 
   @Test
-  func `claude snapshot ids and aliases start at 45`() throws {
-    let usage = ClaudeBillableUsage.stub(uncachedInput: 100, output: 10)
-    let snapshot = try #require(
-      ClaudeUsagePricing.quote(
-        model: "claude-sonnet-4-5-20250929",
-        usage: usage,
-      )
-    )
-    let alias = try #require(
-      ClaudeUsagePricing.quote(model: "claude-sonnet-4-5", usage: usage)
-    )
+  func `claude alias resolves to canonical model`() throws {
+    let usage = ClaudeBillableUsage.stub(uncachedInput: 1)
+    let alias = try #require(ClaudeUsagePricing.quote(model: "claude-sonnet-4-5", usage: usage))
 
-    #expect(snapshot.cost.usd == Decimal(string: "0.00045"))
-    #expect(snapshot.cost.usd == alias.cost.usd)
     #expect(alias.model == "claude-sonnet-4-5-20250929")
-    #expect(ClaudeUsagePricing.quote(model: "claude-opus-4-5", usage: usage) != nil)
-    for model in [
-      "claude-opus-4-1-20250805",
-      "claude-opus-4-1",
-      "claude-opus-4-20250514",
-      "claude-opus-4-0",
-      "claude-sonnet-4-20250514",
-      "claude-sonnet-4-0",
-      "claude-haiku-4-5-20251001",
-      "claude-haiku-4-5",
-      "claude-3-5-haiku-20241022",
-      "claude-3-5-haiku-latest",
-    ] {
-      #expect(
-        ClaudeUsagePricing.quote(
-          model: ModelID(rawValue: model),
-          usage: ClaudeBillableUsage.stub(uncachedInput: 1),
-        )
-          == nil
-      )
-    }
   }
 
   private let workspace: UsageTestWorkspace

@@ -68,18 +68,16 @@ enum CodexUsagePricing {
 
   private static let longContextThreshold: UInt64 = 272_000
 
-  /// pricing checked 2026-08-26: https://developers.openai.com/api/docs/pricing and https://openai.com/index/gpt-5-6
+  /// https://developers.openai.com/api/docs/pricing
   private static let prices: [ModelID: ModelPrice] = [
     "gpt-6.3-astra": ModelPrice(
       displayName: "GPT 6.3 Astra",
       rates: .tiered(Rates(input: 8_000, cachedInput: 400, output: 40_000, supportsCacheWrite: true)),
     ),
-    // https://developers.openai.com/api/docs/models/gpt-6.2-astra
     "gpt-6.2-astra": ModelPrice(
       displayName: "GPT 6.2 Astra",
       rates: .tiered(Rates(input: 8_000, cachedInput: 400, output: 40_000, supportsCacheWrite: true)),
     ),
-    // https://developers.openai.com/api/docs/models/gpt-6.2-sol
     "gpt-6.2-sol": ModelPrice(
       displayName: "GPT 6.2 Sol",
       rates: .tiered(Rates(input: 2_000, cachedInput: 100, output: 10_000, supportsCacheWrite: true)),
@@ -88,7 +86,6 @@ enum CodexUsagePricing {
       displayName: "GPT 6.1 Sol",
       rates: .tiered(Rates(input: 2_000, cachedInput: 100, output: 10_000, supportsCacheWrite: true)),
     ),
-    // https://developers.openai.com/api/docs/models/gpt-6.1-terra
     "gpt-6.1-terra": ModelPrice(
       displayName: "GPT 6.1 Terra",
       rates: .tiered(Rates(input: 1_000, cachedInput: 50, output: 5_000, supportsCacheWrite: true)),
@@ -97,12 +94,10 @@ enum CodexUsagePricing {
       displayName: "GPT 6 Astra",
       rates: .tiered(Rates(input: 10_000, cachedInput: 1_000, output: 50_000, supportsCacheWrite: true)),
     ),
-    // https://developers.openai.com/api/docs/models/gpt-6-sol
     "gpt-6-sol": ModelPrice(
       displayName: "GPT 6 Sol",
       rates: .tiered(Rates(input: 2_000, cachedInput: 200, output: 10_000, supportsCacheWrite: true)),
     ),
-    // https://developers.openai.com/api/docs/models/gpt-6-luna
     "gpt-6-luna": ModelPrice(
       displayName: "GPT 6 Luna",
       rates: .tiered(Rates(input: 100, cachedInput: 10, output: 500, supportsCacheWrite: true)),
