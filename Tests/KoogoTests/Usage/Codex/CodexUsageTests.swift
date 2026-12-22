@@ -117,16 +117,35 @@ struct CodexUsageTests {
   }
 
   @Test
-  func `codex thread settings do not override turn usage metadata`() throws {
-    var parser = try parserInTurn()
-    let settings = """
-      {"timestamp":"2026-08-25T12:00:00.000Z","type":"event_msg","payload":{"type":"thread_settings_applied","thread_settings":{"model":"gpt-5.6-luna","reasoning_effort":"low","service_tier":"priority"}}}
-      """
-    try #expect(parser.parse(settings) == nil)
-    let request = CodexLog.usage(input: 100, output: 20)
-    let event = try #require(parser.parse(CodexLog.tokenUsageRecord(request))?.event)
+  func `codex bills turns at the thread speed under the turn model`() throws {
+    var parser = try parserInTurn(model: "gpt-6.2-sol")
+    let usage = CodexLog.usage(input: 100, output: 20)
 
-    #expect(event.record.model == "gpt-5.6-sol")
+    for (turn, serviceTier, expectedUSD) in [
+      ("fast", "priority", "0.0008"),
+      ("ultrafast", "ultrafast", "0.0024"),
+      ("standard", "default", "0.0004"),
+      ("fast again", "priority", "0.0008"),
+      ("unset", nil, "0.0004"),
+    ] {
+      try #expect(parser.parse(CodexLog.threadSettings(serviceTier: serviceTier)) == nil)
+      let event = try #require(parser.parse(CodexLog.tokenUsageRecord(usage, turn: turn))?.event)
+      #expect(event.record.model == "gpt-6.2-sol")
+      #expect(event.record.cost.usd == Decimal(string: expectedUSD), "\(turn)")
+    }
+  }
+
+  @Test
+  func `codex speed changes wait for the next turn`() throws {
+    var parser = try parserInTurn(model: "gpt-6.2-sol")
+    let usage = CodexLog.usage(input: 100, output: 20)
+    let running = CodexLog.tokenUsageRecord(usage, turn: "running")
+    let next = CodexLog.tokenUsageRecord(usage, turn: "next")
+
+    try #expect(parser.parse(running)?.event?.record.cost.usd == Decimal(string: "0.0004"))
+    try #expect(parser.parse(CodexLog.threadSettings(serviceTier: "priority")) == nil)
+    try #expect(parser.parse(running)?.event?.record.cost.usd == Decimal(string: "0.0004"))
+    try #expect(parser.parse(next)?.event?.record.cost.usd == Decimal(string: "0.0008"))
   }
 
   @Test
@@ -188,25 +207,31 @@ struct CodexUsageTests {
     let shortWithoutWrites = CodexTokenUsage.stub(uncached: 150_000, cached: 100_000, output: 10_000)
     let longWithoutWrites = CodexTokenUsage.stub(uncached: 172_001, cached: 100_000, output: 10_000)
 
-    for (model, tokens, expectedUSD) in [
-      ("gpt-6.1-sol", short, "0.435"),
-      ("gpt-6.1-sol", long, "0.908004"),
-      ("gpt-5.4-mini", shortWithoutWrites, "0.165"),
-      ("gpt-5.4-mini", longWithoutWrites, "0.18150075"),
+    for (model, speed, tokens, expectedUSD) in [
+      ("gpt-6.1-sol", CodexSpeed.standard, short, "0.435"),
+      ("gpt-6.1-sol", .standard, long, "0.908004"),
+      ("gpt-6.1-sol", .fast, long, "1.816008"),
+      ("gpt-6.1-sol", .ultrafast, short, "2.61"),
+      ("gpt-5.5", .fast, shortWithoutWrites, "2.75"),
+      ("gpt-5.4-mini", .standard, shortWithoutWrites, "0.165"),
+      ("gpt-5.4-mini", .standard, longWithoutWrites, "0.18150075"),
     ] {
-      let quote = try #require(CodexUsagePricing.quote(model: .named(model), tokens: tokens), "\(model)")
+      let quote = try #require(
+        CodexUsagePricing.quote(model: .named(model), speed: speed, tokens: tokens),
+        "\(model) \(speed)",
+      )
       #expect(quote.model == .named(model))
-      #expect(quote.cost.usd == Decimal(string: expectedUSD), "\(model)")
+      #expect(quote.cost.usd == Decimal(string: expectedUSD), "\(model) \(speed)")
     }
   }
 
   @Test
   func `codex long context rates apply to the whole request`() throws {
     let atBoundary = try #require(
-      CodexUsagePricing.quote(model: "gpt-5.6-sol", tokens: CodexTokenUsage.stub(uncached: 272_000))
+      CodexUsagePricing.quote(model: "gpt-5.6-sol", speed: .standard, tokens: CodexTokenUsage.stub(uncached: 272_000))
     )
     let long = try #require(
-      CodexUsagePricing.quote(model: "gpt-5.6-sol", tokens: CodexTokenUsage.stub(uncached: 272_001))
+      CodexUsagePricing.quote(model: "gpt-5.6-sol", speed: .standard, tokens: CodexTokenUsage.stub(uncached: 272_001))
     )
 
     #expect(atBoundary.cost.usd == Decimal(string: "1.36"))
@@ -214,10 +239,18 @@ struct CodexUsageTests {
   }
 
   @Test
+  func `codex speeds a model does not offer cost the standard rate`() throws {
+    let tokens = CodexTokenUsage.stub(uncached: 100_000)
+    let quote = try #require(CodexUsagePricing.quote(model: "gpt-6.3-astra", speed: .ultrafast, tokens: tokens))
+
+    #expect(quote.cost.usd == Decimal(string: "0.8"))
+  }
+
+  @Test
   func `codex alias resolves to canonical model`() throws {
     let tokens = CodexTokenUsage.stub(uncached: 1)
-    let canonical = try #require(CodexUsagePricing.quote(model: "gpt-5.6-sol", tokens: tokens))
-    let alias = try #require(CodexUsagePricing.quote(model: "gpt-5.6", tokens: tokens))
+    let canonical = try #require(CodexUsagePricing.quote(model: "gpt-5.6-sol", speed: .standard, tokens: tokens))
+    let alias = try #require(CodexUsagePricing.quote(model: "gpt-5.6", speed: .standard, tokens: tokens))
 
     #expect(alias.model == canonical.model)
   }

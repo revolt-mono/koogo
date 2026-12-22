@@ -2,6 +2,7 @@ import Foundation
 import KoogoCore
 
 /// codex writes one `token_usage_record` per completed response; the preceding `turn_context` names the model.
+/// thread settings name the speed for later turns; a running turn keeps the speed it started with.
 struct CodexUsageLogParser: UsageLogParser {
   mutating func parse(_ line: UnsafeRawBufferPointer) throws(MalformedUsageRecord) -> UsageLineOutcome? {
     switch try UsageLogLine.decode(CodexLine.self, from: line)?.record {
@@ -16,7 +17,16 @@ struct CodexUsageLogParser: UsageLogParser {
       model = .named(name)
       return nil
 
+    case .threadSettings(let speed):
+      threadSpeed = speed
+      return nil
+
     case .tokenUsage(let timestamp, let payload):
+      // the first turn logs its settings after `turn_context`, so its speed is known only at the first response.
+      if turnID != payload.turnID {
+        turnID = payload.turnID
+        turnSpeed = threadSpeed
+      }
       guard
         let responseID = payload.responseID.nonEmpty,
         let usage = CodexTokenUsage(
@@ -32,7 +42,7 @@ struct CodexUsageLogParser: UsageLogParser {
       guard let model else {
         return nil
       }
-      guard let quote = CodexUsagePricing.quote(model: model, tokens: usage) else {
+      guard let quote = CodexUsagePricing.quote(model: model, speed: turnSpeed, tokens: usage) else {
         return .unpricedModel(model, timestamp: timestamp)
       }
       return .event(
@@ -51,6 +61,10 @@ struct CodexUsageLogParser: UsageLogParser {
   }
 
   private var model: ModelID?
+  /// codex before 0.163 can omit thread settings; that usage counts as standard.
+  private var threadSpeed = CodexSpeed.standard
+  private var turnID: String?
+  private var turnSpeed = CodexSpeed.standard
 }
 
 private struct CodexLine: Decodable {
@@ -60,6 +74,11 @@ private struct CodexLine: Decodable {
       switch try? line.decode(String.self, forKey: .type) {
       case "turn_context":
         .turnContext(model: (try? line.decode(TurnContext.self, forKey: .payload))?.model)
+
+      case "event_msg":
+        try line.decode(Event.self, forKey: .payload).threadSettings.map {
+          .threadSettings(CodexSpeed(serviceTier: $0.serviceTier))
+        }
 
       case "token_usage_record":
         .tokenUsage(
@@ -74,11 +93,28 @@ private struct CodexLine: Decodable {
 
   enum Record {
     case turnContext(model: String?)
+    case threadSettings(CodexSpeed)
     case tokenUsage(timestamp: Date, TokenUsageRecord)
   }
 
   struct TurnContext: Decodable {
     let model: String?
+  }
+
+  struct Event: Decodable {
+    let threadSettings: ThreadSettings?
+
+    private enum CodingKeys: String, CodingKey {
+      case threadSettings = "thread_settings"
+    }
+  }
+
+  struct ThreadSettings: Decodable {
+    let serviceTier: String?
+
+    private enum CodingKeys: String, CodingKey {
+      case serviceTier = "service_tier"
+    }
   }
 
   struct TokenUsageRecord: Decodable {
@@ -98,10 +134,12 @@ private struct CodexLine: Decodable {
       }
     }
 
+    let turnID: String
     let responseID: String
     let usage: Usage
 
     private enum CodingKeys: String, CodingKey {
+      case turnID = "turn_id"
       case responseID = "response_id"
       case usage
     }

@@ -37,6 +37,13 @@ enum CodexLog {
     """
   }
 
+  static func threadSettings(serviceTier: String?) -> String {
+    let serviceTierField = serviceTier.map { ",\"service_tier\":\"\($0)\"" } ?? ""
+    return """
+      {"timestamp":"2026-08-25T11:30:00.000Z","type":"event_msg","payload":{"type":"thread_settings_applied","thread_settings":{"model":"gpt-5.6-luna","reasoning_effort":"low"\(serviceTierField)}}}
+      """
+  }
+
   static func usage(input: Int, output: Int, cached: Int = 0, cacheWrite: Int? = nil) -> String {
     let cacheWriteField = cacheWrite.map { "\"cache_write_input_tokens\":\($0)," } ?? ""
     return """
@@ -46,11 +53,12 @@ enum CodexLog {
 
   static func tokenUsageRecord(
     _ usage: String,
+    turn: String = "turn",
     response: String = "response",
     at timestamp: String = UsageFixture.timestampText,
   ) -> String {
     """
-    {"timestamp":"\(timestamp)","type":"token_usage_record","payload":{"thread_id":"thread","turn_id":"turn","session_id":"thread","root_turn_id":"turn","response_id":"\(response)","usage":\(usage),"turn_token_usage":\(usage),"thread_token_usage":\(usage)}}
+    {"timestamp":"\(timestamp)","type":"token_usage_record","payload":{"thread_id":"thread","turn_id":"\(turn)","session_id":"thread","root_turn_id":"\(turn)","response_id":"\(response)","usage":\(usage),"turn_token_usage":\(usage),"thread_token_usage":\(usage)}}
     """
   }
 }
