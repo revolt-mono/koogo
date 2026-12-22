@@ -4,7 +4,7 @@ import PanelUI
 enum Measure {
   static func bytes(_ count: UInt64) -> String {
     let megabytes = Double(count) / Double(1 << 20)
-    return if megabytes < 1_024 {
+    return if megabytes.rounded() < 1_024 {
       "\(megabytes.formatted(.activityNumber(decimals: 0))) MB"
     } else {
       "\((megabytes / 1_024).formatted(.activityNumber(decimals: 2))) GB"
