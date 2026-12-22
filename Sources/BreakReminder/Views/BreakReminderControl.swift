@@ -60,18 +60,19 @@ private struct BreakReminderButton: View {
     Button {
       perform(.toggle)
     } label: {
-      HStack(spacing: 4) {
+      HStack(spacing: 6) {
         Image(systemName: appearance.systemImage)
           .font(.system(size: 7, weight: .semibold))
           .frame(width: 6)
 
         Text(timeText)
-          .font(.system(size: 9, weight: .medium))
+          .font(.panelCaption)
           .monospacedDigit()
-          .frame(width: 40, alignment: .leading)
       }
-      .frame(height: 16)
-      .contentShape(.rect)
+      .padding(.horizontal, PanelLayout.cardInset)
+      .frame(height: 24)
+      .contentShape(.capsule)
+      .glassEffect(.regular.interactive(), in: .capsule)
     }
     .buttonStyle(.plain)
     .foregroundStyle(appearance.color)
@@ -110,7 +111,7 @@ private struct BreakReminderButton: View {
     case .paused:
       Appearance(
         systemImage: "play.fill",
-        color: issue == nil ? .secondary : .orange,
+        color: issue == nil ? .secondary : .panelOrange,
         label: "Break reminder paused",
         help: issue?.explanation ?? "Click to resume. Right-click to restart.",
       )
@@ -118,7 +119,7 @@ private struct BreakReminderButton: View {
     case .expired:
       Appearance(
         systemImage: "figure.walk",
-        color: .orange,
+        color: .panelOrange,
         label: "Break reminder finished",
         help: "Click to start a new reminder.",
       )

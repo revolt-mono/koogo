@@ -8,7 +8,7 @@ struct ActivityModelTests {
   func `monitor keeps only the newest samples`() async throws {
     let calls = Counter()
     let model = ActivityModel(interval: .milliseconds(1)) {
-      calls.increment() <= 10 ? ActivitySample.stub(cpu: 1) : ActivitySample.stub(cpu: 0, gpu: nil, draw: nil)
+      calls.increment() <= 10 ? ActivitySample.stub(cpu: 1) : ActivitySample.stub(cpu: 0, gpu: nil)
     }
 
     let task = Task { await model.monitor() }
@@ -17,7 +17,6 @@ struct ActivityModelTests {
     try await Poll.until { calls.value > ActivityModel.historyLength + 10 }
     #expect(model.cpuTrend == Array(repeating: 0, count: ActivityModel.historyLength))
     #expect(model.gpuTrend == [])
-    #expect(model.drawTrend == [])
   }
 
   @Test
@@ -25,9 +24,9 @@ struct ActivityModelTests {
     let calls = Counter()
     let model = ActivityModel(interval: .milliseconds(1)) {
       switch calls.increment() {
-      case 1: ActivitySample.stub(cpu: 0.2, gpu: 0.9, draw: 5)
-      case 2: ActivitySample.stub(cpu: 0.6, gpu: nil, draw: 20)
-      case 3: ActivitySample.stub(cpu: 0.4, gpu: 0.3, draw: nil)
+      case 1: ActivitySample.stub(cpu: 0.2, gpu: 0.9)
+      case 2: ActivitySample.stub(cpu: 0.6, gpu: nil)
+      case 3: ActivitySample.stub(cpu: 0.4, gpu: 0.3)
       default: throw ActivityReadFailure.cpu
       }
     }
@@ -38,7 +37,6 @@ struct ActivityModelTests {
 
     #expect(model.cpuTrend == [0.2, 0.6, 0.4])
     #expect(model.gpuTrend == [0.9, 0.3])
-    #expect(model.drawTrend == [0.25, 1])
   }
 
   @Test

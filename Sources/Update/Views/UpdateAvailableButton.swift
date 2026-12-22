@@ -7,7 +7,11 @@ package struct UpdateAvailableButton: View {
   package var body: some View {
     Button(action: updateModel.checkForUpdates) {
       Text("Update")
-        .capsuleBadge(.tint)
+        .font(.panelCaption.weight(.semibold))
+        .padding(.horizontal, PanelLayout.cardInset)
+        .frame(height: 24)
+        .contentShape(.capsule)
+        .glassEffect(.regular.interactive(), in: .capsule)
     }
     .buttonStyle(.plain)
     .accessibilityLabel("Update available")

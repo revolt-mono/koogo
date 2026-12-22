@@ -1,8 +1,9 @@
+import PanelUI
 import SwiftUI
 
 extension TodoPriority {
   var title: String {
-    rawValue
+    rawValue.capitalized
   }
 
   var symbolName: String {
@@ -16,8 +17,8 @@ extension TodoPriority {
   var color: Color {
     switch self {
     case .backlog: .secondary
-    case .normal: .blue
-    case .urgent: .red
+    case .normal: .panelLabel
+    case .urgent: .panelOrange
     }
   }
 }
@@ -27,8 +28,8 @@ extension InboxModel {
     let open = todos.filter { !$0.isCompleted }
     let counts = TodoPriority.allCases.reversed().compactMap { priority in
       let count = open.count { $0.priority == priority }
-      return count > 0 ? "\(count) \(priority.title)" : nil
+      return count > 0 ? "\(count) \(priority.rawValue)" : nil
     }
-    return counts.isEmpty ? "no open todos" : counts.joined(separator: ", ")
+    return counts.isEmpty ? "No open todos" : counts.joined(separator: ", ")
   }
 }

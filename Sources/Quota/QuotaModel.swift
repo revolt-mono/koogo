@@ -32,6 +32,9 @@ package final class QuotaModel {
 
   func reload(_ provider: QuotaProvider) {
     guard statuses[provider].beginReading() else { return }
+    if provider == .codex {
+      codexReset.dropRefusal()
+    }
     Task {
       let reading = await sources[provider].load()
       finish(reading, for: provider)
@@ -53,7 +56,7 @@ package final class QuotaModel {
 
   func submitCodexReset(_ submission: CodexQuotaResetFlow.Submission) {
     codexReset.reconcile(with: codexResetCredits, at: now())
-    guard codexReset.submission == submission, statuses[.codex].beginReading() else { return }
+    guard codexReset.submission == submission, canSend(submission), statuses[.codex].beginReading() else { return }
     codexReset.phase = .submitting(submission.attempt.credit)
     Task {
       let result = await sources.codex.consume(submission.attempt)
@@ -64,6 +67,13 @@ package final class QuotaModel {
   }
 
   private let sources: QuotaSources
+
+  private func canSend(_ submission: CodexQuotaResetFlow.Submission) -> Bool {
+    switch submission {
+    case .first(let attempt): canUseCodexReset(attempt.credit, at: now())
+    case .retry: true
+    }
+  }
 
   private func finish(_ reading: QuotaReading, for provider: QuotaProvider) {
     reading.log(for: provider)

@@ -82,23 +82,25 @@ struct CodexQuotaResetFlowTests {
   }
 
   @Test
-  func `a reply without redemption shows the refreshed credits without a receipt`() async throws {
+  func `a reply without redemption explains itself on the row of its credit until the next refresh`() async throws {
     let source = ScriptedQuotaSource(
-      [.available(snapshot()), .available(snapshot()), .available(snapshot(credits: []))],
+      [.available(snapshot()), .available(snapshot()), .available(snapshot(credits: [])), .available(snapshot())],
       consumes: [.success(.nothingToReset), .success(.noCredit)],
     )
     let model = try await loadModel(source)
     let first = try select(in: model)
     model.submitCodexReset(.first(first))
     try await Poll.until { !model.statuses[.codex].isBusy }
-    #expect(model.codexReset.phase == .nothingToReset)
-    #expect(model.codexResetRows == [.available(.stub)])
+    #expect(model.codexResetRows == [.nothingToReset(.stub)])
 
     let second = try select(in: model)
     model.submitCodexReset(.first(second))
     try await Poll.until { !model.statuses[.codex].isBusy }
-    #expect(model.codexReset.phase == .noCredit)
-    #expect(model.codexResetRows.isEmpty)
+    #expect(model.codexResetRows == [.noCredit(.stub)])
+
+    model.reload(.codex)
+    try await Poll.until { !model.statuses[.codex].isBusy }
+    #expect(model.codexResetRows == [.available(.stub)])
   }
 
   @Test
@@ -142,7 +144,7 @@ struct CodexQuotaResetFlowTests {
     #expect(model.codexReset.phase == .unconfirmed(attempt, .closed))
     model.reload(.codex)
     try await Poll.until { !model.statuses[.codex].isBusy }
-    #expect(model.codexResetRows == [.available(other)])
+    #expect(model.codexResetRows == [.unconfirmed(attempt, .closed), .available(other)])
     model.beginCodexReset(other)
     #expect(model.codexReset.phase == .unconfirmed(attempt, .closed))
     #expect(source.consumed.withLock { $0 } == [attempt])
@@ -160,7 +162,7 @@ struct CodexQuotaResetFlowTests {
   }
 
   @Test
-  func `failure before the write drops the confirmation with its snapshot`() async throws {
+  func `a rejection outlives a failed refresh and cannot be resent until credits are read again`() async throws {
     let source = ScriptedQuotaSource(
       [.available(snapshot()), .unavailable(.timedOut), .available(snapshot())],
       consumes: [.failure(.rejected(.timedOut))],
@@ -170,14 +172,14 @@ struct CodexQuotaResetFlowTests {
     model.submitCodexReset(.first(attempt))
     try await Poll.until { !model.statuses[.codex].isBusy }
     #expect(model.statuses[.codex].latest == .unavailable(.timedOut))
-    #expect(model.codexReset.isIdle)
-    model.beginCodexReset(.stub)
-    #expect(model.codexReset.isIdle)
+    #expect(model.codexResetRows == [.confirming(attempt, rejection: .timedOut)])
+    model.submitCodexReset(.first(attempt))
+    #expect(source.consumed.withLock { $0 } == [attempt])
 
     model.reload(.codex)
     try await Poll.until { !model.statuses[.codex].isBusy }
-    #expect(model.codexResetCredits?.availableCount == 1)
-    #expect(model.codexResetRows == [.available(.stub)])
+    #expect(model.codexResetRows == [.confirming(attempt, rejection: .timedOut)])
+    #expect(model.canUseCodexReset(.stub, at: model.now()))
   }
 
   @Test

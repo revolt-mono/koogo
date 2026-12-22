@@ -9,7 +9,7 @@ package struct ActivityPage: View {
   package var body: some View {
     PanelPageContent(value: activityModel.latest, loadingText: "Sampling…") { sample in
       ScrollView {
-        VStack(alignment: .leading, spacing: PanelLayout.gap) {
+        VStack(alignment: .leading, spacing: PanelLayout.sectionGap) {
           HStack(alignment: .top, spacing: PanelLayout.gap) {
             CPUSection(load: sample.cpu, cores: sample.cores, trend: activityModel.cpuTrend)
 
@@ -21,7 +21,7 @@ package struct ActivityPage: View {
           MemorySection(usage: sample.memory)
 
           if let battery = sample.battery {
-            BatterySection(state: battery, drawTrend: activityModel.drawTrend)
+            BatterySection(state: battery)
           }
 
           AppProcessList(groups: sample.processes, sampledAt: sample.taken)
@@ -47,10 +47,11 @@ private struct CPUSection: View {
   let trend: [Double]
 
   var body: some View {
-    ActivityLoadTile(
+    ActivityLoadSection(
       title: "CPU",
-      subtitle: cores.summary,
-      headline: Measure(fraction: load.total),
+      systemImage: "cpu",
+      hardware: cores.summary,
+      load: load.total,
       details: [
         "User": Measure(fraction: load.user).text,
         "System": Measure(fraction: load.system).text,
@@ -65,10 +66,11 @@ private struct GPUSection: View {
   let trend: [Double]
 
   var body: some View {
-    ActivityLoadTile(
+    ActivityLoadSection(
       title: "GPU",
-      subtitle: load.name,
-      headline: Measure(fraction: load.utilization),
+      systemImage: "cube",
+      hardware: load.name,
+      load: load.utilization,
       details: [
         "Render": Measure(fraction: load.renderer).text,
         "Tile": Measure(fraction: load.tiler).text,
@@ -82,47 +84,64 @@ private struct MemorySection: View {
   let usage: MemoryUsage
 
   var body: some View {
-    PanelSection(
-      "Memory",
-      subtitle: "\(Measure(bytes: usage.used).text) of \(Measure(bytes: usage.total).text)",
-    ) {
-      VStack(spacing: 12) {
-        ActivityDetails(details: [
-          "App": Measure(bytes: usage.app).text,
-          "Wired": Measure(bytes: usage.wired).text,
-          "Compressed": Measure(bytes: usage.compressed).text,
-        ])
-
-        let share = Double(usage.used) / Double(usage.total)
-        ProgressView(value: share)
-          .progressViewStyle(.panel)
-          .accessibilityLabel("Memory in use")
-          .accessibilityValue(Measure(fraction: share).text)
-      }
-    }
+    ActivityMeterSection(
+      title: "Memory",
+      systemImage: "memorychip",
+      summary: "\(usage.total >> 30) GB",
+      label: "Used",
+      value: Measure(bytes: usage.used).text,
+      share: Double(usage.used) / Double(usage.total),
+      details: [
+        "App": Measure(bytes: usage.app).text,
+        "Wired": Measure(bytes: usage.wired).text,
+        "Compressed": Measure(bytes: usage.compressed).text,
+      ],
+    )
   }
 }
 
 private struct BatterySection: View {
   let state: BatteryState
-  let drawTrend: [Double]
 
   var body: some View {
-    PanelSection("Battery", subtitle: state.supply.summary) {
+    ActivityMeterSection(
+      title: "Battery",
+      systemImage: "battery.75percent",
+      summary: "\(state.cycles) \(state.cycles == 1 ? "cycle" : "cycles")",
+      label: "Charge",
+      value: Measure(fraction: state.charge).text,
+      share: state.charge,
+      details: [
+        state.supply.label: state.supply.value,
+        "Draw": state.draw.map { Measure(watts: $0).text } ?? "—",
+        "Health": Measure(fraction: state.health).text,
+      ],
+    )
+  }
+}
+
+private struct ActivityMeterSection: View {
+  let title: String
+  let systemImage: String
+  let summary: String
+  let label: String
+  let value: String
+  let share: Double
+  let details: KeyValuePairs<String, String>
+
+  var body: some View {
+    PanelSection(title, systemImage: systemImage, detail: summary) {
       VStack(spacing: 12) {
-        HStack(spacing: 12) {
-          ActivityHeadline(measure: Measure(fraction: state.charge))
+        VStack(spacing: 4) {
+          PanelMeterLabel(label, value: value)
 
-          ActivityDetails(details: [
-            "Draw": state.draw.map { Measure(watts: $0).text } ?? "–",
-            "Health": Measure(fraction: state.health).text,
-            "Cycles": "\(state.cycles)",
-          ])
+          ProgressView(value: share)
+            .progressViewStyle(.panel)
+            .accessibilityLabel("\(title) \(label.lowercased())")
+            .accessibilityValue(Measure(fraction: share).text)
         }
 
-        if !drawTrend.isEmpty {
-          ActivityTrendChart(trend: drawTrend)
-        }
+        ActivityDetails(details: details)
       }
     }
   }

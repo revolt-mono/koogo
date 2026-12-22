@@ -7,9 +7,9 @@ package struct UsageSummaryView: View {
   }
 
   package var body: some View {
-    VStack(alignment: .leading, spacing: 12) {
-      UsageSummaryPeriod(title: UsagePeriod.today.title, usage: summary.today)
-      UsageSummaryPeriod(title: UsagePeriod.last7Days.title, usage: summary.last7Days)
+    VStack(alignment: .leading, spacing: 8) {
+      UsageSummaryPeriod(title: UsagePeriod.today.title, usage: summary.today, font: .panelDisplay)
+      UsageSummaryPeriod(title: UsagePeriod.last7Days.title, usage: summary.last7Days, font: .panelFigure)
     }
     .frame(maxWidth: .infinity, alignment: .leading)
   }
@@ -20,88 +20,54 @@ package struct UsageSummaryView: View {
 private struct UsageSummaryPeriod: View {
   let title: String
   let usage: UsageSummaryPeriodSnapshot
+  let font: Font
 
   var body: some View {
-    VStack(alignment: .leading, spacing: 4) {
-      PanelSectionTitle(title: title)
+    VStack(alignment: .leading, spacing: 2) {
+      HStack(alignment: .firstTextBaseline, spacing: 6) {
+        Text(title)
+          .foregroundStyle(.secondary)
+
+        UsageCostTrend(change: usage.costChange)
+      }
 
       ViewThatFits(in: .horizontal) {
-        UsageSummaryLine(usage: usage, fontSize: 18)
-        UsageSummaryLine(usage: usage, fontSize: 15)
-
-        VStack(alignment: .leading, spacing: 2) {
-          UsageSummaryCost(usage: usage)
-          UsageSummaryTokens(usage: usage)
-        }
-        .font(.system(size: 15, weight: .bold))
+        amount(font: font)
+        amount(font: .panelFigure)
       }
-      .lineLimit(1)
-      .minimumScaleFactor(0.7)
-      .monospacedDigit()
     }
+    .font(.panelCaption)
+    .lineLimit(1)
+    .monospacedDigit()
   }
-}
 
-private struct UsageSummaryLine: View {
-  let usage: UsageSummaryPeriodSnapshot
-  let fontSize: CGFloat
+  private func amount(font: Font) -> some View {
+    HStack(alignment: .firstTextBaseline, spacing: 6) {
+      AnimatedNumericText(text: usage.current.cost.usd.formatted(.usd))
+        .font(font)
 
-  var body: some View {
-    HStack(alignment: .firstTextBaseline, spacing: 4) {
-      UsageSummaryCost(usage: usage)
-      UsageSummaryTokens(usage: usage)
+      AnimatedNumericText(text: "\(usage.current.processedTokens.formatted(.compactTokens)) tokens")
+        .font(.panelDetail)
+        .foregroundStyle(.secondary)
     }
-    .font(.system(size: fontSize, weight: .bold))
     .fixedSize()
   }
 }
 
-private struct UsageSummaryCost: View {
-  let usage: UsageSummaryPeriodSnapshot
-
-  var body: some View {
-    HStack(alignment: .firstTextBaseline, spacing: 4) {
-      AnimatedNumericText(text: usage.current.cost.usd.formatted(.usd))
-      UsageCostChangeCapsule(change: usage.costChange)
-    }
-  }
-}
-
-private struct UsageSummaryTokens: View {
-  let usage: UsageSummaryPeriodSnapshot
-
-  var body: some View {
-    HStack(alignment: .firstTextBaseline, spacing: 4) {
-      Text("and")
-        .font(.system(size: 10, weight: .medium))
-        .foregroundStyle(.secondary)
-
-      AnimatedNumericText(
-        text: "\(usage.current.processedTokens.formatted(.compactTokens)) tokens"
-      )
-    }
-  }
-}
-
-private struct UsageCostChangeCapsule: View {
+private struct UsageCostTrend: View {
   let change: UsageCostChange
 
   var body: some View {
-    let (prefix, fraction, color): (String, Decimal, Color) =
+    let (arrow, fraction, color): (String, Decimal, Color) =
       switch change {
-      case .increase(let fraction): ("+", fraction, .panelGreen)
-      case .decrease(let fraction): ("-", fraction, .fallFill)
-      case .unchanged: ("", 0, .flatFill)
+      case .increase(let fraction): ("↑ ", fraction, .panelGreen)
+      case .decrease(let fraction): ("↓ ", fraction, .panelOrange)
+      case .unchanged: ("", 0, .secondary)
       }
     let percentage = fraction.formatted(.usagePercent)
 
-    AnimatedNumericText(text: prefix + percentage)
-      .monospacedDigit()
-      .minimumScaleFactor(0.5)
-      .capsuleBadge(color, weight: .bold)
-      .alignmentGuide(.firstTextBaseline) { dimensions in
-        dimensions[.bottom] + 2
-      }
+    AnimatedNumericText(text: arrow + percentage)
+      .foregroundStyle(color)
       .accessibilityRepresentation {
         switch change {
         case .increase:
@@ -127,9 +93,4 @@ private struct AnimatedNumericText: View {
   }
 
   @State private var isOnScreen = false
-}
-
-extension Color {
-  fileprivate static let fallFill = Color(red: 182 / 255, green: 68 / 255, blue: 0).opacity(0.6)
-  fileprivate static let flatFill = Color.secondary.opacity(0.6)
 }

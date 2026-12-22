@@ -1,6 +1,7 @@
 import AppKit
 import BreakReminder
 import PanelUI
+import QuickActions
 import SwiftUI
 import Update
 
@@ -11,12 +12,12 @@ package struct PanelView: View {
     VStack(spacing: Self.toolbarGap) {
       PanelToolbar()
         .padding(.horizontal, PanelLayout.inset)
-        .padding(.top, 16)
+        .padding(.top, PanelLayout.inset)
         .onGeometryChange(for: CGFloat.self, of: \.size.height) { toolbarHeight = $0 }
 
       PanelPager(maxHeight: (NSScreen.main?.visibleFrame.height ?? .infinity) - toolbarHeight - Self.toolbarGap)
     }
-    .frame(width: 320)
+    .frame(width: PanelLayout.width)
     .foregroundStyle(.panelLabel)
     .background {
       LinearGradient(gradient: Self.backdrop, startPoint: .top, endPoint: .bottom)
@@ -47,15 +48,21 @@ private struct PanelToolbar: View {
         UpdateAvailableButton()
       }
 
-      SettingsLink {
-        Image(systemName: "gearshape")
-          .font(.system(size: 11, weight: .medium))
-          .frame(width: 16, height: 16)
-          .contentShape(.rect)
+      HStack(spacing: 0) {
+        QuickActionsControl()
+
+        SettingsLink {
+          Image(systemName: "gearshape")
+            .font(.system(size: 11))
+            .frame(width: 28, height: 24)
+            .contentShape(.rect)
+        }
+        .buttonStyle(.plain)
+        .foregroundStyle(.secondary)
+        .accessibilityLabel("Settings")
       }
-      .buttonStyle(.plain)
-      .foregroundStyle(.secondary)
-      .accessibilityLabel("Settings")
+      .padding(.horizontal, 4)
+      .glassEffect(.regular.interactive(), in: .capsule)
     }
     .motionAnimation(.smooth(duration: 0.25), value: updateModel.isUpdateAvailable)
   }

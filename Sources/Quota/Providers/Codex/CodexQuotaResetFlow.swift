@@ -24,21 +24,27 @@ struct CodexQuotaResetFlow {
     case confirming(CodexQuotaResetAttempt, rejection: ToolFailure? = nil)
     case submitting(QuotaSnapshot.ResetCredit)
     case unconfirmed(CodexQuotaResetAttempt, ToolFailure)
-    case nothingToReset
-    case noCredit
+    case nothingToReset(QuotaSnapshot.ResetCredit)
+    case noCredit(QuotaSnapshot.ResetCredit)
   }
 
   enum Row: Equatable {
     case available(QuotaSnapshot.ResetCredit)
-    case confirming(CodexQuotaResetAttempt)
+    case confirming(CodexQuotaResetAttempt, rejection: ToolFailure? = nil)
     case submitting(QuotaSnapshot.ResetCredit)
+    case unconfirmed(CodexQuotaResetAttempt, ToolFailure)
+    case nothingToReset(QuotaSnapshot.ResetCredit)
+    case noCredit(QuotaSnapshot.ResetCredit)
     case used(QuotaSnapshot.ResetCredit)
 
     var credit: QuotaSnapshot.ResetCredit {
       switch self {
-      case .confirming(let attempt): attempt.credit
+      case .confirming(let attempt, _),
+           .unconfirmed(let attempt, _): attempt.credit
       case .available(let credit),
            .submitting(let credit),
+           .nothingToReset(let credit),
+           .noCredit(let credit),
            .used(let credit): credit
       }
     }
@@ -83,12 +89,12 @@ struct CodexQuotaResetFlow {
       rows[credit.id] = .available(credit)
     }
     switch phase {
-    case .confirming(let attempt, _): rows[attempt.credit.id] = .confirming(attempt)
+    case .idle: break
+    case .confirming(let attempt, let rejection): rows[attempt.credit.id] = .confirming(attempt, rejection: rejection)
     case .submitting(let credit): rows[credit.id] = .submitting(credit)
-    case .idle,
-         .unconfirmed,
-         .nothingToReset,
-         .noCredit: break
+    case .unconfirmed(let attempt, let failure): rows[attempt.credit.id] = .unconfirmed(attempt, failure)
+    case .nothingToReset(let credit): rows[credit.id] = .nothingToReset(credit)
+    case .noCredit(let credit): rows[credit.id] = .noCredit(credit)
     }
     return rows.values.sorted { $0.credit.expirationOrder < $1.credit.expirationOrder }
   }
@@ -100,8 +106,26 @@ struct CodexQuotaResetFlow {
     }
   }
 
+  mutating func dropRefusal() {
+    switch phase {
+    case .nothingToReset,
+         .noCredit: phase = .idle
+    case .idle,
+         .confirming,
+         .submitting,
+         .unconfirmed: break
+    }
+  }
+
   mutating func reconcile(with credits: QuotaSnapshot.ResetCredits?, at date: Date) {
-    if case .confirming(let attempt, _) = phase, credits?.canUse(attempt.credit, at: date) != true {
+    guard case .confirming(let attempt, let rejection) = phase else { return }
+    let isKept =
+      if let credits {
+        credits.canUse(attempt.credit, at: date)
+      } else {
+        rejection != nil
+      }
+    if !isKept {
       phase = .idle
     }
   }
@@ -114,9 +138,9 @@ struct CodexQuotaResetFlow {
       used[attempt.credit.id] = attempt.credit
       phase = .idle
 
-    case (.success(.nothingToReset), _): phase = .nothingToReset
+    case (.success(.nothingToReset), _): phase = .nothingToReset(attempt.credit)
 
-    case (.success(.noCredit), _): phase = .noCredit
+    case (.success(.noCredit), _): phase = .noCredit(attempt.credit)
 
     case (.failure(.unconfirmed(let failure)), _),
          (.failure(.rejected(let failure)), .retry):

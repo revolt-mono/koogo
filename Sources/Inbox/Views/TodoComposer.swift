@@ -6,13 +6,11 @@ struct TodoComposer: View {
     VStack(alignment: .leading, spacing: 8) {
       TodoTextInput(text: $draft, mode: .composing, onSubmit: submit)
         .frame(maxWidth: .infinity)
-        .frame(height: TodoTextInput.maxHeight)
+        .frame(height: 40)
         .overlay(alignment: .topLeading) {
           Text("Add a todo…")
-            .font(Font(TodoTextInput.Mode.composing.font))
+            .font(Font(TodoTextInput.font))
             .foregroundStyle(.tertiary)
-            .padding(.horizontal, TodoTextInput.Mode.composing.textInset.width)
-            .padding(.vertical, TodoTextInput.Mode.composing.textInset.height)
             .opacity(draft.isEmpty ? 1 : 0)
             .allowsHitTesting(false)
         }
@@ -25,10 +23,12 @@ struct TodoComposer: View {
         Button(action: submit) {
           Image(systemName: "arrow.up")
             .font(.system(size: 8, weight: .bold))
-            .frame(width: 12, height: 16)
+            .foregroundStyle(text == nil ? .secondary : .primary)
+            .frame(width: 28, height: 22)
+            .contentShape(.capsule)
+            .glassEffect(.regular.interactive(text != nil), in: .capsule)
         }
-        .buttonStyle(.glassProminent)
-        .buttonBorderShape(.capsule)
+        .buttonStyle(.plain)
         .disabled(text == nil)
         .accessibilityLabel("Add todo")
       }

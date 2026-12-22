@@ -14,7 +14,7 @@ package final class ActivityModel {
     self.sample = sample
   }
 
-  static let historyLength = 64
+  static let historyLength = 32
 
   private(set) var latest: ActivitySample?
 
@@ -26,18 +26,12 @@ package final class ActivityModel {
     readings.compactMap(\.gpu)
   }
 
-  var drawTrend: [Double] {
-    let draws = readings.compactMap(\.draw)
-    let peak = draws.max() ?? 0
-    return peak > 0 ? draws.map { $0 / peak } : draws
-  }
-
   func monitor() async {
     while !Task.isCancelled {
       do {
         let next = try await sample()
         latest = next
-        readings.append(Reading(cpu: next.cpu.total, gpu: next.gpu?.utilization, draw: next.battery?.draw))
+        readings.append(Reading(cpu: next.cpu.total, gpu: next.gpu?.utilization))
         readings.removeFirst(max(readings.count - Self.historyLength, 0))
       } catch {
         guard !Task.isCancelled else { return }
@@ -50,7 +44,6 @@ package final class ActivityModel {
   private struct Reading {
     let cpu: Double
     let gpu: Double?
-    let draw: Double?
   }
 
   private let interval: Duration

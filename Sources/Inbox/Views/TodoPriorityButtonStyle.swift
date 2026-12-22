@@ -53,7 +53,7 @@ private struct TodoPriorityOption: View, Animatable {
           .opacity(1 - simd_smoothstep(0, 1, (progress - 0.25) / 0.3))
 
         Image(systemName: priority.symbolName)
-          .font(.system(size: 11, weight: .medium))
+          .font(.system(size: 11))
           .foregroundStyle(priority.color)
           .opacity(iconOpacity)
           .blur(radius: (1 - iconOpacity) * 1.5)
@@ -64,7 +64,7 @@ private struct TodoPriorityOption: View, Animatable {
       )
 
       configuration.label
-        .font(.system(size: 10, weight: .medium))
+        .font(.panelCaption)
         .tracking(-0.1)
         .fixedSize()
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)

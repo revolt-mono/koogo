@@ -5,9 +5,9 @@ extension Date {
   func timeRemaining(from now: Date) -> String {
     let remaining = Duration.seconds(timeIntervalSince(now))
     guard remaining >= .seconds(60) else {
-      return "soon"
+      return "Resets soon"
     }
-    return "in \(remaining.formatted(.displayUnits(allowed: [.days, .hours, .minutes])))"
+    return "\(remaining.formatted(.displayUnits(allowed: [.days, .hours, .minutes]))) left"
   }
 }
 

@@ -31,7 +31,7 @@ private struct LoadingLabel: View {
 
   var body: some View {
     Text(text)
-      .font(.system(size: 12, weight: .bold))
+      .font(.panelTitle)
       .foregroundStyle(.secondary)
       .shimmering(active: !reduceMotion && isOnScreen)
       .onScrollVisibilityChange(threshold: 0.1) { isVisible in

@@ -12,26 +12,31 @@ package struct ProviderUsageCard<Accessory: View>: View {
 
   package var body: some View {
     PanelSection {
-      ProviderUsageHeader(provider: provider, plan: plan)
+      PanelHeading(provider.title, image: provider.symbol, detail: plan)
+        .accessibilityLabel(plan.map { "\(provider.title), \($0) plan" } ?? provider.title)
     } content: {
       VStack(spacing: 12) {
         accessory
 
-        DailyUsageChart(days: usage.dailyLast30Days)
+        DailyUsageChart(days: usage.dailyLast30Days, hoveredIndex: $hoveredIndex)
 
-        VStack(spacing: 6) {
+        HStack(spacing: PanelLayout.columnGap) {
           ForEach(UsagePeriod.allCases, id: \.self) { period in
-            ProviderUsagePeriodRow(
-              provider: provider,
-              period: period,
-              usage: usage.periods[period],
-            )
+            ProviderUsagePeriodColumn(provider: provider, period: period, usage: usage.periods[period])
           }
         }
-        .font(.system(size: 9, weight: .medium))
+        .opacity(hoveredIndex == nil ? 1 : 0)
+        .overlay {
+          if let hoveredIndex {
+            let day = usage.dailyLast30Days[hoveredIndex]
+            UsageColumn(title: day.date.formatted(.displayDay), usage: day.usage)
+          }
+        }
       }
     }
   }
+
+  @State private var hoveredIndex: Int?
 
   private let provider: Provider
   private let usage: ProviderUsageSnapshot
@@ -39,123 +44,163 @@ package struct ProviderUsageCard<Accessory: View>: View {
   private let accessory: Accessory
 }
 
-private struct ProviderUsagePeriodRow: View {
+private struct ProviderUsagePeriodColumn: View {
   let provider: Provider
   let period: UsagePeriod
   let usage: ProviderUsagePeriodSnapshot
 
   var body: some View {
-    PanelDisclosure { _ in
-      HStack(spacing: 4) {
-        ProviderUsageRow(title: period.title, usage: usage.total)
-
-        Image(systemName: "chevron.right")
-          .foregroundStyle(.secondary)
-      }
+    PanelDisclosure { isPresented in
+      UsageColumn(title: period.title, usage: usage.total)
+        .panelHighlight(isPresented || isHovered)
+        .onPointerHover { isHovered = $0 }
     } content: {
-      ProviderUsageModelsView(title: period.title, models: usage.models)
+      ProviderUsageModels(provider: provider, period: period, usage: usage)
     }
     .accessibilityLabel("\(provider.title) \(period.title) model usage")
+    .panelHighlightOutset()
   }
+
+  @State private var isHovered = false
 }
 
-private struct ProviderUsageModelsView: View {
-  let title: String
-  let models: [ModelUsageSnapshot]
-
-  var body: some View {
-    VStack(alignment: .leading, spacing: 12) {
-      Text(title)
-        .fontWeight(.semibold)
-
-      if models.isEmpty {
-        Text("No usage during this period")
-          .foregroundStyle(.secondary)
-      } else {
-        let rowHeight: CGFloat = 16
-        let rowSpacing: CGFloat = 8
-        let contentHeight = CGFloat(models.count) * (rowHeight + rowSpacing) - rowSpacing
-        let visibleHeight = min(contentHeight, 256)
-        let scrolls = contentHeight > visibleHeight
-
-        ScrollView {
-          VStack(spacing: rowSpacing) {
-            ForEach(models) { model in
-              ProviderUsageRow(title: model.modelName, usage: model.usage)
-                .tooltip(model.modelName)
-                .frame(height: rowHeight)
-            }
-          }
-        }
-        .panelScroll(scrollerInset: scrolls ? 16 : 0)
-        .frame(height: visibleHeight)
-      }
-    }
-  }
-}
-
-private struct ProviderUsageHeader: View {
-  let provider: Provider
-  let plan: String?
-
-  var body: some View {
-    HStack(spacing: 4) {
-      Image(provider.symbolAsset, bundle: .module)
-        .resizable()
-        .renderingMode(.template)
-        .scaledToFit()
-        .foregroundStyle(.secondary)
-        .frame(width: 12, height: 12)
-        .accessibilityHidden(true)
-
-      Text(provider.title)
-        .font(.system(size: 11, weight: .semibold))
-
-      if let plan {
-        Spacer(minLength: 12)
-
-        Text(plan)
-          .font(.system(size: 9, weight: .medium))
-          .foregroundStyle(.secondary)
-          .lineLimit(1)
-          .accessibilityLabel("\(plan) plan")
-      }
-    }
-  }
-}
-
-private struct ProviderUsageRow: View {
+private struct UsageColumn: View {
   let title: String
   let usage: UsagePeriodSnapshot
 
   var body: some View {
-    HStack(alignment: .firstTextBaseline, spacing: 12) {
+    VStack(alignment: .leading, spacing: 2) {
       Text(title)
-        .fontWeight(.semibold)
-        .lineLimit(1)
+        .foregroundStyle(.secondary)
 
-      Spacer(minLength: 12)
+      Text(usage.cost.usd.formatted(.usd))
+        .font(.panelTitle)
 
-      HStack(spacing: 4) {
-        Text("\(usage.processedTokens.formatted(.compactTokens)) tokens ·")
+      Text("\(usage.processedTokens.formatted(.compactTokens)) tokens")
+        .foregroundStyle(.secondary)
+    }
+    .font(.panelCaption)
+    .monospacedDigit()
+    .lineLimit(1)
+    .frame(maxWidth: .infinity, alignment: .leading)
+  }
+}
+
+private struct ProviderUsageModels: View {
+  let provider: Provider
+  let period: UsagePeriod
+  let usage: ProviderUsagePeriodSnapshot
+
+  var body: some View {
+    VStack(alignment: .leading, spacing: 12) {
+      VStack(alignment: .leading, spacing: 6) {
+        PanelPopoverHeader(provider.title, image: provider.symbol) {
+          Text(period.title)
+            .font(.panelCaption)
+        }
+
+        HStack(alignment: .firstTextBaseline, spacing: 6) {
+          Text(usage.total.cost.usd.formatted(.usd))
+            .font(.panelFigure)
+
+          Text("\(usage.total.processedTokens.formatted(.compactTokens)) tokens")
+            .font(.panelDetail)
+            .foregroundStyle(.secondary)
+        }
+      }
+
+      if usage.models.isEmpty {
+        Text("No usage during this period")
           .foregroundStyle(.secondary)
+      } else {
+        let rowSpacing: CGFloat = 10
+        let contentHeight = CGFloat(usage.models.count) * (ModelUsageRow.height + rowSpacing) - rowSpacing
 
-        Text(usage.cost.usd.formatted(.usd))
-          .foregroundStyle(.primary)
+        ScrollView {
+          VStack(spacing: rowSpacing) {
+            ForEach(usage.models) { model in
+              ModelUsageRow(
+                model: model,
+                detail: model.detail(billedBy: provider),
+                share: model.usage.cost.share(of: usage.total.cost),
+              )
+            }
+          }
+        }
+        .panelScroll(scrollerInset: PanelLayout.popoverInset)
+        .padding(.trailing, -PanelLayout.popoverInset)
+        .frame(height: min(contentHeight, 232))
+      }
+    }
+    .monospacedDigit()
+  }
+}
+
+private struct ModelUsageRow: View {
+  static let height: CGFloat = 33
+
+  let model: ModelUsageSnapshot
+  let detail: String
+  let share: Decimal
+
+  var body: some View {
+    VStack(spacing: 4) {
+      VStack(spacing: 2) {
+        HStack(spacing: 12) {
+          Text(model.modelName)
+            .tooltip(model.modelName)
+
+          Spacer(minLength: 0)
+
+          Text(model.usage.cost.usd.formatted(.usd))
+            .layoutPriority(1)
+        }
+        .font(.panelTitle)
+        .frame(height: 14)
+
+        HStack(spacing: 12) {
+          Text(detail)
+
+          Spacer(minLength: 0)
+
+          Text(share.formatted(.usagePercent))
+            .layoutPriority(1)
+        }
+        .foregroundStyle(.secondary)
+        .frame(height: 11)
       }
       .lineLimit(1)
-      .fixedSize(horizontal: true, vertical: false)
+
+      Color.panelLabel
+        .scaleEffect(x: NSDecimalNumber(decimal: share).doubleValue, anchor: .leading)
+        .background(Color.panelLabel.opacity(0.1))
+        .clipShape(.capsule)
+        .frame(height: 2)
+        .accessibilityHidden(true)
     }
-    .frame(maxWidth: .infinity)
   }
 }
 
 extension Provider {
-  fileprivate var symbolAsset: String {
+  fileprivate var symbol: Image {
     switch self {
-    case .codex: "OpenAISymbol"
-    case .claude: "ClaudeSymbol"
-    case .piAgent: "PiSymbol"
+    case .codex: Image("OpenAISymbol", bundle: .module)
+    case .claude: Image("ClaudeSymbol", bundle: .module)
+    case .piAgent: Image("PiSymbol", bundle: .module)
     }
+  }
+}
+
+extension ModelUsageSnapshot {
+  fileprivate func detail(billedBy provider: Provider) -> String {
+    let tokens = "\(usage.processedTokens.formatted(.compactTokens)) tokens"
+    guard provider == .piAgent, let route = id?.rawValue.split(separator: "/").first else { return tokens }
+    return "\(route) · \(tokens)"
+  }
+}
+
+extension Picodollars {
+  fileprivate func share(of total: Self) -> Decimal {
+    total == .zero ? 0 : usd / total.usd
   }
 }

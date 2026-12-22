@@ -7,8 +7,8 @@ struct AppProcessList: View {
   let sampledAt: SuspendingClock.Instant
 
   var body: some View {
-    PanelSection("Processes") {
-      LazyVStack(spacing: 8) {
+    PanelSection("Processes", systemImage: "square.stack") {
+      LazyVStack(spacing: 10) {
         ForEach(hoverOrderedGroups) { group in
           AppProcessRow(group: group, sampledAt: sampledAt, isExpanded: expanded.contains(group.id)) {
             expanded.formSymmetricDifference([group.id])
@@ -46,47 +46,47 @@ private struct AppProcessRow: View {
       load: "\(Measure(fraction: group.cpu).text) CPU, \(Measure(fraction: group.gpu).text) GPU",
       disclosure: disclosure,
     )
+    .padding(.trailing, Self.quitWidth)
 
     VStack(alignment: .leading, spacing: 4) {
-      HStack(spacing: 8) {
+      Group {
         if disclosure == .leaf {
           summary
         } else {
-          Button(action: toggle) {
-            summary.contentShape(.rect)
-          }
-          .buttonStyle(.plain)
-          .accessibilityHint(
-            disclosure == .expanded ? "Collapses the process tree" : "Expands the process tree"
-          )
+          AppProcessToggle(summary: summary, isExpanded: isExpanded, action: toggle)
         }
-
+      }
+      .overlay(alignment: .trailing) {
         Button(action: quit) {
           Image(systemName: "xmark.circle.fill")
             .font(.system(size: 10))
-            .foregroundStyle(.tertiary)
+            .foregroundStyle(isQuitHovered ? .primary : .tertiary)
             .frame(width: 12)
             .frame(maxHeight: .infinity)
             .contentShape(.rect)
         }
         .buttonStyle(.plain)
         .disabled(isQuitting)
+        .onPointerHover { isQuitHovered = $0 }
         .accessibilityLabel("Quit \(group.name)")
       }
 
       if disclosure == .expanded {
         AppProcessTree(members: group.members)
           .padding(.leading, 28)
-          .padding(.trailing, 20)
+          .padding(.trailing, Self.quitWidth)
       }
     }
-    .font(.system(size: 9, weight: .medium))
+    .font(.panelCaption)
     .lineLimit(1)
     .opacity(isQuitting ? 0.4 : 1)
     .motionAnimation(.easeOut(duration: 0.2), value: isQuitting)
     .onChange(of: sampledAt) { didSample() }
   }
 
+  private static let quitWidth: CGFloat = 20
+
+  @State private var isQuitHovered = false
   @State private var quittingProcessCount: Int?
 
   private var isQuitting: Bool {
@@ -115,6 +115,24 @@ private enum ProcessTreeDisclosure {
   case expanded
 }
 
+private struct AppProcessToggle<Summary: View>: View {
+  let summary: Summary
+  let isExpanded: Bool
+  let action: () -> Void
+
+  var body: some View {
+    Button(action: action) {
+      summary.panelHighlight(isHovered)
+    }
+    .buttonStyle(.plain)
+    .onPointerHover { isHovered = $0 }
+    .panelHighlightOutset()
+    .accessibilityHint(isExpanded ? "Collapses the process tree" : "Expands the process tree")
+  }
+
+  @State private var isHovered = false
+}
+
 private struct AppProcessSummary: View, Equatable {
   let name: String
   let iconPath: String
@@ -129,14 +147,14 @@ private struct AppProcessSummary: View, Equatable {
 
       VStack(alignment: .leading, spacing: 2) {
         Text(name)
-          .fontWeight(.semibold)
+          .font(.panelTitle)
 
-        HStack(spacing: 2) {
+        HStack(spacing: 4) {
           Text("^[\(processCount) process](inflect: true)")
 
           if disclosure != .leaf {
             Image(systemName: "chevron.right")
-              .font(.system(size: 7, weight: .bold))
+              .font(.system(size: 7, weight: .semibold))
               .rotationEffect(.degrees(disclosure == .expanded ? 90 : 0))
               .accessibilityHidden(true)
           }
@@ -148,7 +166,7 @@ private struct AppProcessSummary: View, Equatable {
 
       VStack(alignment: .trailing, spacing: 2) {
         Text(footprint)
-          .fontWeight(.semibold)
+          .font(.panelTitle)
 
         Text(load)
           .foregroundStyle(.secondary)

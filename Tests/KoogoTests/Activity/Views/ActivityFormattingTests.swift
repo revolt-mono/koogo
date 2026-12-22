@@ -21,7 +21,7 @@ struct ActivityFormattingTests {
   @Test
   func `battery estimates keep whole hours and minutes`() {
     let supply = BatteryState.Supply.charging(timeToFull: .seconds(25 * 3_600 + 45 * 60 + 59))
-    #expect(supply.summary == "charging · 25h 45m to full")
+    #expect(supply.value == "25h 45m")
   }
 
   @Test

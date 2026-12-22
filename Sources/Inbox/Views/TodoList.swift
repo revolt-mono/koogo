@@ -4,17 +4,17 @@ import SwiftUI
 struct TodoList: View {
   var body: some View {
     ScrollView {
-      LazyVStack(spacing: 0) {
-        ForEach(inboxModel.todos) { todo in
-          if todo.id != inboxModel.todos.first?.id {
-            DashedLine()
-              .stroke(.secondary.opacity(0.3), style: StrokeStyle(lineWidth: 1, dash: [4, 4]))
-              .frame(height: 1)
+      if !inboxModel.todos.isEmpty {
+        PanelSection {
+          TodoListHeader()
+        } content: {
+          LazyVStack(spacing: 10) {
+            ForEach(inboxModel.todos) { todo in
+              TodoRow(todo: todo, editingID: $editingID)
+            }
           }
-          TodoRow(todo: todo, editingID: $editingID)
         }
       }
-      .frame(maxWidth: .infinity, alignment: .top)
     }
     .panelPageScroll()
   }
@@ -23,13 +23,27 @@ struct TodoList: View {
   @State private var editingID: Todo.ID?
 }
 
-private struct DashedLine: Shape {
-  func path(in rect: CGRect) -> Path {
-    Path { path in
-      path.move(to: CGPoint(x: rect.minX, y: rect.midY))
-      path.addLine(to: CGPoint(x: rect.maxX, y: rect.midY))
+private struct TodoListHeader: View {
+  var body: some View {
+    HStack(spacing: 8) {
+      PanelHeading("Todos", image: Image(systemName: "tray"), detail: inboxModel.openSummary)
+
+      if inboxModel.hasCompleted {
+        Button(action: inboxModel.clearCompleted) {
+          Image(systemName: "trash")
+            .font(.system(size: 10))
+            .frame(width: 14, height: 14)
+            .contentShape(.rect)
+        }
+        .buttonStyle(.plain)
+        .foregroundStyle(.secondary)
+        .tooltip("Removes completed todos")
+        .accessibilityLabel("Clear done")
+      }
     }
   }
+
+  @Environment(InboxModel.self) private var inboxModel
 }
 
 private struct TodoRow: View {
@@ -39,33 +53,29 @@ private struct TodoRow: View {
 
   var body: some View {
     let isEditing = editingID == todo.id
-    HStack(spacing: 8) {
+    HStack(alignment: .top, spacing: 6) {
       Button {
         inboxModel.toggleCompleted(todo.id)
       } label: {
-        Image(systemName: todo.isCompleted ? "checkmark.circle.fill" : "circle")
-          .font(.system(size: 12, weight: .medium))
-          .frame(width: 18, height: 18)
+        Image(systemName: todo.isCompleted ? "checkmark.circle.fill" : todo.priority.symbolName)
+          .font(.system(size: 12))
+          .frame(width: 14, height: 18)
           .contentShape(.rect)
       }
       .buttonStyle(.plain)
-      .foregroundStyle(todo.isCompleted ? Color.accentColor : Color.secondary)
+      .foregroundStyle(todo.isCompleted ? .secondary : todo.priority.color)
       .accessibilityLabel(todo.isCompleted ? "Mark incomplete" : "Mark complete")
-
-      Image(systemName: todo.priority.symbolName)
-        .font(.system(size: 12, weight: .medium))
-        .foregroundStyle(todo.priority.color)
-        .frame(width: 14, height: 18)
-        .accessibilityLabel("\(todo.priority.title) priority")
+      .accessibilityValue("\(todo.priority.title) priority")
 
       if isEditing {
         TodoInlineEditor(text: todo.text, onFinish: finishEditing)
       } else {
         Text(todo.text.rawValue)
-          .font(.system(size: 10, weight: .medium))
+          .font(Font(TodoTextInput.font))
           .foregroundStyle(todo.isCompleted ? .secondary : .primary)
           .strikethrough(todo.isCompleted)
           .fixedSize(horizontal: false, vertical: true)
+          .padding(.vertical, TodoTextInput.Mode.editing.textInset.height)
           .frame(maxWidth: .infinity, alignment: .leading)
           .contentShape(.rect)
           .onTapGesture(count: 2) {
@@ -73,13 +83,7 @@ private struct TodoRow: View {
           }
       }
     }
-    .padding(8)
-    .background(
-      Color.accentColor.opacity(isEditing ? 0.16 : 0),
-      in: .rect(cornerRadius: 7),
-    )
-    .padding(.vertical, 2)
-    .padding(.horizontal, -8)
+    .panelHighlight(isEditing)
     .contextMenu {
       Button("Edit") {
         editingID = todo.id
@@ -103,6 +107,7 @@ private struct TodoRow: View {
         inboxModel.delete(todo.id)
       }
     }
+    .panelHighlightOutset()
   }
 
   @Environment(InboxModel.self) private var inboxModel

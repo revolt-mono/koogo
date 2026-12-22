@@ -88,14 +88,14 @@ private struct PointerTracker: NSViewRepresentable {
 
 extension View {
   /// swiftui help hit-tests the whole window on every mouse move.
-  package func tooltip(_ text: String) -> some View {
+  package func tooltip(_ text: String?) -> some View {
     background(ToolTipRect(text: text).allowsHitTesting(false))
-      .accessibilityHint(text)
+      .accessibilityHint(text ?? "", isEnabled: text != nil)
   }
 }
 
 private struct ToolTipRect: NSViewRepresentable {
-  let text: String
+  let text: String?
 
   func makeNSView(context _: Context) -> NSView {
     NSView()

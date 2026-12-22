@@ -5,8 +5,8 @@ extension UsagePeriod {
   var title: String {
     switch self {
     case .today: "Today"
-    case .last7Days: "Last 7 days"
-    case .last30Days: "Last 30 days"
+    case .last7Days: "7 days"
+    case .last30Days: "30 days"
     }
   }
 }

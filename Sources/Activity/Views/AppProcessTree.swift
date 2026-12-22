@@ -4,7 +4,7 @@ struct AppProcessTree: View {
   let members: [AppProcessMember]
 
   var body: some View {
-    Grid(alignment: .trailing, horizontalSpacing: 4, verticalSpacing: 2) {
+    Grid(alignment: .trailing, horizontalSpacing: 8, verticalSpacing: 2) {
       ForEach(members.indices, id: \.self) { index in
         let member = members[index]
         GridRow {
@@ -18,8 +18,7 @@ struct AppProcessTree: View {
             Text(member.name)
               .foregroundStyle(.secondary)
           }
-          .frame(maxWidth: .infinity, alignment: .leading)
-          .padding(.trailing, 4)
+          .frame(maxWidth: .infinity, minHeight: Self.rowHeight, maxHeight: Self.rowHeight, alignment: .leading)
 
           Text(Measure(fraction: member.cpu).text)
             .foregroundStyle(.secondary)
@@ -32,6 +31,8 @@ struct AppProcessTree: View {
     }
     .monospacedDigit()
   }
+
+  private static let rowHeight: CGFloat = 11
 
   private func guide(at index: Int) -> String {
     let depth = members[index].depth

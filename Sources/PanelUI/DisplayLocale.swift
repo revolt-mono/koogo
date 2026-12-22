@@ -6,6 +6,10 @@ extension Locale {
 }
 
 extension FormatStyle where Self == Date.FormatStyle {
+  package static var displayDay: Self {
+    Date.FormatStyle(locale: .display).month(.abbreviated).day()
+  }
+
   package static func display(date: Date.FormatStyle.DateStyle, time: Date.FormatStyle.TimeStyle) -> Self {
     Date.FormatStyle(date: date, time: time, locale: .display)
   }

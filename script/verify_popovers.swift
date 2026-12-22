@@ -39,66 +39,56 @@ func waitUntil(_ description: String, _ condition: () -> Bool) {
 
 guard AXIsProcessTrusted() else { fail("Accessibility permission is required") }
 let applications = NSRunningApplication.runningApplications(withBundleIdentifier: "com.revolt.koogo")
-guard applications.count == 1, let app = applications.first else { fail("Run the signed Koogo app first") }
-let root = AXUIElementCreateApplication(app.processIdentifier)
+guard applications.count == 1 else { fail("Run the signed Koogo app first") }
+let processIdentifier = applications[0].processIdentifier
+let root = AXUIElementCreateApplication(processIdentifier)
 let source = CGEventSource(stateID: .hidSystemState)
 var eventNumber: Int64 = 1
 
-func windowCount() -> Int {
-  let windows = CGWindowListCopyWindowInfo(.optionOnScreenOnly, 0) as? [[String: Any]] ?? []
-  return windows.count(where: {
-    ($0[kCGWindowOwnerPID as String] as? NSNumber)?.int32Value == app.processIdentifier
-      && (($0[kCGWindowBounds as String] as? [String: NSNumber])?["Height"]?.doubleValue ?? 0) > 40
-  })
+func windows(_ options: CGWindowListOption = .optionOnScreenOnly) -> [[String: Any]] {
+  CGWindowListCopyWindowInfo(options, 0) as? [[String: Any]] ?? []
 }
 
-let requestedTriggers = Array(CommandLine.arguments.dropFirst())
-let triggers = requestedTriggers.isEmpty ? ["Banked reset details", "Quick Actions"] : requestedTriggers
-for name in triggers {
-  guard
-    let trigger = button(in: root, named: name),
-    let position = attribute(trigger, kAXPositionAttribute),
-    CFGetTypeID(position) == AXValueGetTypeID(),
-    let size = attribute(trigger, kAXSizeAttribute),
-    CFGetTypeID(size) == AXValueGetTypeID()
-  else { fail("Open the menu panel and wait for \(name)") }
-  var origin = CGPoint.zero
-  var dimensions = CGSize.zero
-  // swift cannot refine a core foundation type from its type id.
-  guard
-    AXValueGetValue(position as! AXValue, .cgPoint, &origin),
-    AXValueGetValue(size as! AXValue, .cgSize, &dimensions)
-  else { fail("Invalid trigger frame for \(name)") }
-  let point = CGPoint(x: origin.x + dimensions.width / 2, y: origin.y + dimensions.height / 2)
-  guard
-    let move = CGEvent(
-      mouseEventSource: source,
-      mouseType: .mouseMoved,
-      mouseCursorPosition: point,
-      mouseButton: .left,
-    )
-  else { fail("Could not create mouse event") }
-  move.post(tap: .cghidEventTap)
+func isOwned(_ window: [String: Any]) -> Bool {
+  (window[kCGWindowOwnerPID as String] as? NSNumber)?.int32Value == processIdentifier
+}
 
-  func click(count: Int) {
-    eventNumber += 1
-    for type in [CGEventType.leftMouseDown, .leftMouseUp] {
-      guard
-        let event = CGEvent(
-          mouseEventSource: source,
-          mouseType: type,
-          mouseCursorPosition: point,
-          mouseButton: .left,
-        )
-      else { fail("Could not create click event") }
-      event.setIntegerValueField(.mouseEventClickState, value: Int64(count))
-      event.setIntegerValueField(.mouseEventNumber, value: eventNumber)
-      event.post(tap: .cghidEventTap)
-      Thread.sleep(forTimeInterval: 0.01)
-    }
+func frame(of window: [String: Any]) -> CGRect {
+  (window[kCGWindowBounds as String] as? NSDictionary).flatMap { CGRect(dictionaryRepresentation: $0) } ?? .zero
+}
+
+func panelWindows() -> [[String: Any]] {
+  windows().filter { isOwned($0) && frame(of: $0).height > 40 }
+}
+
+let openWindows = panelWindows()
+guard openWindows.count == 1 else { fail("Open the menu panel and close every other Koogo window") }
+let panel = openWindows[0][kCGWindowNumber as String] as? Int
+
+struct Trigger {
+  init(named name: String) {
+    guard
+      let button = button(in: root, named: name),
+      let position = attribute(button, kAXPositionAttribute),
+      CFGetTypeID(position) == AXValueGetTypeID(),
+      let size = attribute(button, kAXSizeAttribute),
+      CFGetTypeID(size) == AXValueGetTypeID()
+    else { fail("Open the menu panel and wait for \(name)") }
+    var origin = CGPoint.zero
+    var dimensions = CGSize.zero
+    // swift cannot refine a core foundation type from its type id.
+    guard
+      AXValueGetValue(position as! AXValue, .cgPoint, &origin),
+      AXValueGetValue(size as! AXValue, .cgSize, &dimensions)
+    else { fail("Invalid trigger frame for \(name)") }
+    self.name = name
+    center = CGPoint(x: origin.x + dimensions.width / 2, y: origin.y + dimensions.height / 2)
   }
 
-  func isPresented() -> Bool {
+  let name: String
+  let center: CGPoint
+
+  var isPresented: Bool {
     guard
       let current = button(in: root, named: name),
       let value = attribute(current, kAXValueAttribute) as? String,
@@ -107,38 +97,79 @@ for name in triggers {
     return value == "Expanded"
   }
 
-  func assertPresentation(_ expected: Bool) {
-    waitUntil("\(name) stopped responding without pointer movement (expected expanded: \(expected))") {
-      isPresented() == expected && windowCount() == (expected ? 2 : 1)
+  func click(count: Int) {
+    // a popover can cover a trigger with buttons that act on the system.
+    let topmost = windows([.optionOnScreenOnly, .excludeDesktopElements]).first { frame(of: $0).contains(center) }
+    guard topmost?[kCGWindowNumber as String] as? Int == panel else { fail("Another window covers \(name)") }
+    if CGEvent(source: nil)?.location != center {
+      post(.mouseMoved)
+    }
+    eventNumber += 1
+    for type in [CGEventType.leftMouseDown, .leftMouseUp] {
+      post(type) {
+        $0.setIntegerValueField(.mouseEventClickState, value: Int64(count))
+        $0.setIntegerValueField(.mouseEventNumber, value: eventNumber)
+      }
     }
   }
 
-  if isPresented() {
-    click(count: 1)
+  func assertPresentation(_ expected: Bool) {
+    waitUntil("\(name) stopped responding (expected expanded: \(expected))") {
+      isPresented == expected && panelWindows().count == (expected ? 2 : 1)
+    }
   }
-  assertPresentation(false)
+
+  private func post(_ type: CGEventType, configure: (CGEvent) -> Void = { _ in }) {
+    guard
+      let event = CGEvent(mouseEventSource: source, mouseType: type, mouseCursorPosition: center, mouseButton: .left)
+    else { fail("Could not create mouse event") }
+    configure(event)
+    event.post(tap: .cghidEventTap)
+    Thread.sleep(forTimeInterval: 0.01)
+  }
+}
+
+let requestedTriggers = Array(CommandLine.arguments.dropFirst())
+let defaultTriggers = ["Codex Today model usage", "Codex 7 days model usage", "Banked reset details"]
+let triggers = (requestedTriggers.isEmpty ? defaultTriggers : requestedTriggers).map(Trigger.init(named:))
+for trigger in triggers {
+  trigger.assertPresentation(false)
   var expected = false
   // native multi-clicks exercise a regression that accessibility presses and single clicks miss.
   for count in 1...6 {
-    click(count: count)
+    trigger.click(count: count)
     expected.toggle()
-    assertPresentation(expected)
+    trigger.assertPresentation(expected)
   }
   for length in [3, 4, 7, 8] {
     for count in 1...length {
-      click(count: count)
+      trigger.click(count: count)
       expected.toggle()
       Thread.sleep(forTimeInterval: 0.035)
     }
-    assertPresentation(expected)
-    click(count: length + 1)
+    trigger.assertPresentation(expected)
+    trigger.click(count: length + 1)
     expected.toggle()
-    assertPresentation(expected)
+    trigger.assertPresentation(expected)
   }
   if expected {
-    click(count: 1)
+    trigger.click(count: 1)
   }
-  assertPresentation(false)
+  trigger.assertPresentation(false)
   // swiftlint:disable:next no_direct_standard_out_logs
-  print("\(name): multi-click and burst input passed")
+  print("\(trigger.name): multi-click and burst input passed")
+}
+
+for (first, second) in zip(triggers, triggers.dropFirst()) {
+  for (open, next) in [(first, second), (second, first)] {
+    open.click(count: 1)
+    open.assertPresentation(true)
+    next.click(count: 1)
+    next.assertPresentation(true)
+    guard !open.isPresented else { fail("\(open.name) stayed open") }
+    next.click(count: 1)
+    next.assertPresentation(false)
+  }
+  // swiftlint:disable:next no_direct_standard_out_logs
+  print("\(first.name) <-> \(second.name): switching passed")
 }

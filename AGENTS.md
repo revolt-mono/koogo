@@ -18,7 +18,7 @@ all `swift` commands require `DEVELOPER_DIR=/Applications/Xcode-beta.app/Content
 - `KoogoApp` starts models; no launch effects in init.
 - outcomes that must outlive their initiating view belong in model state, not return values.
 - default to swiftui primitives. appkit only when swiftui lacks a clean solution. hand-roll ui components only on request.
-- structural spacing and padding: 4pt grid. 2pt increments only for compact internals. typography independent of grid.
+- spacing and padding steps: 2, 4, 6, 8, 10, 12, 14, 16, 20, 24, 32. insets that clear an element follow its size. typography independent of scale.
 
 ## tests
 

@@ -16,8 +16,6 @@ struct TodoInlineEditor: View {
       onCancel: { onFinish(nil) },
     )
     .frame(maxWidth: .infinity)
-    // the field grows into the icon gap so the text itself stays where the label was.
-    .padding(.horizontal, -TodoTextInput.Mode.editing.textInset.width)
     // textkit places the baseline half a point below where swiftui draws the same label.
     .offset(y: -0.5)
     .onMouseDownOutside { _ in onFinish(nil) }

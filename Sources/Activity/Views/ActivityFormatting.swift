@@ -44,13 +44,23 @@ extension CPUCores {
 }
 
 extension BatteryState.Supply {
-  var summary: String {
+  var label: String {
     switch self {
-    case .charging(let timeToFull?): "charging · \(timeToFull.formatted(.batteryEstimate)) to full"
-    case .charging(nil): "charging"
-    case .external: "on power"
-    case .discharging(let timeToEmpty?): "\(timeToEmpty.formatted(.batteryEstimate)) left"
-    case .discharging(nil): "on battery"
+    case .charging(_?): "To full"
+    case .discharging(_?): "Time left"
+    case .charging(nil),
+         .external,
+         .discharging(nil): "Power"
+    }
+  }
+
+  var value: String {
+    switch self {
+    case .charging(let estimate?),
+         .discharging(let estimate?): estimate.formatted(.batteryEstimate)
+    case .charging(nil): "Charging"
+    case .external: "Adapter"
+    case .discharging(nil): "Battery"
     }
   }
 }

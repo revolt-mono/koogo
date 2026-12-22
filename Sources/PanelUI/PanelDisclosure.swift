@@ -20,7 +20,12 @@ extension NSEvent {
 }
 
 package struct PanelDisclosure<Label: View, Content: View>: View {
-  package init(@ContentBuilder label: @escaping (Bool) -> Label, @ContentBuilder content: @escaping () -> Content) {
+  package init(
+    arrowEdge: Edge = .trailing,
+    @ContentBuilder label: @escaping (Bool) -> Label,
+    @ContentBuilder content: @escaping () -> Content,
+  ) {
+    self.arrowEdge = arrowEdge
     self.label = label
     self.content = content
   }
@@ -35,14 +40,28 @@ package struct PanelDisclosure<Label: View, Content: View>: View {
     .buttonStyle(.plain)
     .accessibilityValue(isPresented ? "Expanded" : "Collapsed")
     .onLocalEvent([.leftMouseDown, .leftMouseUp]) { event, view in
-      event.independentClick(in: view)
+      // the press that dismissed the popover would otherwise reach the button and reopen it.
+      event.timestamp == dismissedAt && event.isInside(view) ? nil : event.independentClick(in: view)
     }
-    .popover(isPresented: $isPresented, arrowEdge: .trailing) {
+    .onGeometryChange(for: CGRect.self) { [arrowEdge] geometry in
+      let bounds = CGRect(origin: .zero, size: geometry.size)
+      guard arrowEdge == .trailing else { return bounds }
+      // appkit swallows clicks inside the anchor, so the anchor must not cover neighboring buttons.
+      let cardEdge = PanelLayout.width - PanelLayout.inset - geometry.frame(in: .panelPage).minX
+      return CGRect(x: cardEdge - 1, y: 0, width: 1, height: bounds.height)
+    } action: {
+      anchor = $0
+    }
+    .popover(
+      isPresented: Binding(get: { isPresented }, set: didSetPresentation),
+      attachmentAnchor: .rect(.rect(anchor)),
+      arrowEdge: arrowEdge,
+    ) {
       content()
-        .font(.system(size: 11, weight: .medium))
+        .font(.panelCaption)
         .frame(width: 264, alignment: .leading)
         .fixedSize(horizontal: false, vertical: true)
-        .padding(16)
+        .padding(PanelLayout.popoverInset)
     }
     .onScrollVisibilityChange(threshold: 0.1) { isVisible in
       if !isVisible {
@@ -55,7 +74,15 @@ package struct PanelDisclosure<Label: View, Content: View>: View {
   }
 
   @State private var isPresented = false
+  @State private var dismissedAt: TimeInterval?
+  @State private var anchor = CGRect.zero
 
+  private let arrowEdge: Edge
   private let label: (Bool) -> Label
   private let content: () -> Content
+
+  private func didSetPresentation(_ isPresented: Bool) {
+    self.isPresented = isPresented
+    dismissedAt = isPresented ? nil : NSApp.currentEvent?.timestamp
+  }
 }

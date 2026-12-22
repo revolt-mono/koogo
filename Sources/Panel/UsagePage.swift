@@ -1,7 +1,6 @@
 import KoogoCore
 import PanelUI
 import Providers
-import QuickActions
 import Quota
 import SwiftUI
 import Usage
@@ -17,13 +16,10 @@ struct UsagePage: View {
     let dueQuota = isShown ? quotaProviders : awaitedQuota
     PanelPageContent(value: awaitedQuota.isEmpty ? usageModel.snapshot : nil, loadingText: "Loading…") { snapshot in
       VStack(spacing: Self.cardsGapExcludingScrollMargin) {
-        VStack(spacing: Self.headerGap) {
-          UsageSummaryView(summary: snapshot.summary)
-
-          QuickActionsControl()
-        }
-        .padding(.horizontal, PanelLayout.inset)
-        .onGeometryChange(for: CGFloat.self, of: \.size.height) { headerHeight = $0 }
+        UsageSummaryView(summary: snapshot.summary)
+          .padding(.horizontal, PanelLayout.inset + PanelLayout.cardInset)
+          .padding(.top, PanelLayout.gap)
+          .onGeometryChange(for: CGFloat.self, of: \.size.height) { headerHeight = $0 }
 
         ProviderCards(
           cards: preferences.order.compactMap { provider in
@@ -41,8 +37,7 @@ struct UsagePage: View {
     }
   }
 
-  private static let headerGap: CGFloat = 20
-  private static let cardsGapExcludingScrollMargin = headerGap - PanelLayout.pageScrollMargins.top
+  private static let cardsGapExcludingScrollMargin = 16 - PanelLayout.pageScrollMargins.top
 
   @Environment(ProviderPreferences.self) private var preferences
   @Environment(UsageModel.self) private var usageModel
@@ -58,7 +53,7 @@ private struct ProviderCards: View {
     let margins = PanelLayout.pageScrollMargins
 
     ScrollView {
-      VStack(spacing: PanelLayout.gap) {
+      VStack(spacing: PanelLayout.sectionGap) {
         ForEach(cards, id: \.provider) { card in
           let quota = card.provider.quota
           ProviderUsageCard(
