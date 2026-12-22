@@ -1,22 +1,5 @@
 import Foundation
 
-/// the logged model identifier, prefixed with `provider/model` for pi.
-struct ModelID: RawRepresentable, Hashable, Comparable, Sendable, Encodable, ExpressibleByStringLiteral {
-  init(rawValue: String) {
-    self.rawValue = rawValue
-  }
-
-  init(stringLiteral value: String) {
-    rawValue = value
-  }
-
-  let rawValue: String
-
-  static func <(lhs: Self, rhs: Self) -> Bool {
-    lhs.rawValue < rhs.rawValue
-  }
-}
-
 struct UsageRecord: Sendable {
   let timestamp: Date
   let processedTokens: UInt64

@@ -111,7 +111,7 @@ struct UsageAggregationTests {
 extension UsageAggregationTests {
   @Test
   func `model breakdowns partition rolling periods for supported providers`() throws {
-    let rows: [(String, String, UInt64)] = [
+    let rows: [(String, ModelID, UInt64)] = [
       ("2026-08-25T12:00:00Z", "model-a", 10),
       ("2026-08-25T12:00:00Z", "model-b", 20),
       ("2026-08-24T12:00:00Z", "model-a", 30),
@@ -149,18 +149,18 @@ extension UsageAggregationTests {
 
   @Test
   func `model breakdowns sort by cost then identity instead of display name`() throws {
+    let first = ModelID.routed(provider: "b", model: "first")
+    let second = ModelID.routed(provider: "a", model: "second")
+    let third = ModelID.routed(provider: "c", model: "third")
     let records = [
-      UsageRecord.stub(model: "b/first", processedTokens: 30, costUSD: 1),
-      UsageRecord.stub(model: "a/second", processedTokens: 10, costUSD: 1),
-      UsageRecord.stub(model: "c/third", processedTokens: 20, costUSD: 2),
+      UsageRecord.stub(model: first, processedTokens: 30, costUSD: 1),
+      UsageRecord.stub(model: second, processedTokens: 10, costUSD: 1),
+      UsageRecord.stub(model: third, processedTokens: 20, costUSD: 2),
     ]
-    let catalog = PiModelCatalog(home: nil)
     for ordered in [records, records.reversed()] {
-      let snapshot = makeSnapshot(records: [.piAgent: ordered]) { model, _ in
-        catalog.name(of: model) ?? model.rawValue
-      }
+      let snapshot = makeSnapshot(records: [.piAgent: ordered])
       let models = try #require(snapshot.providers[.piAgent]?.periods[.today].models)
-      #expect(models.map(\.id) == ["c/third", "a/second", "b/first"])
+      #expect(models.map(\.id) == [third, second, first])
       #expect(models.map(\.modelName) == ["third", "second", "first"])
     }
   }
@@ -183,7 +183,7 @@ extension UsageAggregationTests {
   private func makeSnapshot(
     records: [Provider: [UsageRecord]],
     intervals: UsagePeriodIntervals = UsagePeriodIntervals(containing: UsageFixture.timestamp, calendar: UsageFixture.calendar),
-    modelName: (ModelID, Provider) -> String = { model, _ in model.rawValue },
+    modelName: (ModelID, Provider) -> String = { model, _ in model.name },
   ) -> UsageSnapshot {
     UsageAggregation(records: records, intervals: intervals).snapshot(modelName: modelName)
   }
@@ -191,7 +191,7 @@ extension UsageAggregationTests {
 
 extension UsageRecord {
   fileprivate static func stub(
-    model: String? = nil,
+    model: ModelID? = nil,
     processedTokens: UInt64,
     costUSD: Decimal,
     at eventDate: Date = UsageFixture.timestamp,
@@ -203,7 +203,7 @@ extension UsageRecord {
       timestamp: eventDate,
       processedTokens: processedTokens,
       cost: cost,
-      model: model.map { ModelID(rawValue: $0) },
+      model: model,
     )
   }
 }

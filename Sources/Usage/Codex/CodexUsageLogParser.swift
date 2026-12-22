@@ -13,7 +13,7 @@ struct CodexUsageLogParser: UsageLogParser {
       guard let name = name?.nonEmpty else {
         throw MalformedUsageRecord()
       }
-      model = ModelID(rawValue: name)
+      model = .named(name)
       return nil
 
     case .tokenUsage(let timestamp, let payload):

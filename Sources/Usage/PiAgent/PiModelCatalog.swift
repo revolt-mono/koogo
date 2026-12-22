@@ -3,38 +3,30 @@ import KoogoCore
 import os
 
 struct PiModelCatalog: Sendable {
-  init(home: URL?) {
-    guard let home else {
-      names = [:]
-      return
-    }
+  init(home: URL) {
     var names = [ModelID: String]()
     let stored = Self.decode([String: StoredProvider].self, at: home.appending(path: "models-store.json")) ?? [:]
     for (provider, configuration) in stored {
       for model in configuration.models {
-        names[Self.modelID(provider: provider, model: model.id)] = model.name
+        names[.routed(provider: provider, model: model.id)] = model.name
       }
     }
     let custom = Self.decode(CustomModels.self, at: home.appending(path: "models.json"), allowsJSON5: true)
     for (provider, configuration) in custom?.providers ?? [:] {
       for model in configuration.models ?? [] {
-        names[Self.modelID(provider: provider, model: model.id)] = model.name ?? model.id
+        names[.routed(provider: provider, model: model.id)] = model.name ?? model.id
       }
       for (model, override) in configuration.modelOverrides ?? [:] {
         if let name = override.name {
-          names[Self.modelID(provider: provider, model: model)] = name
+          names[.routed(provider: provider, model: model)] = name
         }
       }
     }
     self.names = names
   }
 
-  static func modelID(provider: String, model: String) -> ModelID {
-    ModelID(rawValue: "\(provider)/\(model)")
-  }
-
   func name(of model: ModelID) -> String? {
-    names[model] ?? model.rawValue.split(separator: "/", maxSplits: 1).last.map(String.init)
+    names[model]
   }
 
   private struct StoredModel: Decodable {

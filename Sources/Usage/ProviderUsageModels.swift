@@ -37,7 +37,6 @@ struct ProviderUsageModels: View {
             ForEach(usage.models) { model in
               ModelUsageRow(
                 model: model,
-                detail: model.detail(billedBy: provider),
                 share: model.usage.cost.share(of: usage.total.cost),
               )
             }
@@ -56,7 +55,6 @@ private struct ModelUsageRow: View {
   static let height: CGFloat = 33
 
   let model: ModelUsageSnapshot
-  let detail: String
   let share: Decimal
 
   var body: some View {
@@ -75,7 +73,7 @@ private struct ModelUsageRow: View {
         .frame(height: 14)
 
         HStack(spacing: 12) {
-          Text(detail)
+          Text(model.detail)
 
           Spacer(minLength: 0)
 
@@ -98,10 +96,13 @@ private struct ModelUsageRow: View {
 }
 
 extension ModelUsageSnapshot {
-  fileprivate func detail(billedBy provider: Provider) -> String {
+  fileprivate var detail: String {
     let tokens = "\(usage.processedTokens.formatted(.compactTokens)) tokens"
-    guard provider == .piAgent, let route = id?.rawValue.split(separator: "/").first else { return tokens }
-    return "\(route) · \(tokens)"
+    return if case .routed(let provider, _) = id {
+      "\(provider) · \(tokens)"
+    } else {
+      tokens
+    }
   }
 }
 

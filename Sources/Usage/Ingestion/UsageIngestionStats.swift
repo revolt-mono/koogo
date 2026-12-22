@@ -29,7 +29,7 @@ struct UsageIngestionStats: Sendable, Encodable {
       Logger.usage.warning("dropped malformed lines: \(counts, privacy: .public)")
     }
     if !unpricedModels.isEmpty {
-      let models = unpricedModels.map(\.rawValue).joined(separator: ",")
+      let models = unpricedModels.map(\.description).joined(separator: ",")
       Logger.usage.warning("dropped events without a price: \(models, privacy: .public)")
     }
   }

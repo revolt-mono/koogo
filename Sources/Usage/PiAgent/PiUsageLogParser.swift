@@ -37,7 +37,7 @@ private struct PiEntry: Decodable {
       case "usage":
         // usage entries bill model calls outside the conversation, such as cache warming.
         try entry.decode(Usage.self, forKey: .usage).record(
-          model: PiModelCatalog.modelID(
+          model: Self.route(
             provider: try entry.decode(String.self, forKey: .provider),
             model: try entry.decode(String.self, forKey: .model),
           ),
@@ -71,7 +71,7 @@ private struct PiEntry: Decodable {
         guard let provider, let model else {
           throw MalformedUsageRecord()
         }
-        billedModel = PiModelCatalog.modelID(provider: provider, model: model)
+        billedModel = PiEntry.route(provider: provider, model: model)
 
       case "toolResult":
         billedModel = nil
@@ -104,6 +104,10 @@ private struct PiEntry: Decodable {
 
   let id: String?
   let billed: UsageRecord?
+
+  static func route(provider: String, model: String) -> ModelID? {
+    provider.isEmpty || model.isEmpty ? nil : .routed(provider: provider, model: model)
+  }
 
   private enum CodingKeys: CodingKey {
     case type

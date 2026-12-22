@@ -116,7 +116,7 @@ struct ClaudeUsageTests {
       var parser = ClaudeUsageLogParser()
       let outcome = try parser.parse(ClaudeLog.assistant(model: model, usage: usage))
 
-      #expect(outcome?.unpricedModel == ModelID(rawValue: model))
+      #expect(outcome?.unpricedModel == .named(model))
     }
   }
 
@@ -183,8 +183,8 @@ struct ClaudeUsageTests {
       ("claude-haiku-5-5", standard, "0.2425"),
       ("claude-haiku-5-5", usInference, "0.26675"),
     ] {
-      let quote = try #require(ClaudeUsagePricing.quote(model: ModelID(rawValue: model), usage: usage), "\(model)")
-      #expect(quote.model == ModelID(rawValue: model))
+      let quote = try #require(ClaudeUsagePricing.quote(model: .named(model), usage: usage), "\(model)")
+      #expect(quote.model == .named(model))
       #expect(quote.cost.usd == Decimal(string: expectedUSD), "\(model)")
     }
   }

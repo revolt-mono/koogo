@@ -72,9 +72,10 @@ private struct DailyUsage {
       let usage = usageByDay[days].reduce(UsagePeriodSnapshot(), +)
       guard !usage.isEmpty else { return nil }
       return ModelUsageSnapshot(id: model, modelName: model.map(name) ?? "Unattributed", usage: usage)
-    }.sorted { lhs, rhs in
+    }
+    .sorted { lhs, rhs in
       if lhs.usage.cost == rhs.usage.cost {
-        (lhs.id?.rawValue ?? "") < (rhs.id?.rawValue ?? "")
+        (lhs.id ?? "") < (rhs.id ?? "")
       } else {
         lhs.usage.cost > rhs.usage.cost
       }

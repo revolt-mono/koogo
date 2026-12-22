@@ -194,8 +194,8 @@ struct CodexUsageTests {
       ("gpt-5.4-mini", shortWithoutWrites, "0.165"),
       ("gpt-5.4-mini", longWithoutWrites, "0.18150075"),
     ] {
-      let quote = try #require(CodexUsagePricing.quote(model: ModelID(rawValue: model), tokens: tokens), "\(model)")
-      #expect(quote.model == ModelID(rawValue: model))
+      let quote = try #require(CodexUsagePricing.quote(model: .named(model), tokens: tokens), "\(model)")
+      #expect(quote.model == .named(model))
       #expect(quote.cost.usd == Decimal(string: expectedUSD), "\(model)")
     }
   }

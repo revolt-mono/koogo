@@ -3,7 +3,7 @@ import KoogoCore
 
 struct UsageModelNames: Sendable {
   init(providers: [Provider], under root: URL) {
-    piCatalog = PiModelCatalog(home: providers.contains(.piAgent) ? Provider.piAgent.home(under: root) : nil)
+    piCatalog = providers.contains(.piAgent) ? PiModelCatalog(home: Provider.piAgent.home(under: root)) : nil
   }
 
   func name(of model: ModelID, billedBy provider: Provider) -> String {
@@ -11,10 +11,10 @@ struct UsageModelNames: Sendable {
       switch provider {
       case .codex: CodexUsagePricing.displayName(of: model)
       case .claude: ClaudeUsagePricing.displayName(of: model)
-      case .piAgent: piCatalog.name(of: model)
+      case .piAgent: piCatalog?.name(of: model)
       }
-    return name ?? model.rawValue
+    return name ?? model.name
   }
 
-  private let piCatalog: PiModelCatalog
+  private let piCatalog: PiModelCatalog?
 }

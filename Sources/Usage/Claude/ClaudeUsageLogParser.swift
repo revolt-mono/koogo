@@ -18,7 +18,7 @@ struct ClaudeUsageLogParser: UsageLogParser {
     guard
       let messageID = message.id?.nonEmpty,
       let requestID = reply.requestID?.nonEmpty,
-      let model = message.model?.nonEmpty.map(ModelID.init(rawValue:)),
+      let model = message.model?.nonEmpty.map(ModelID.named),
       let timestamp = reply.timestamp
     else {
       throw MalformedUsageRecord()

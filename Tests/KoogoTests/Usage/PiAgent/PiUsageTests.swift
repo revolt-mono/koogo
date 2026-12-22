@@ -29,7 +29,7 @@ struct PiUsageTests {
     #expect(event.record.timestamp == UsageFixture.timestamp)
     #expect(event.record.processedTokens == 100)
     #expect(event.record.cost.usd == Decimal(string: "0.125"))
-    #expect(event.record.model == "provider/model-a")
+    #expect(event.record.model == .routed(provider: "provider", model: "model-a"))
     let free = PiLog.assistant(id: "free", parentID: "first", model: "model-a", usage: PiLog.usage(input: 0, cost: "0"))
     try #expect(parser.parse(free) == nil)
   }
@@ -66,7 +66,19 @@ struct PiUsageTests {
 
     #expect(event.record.processedTokens == 91)
     #expect(event.record.cost.usd == Decimal(string: "0.009"))
-    #expect(event.record.model == "provider/model-b")
+    #expect(event.record.model == .routed(provider: "provider", model: "model-b"))
+  }
+
+  @Test
+  func `parser keeps the cost of a reply with a blank provider or model`() throws {
+    var parser = PiUsageLogParser()
+    let reply = PiLog.assistant(id: "reply", parentID: nil, model: "model-a", usage: PiLog.usage(input: 1, cost: "0.01"))
+
+    for name in ["provider", "model-a"] {
+      let record = try #require(parser.parse(reply.replacing(":\"\(name)\"", with: ":\"\""))?.event).record
+      #expect(record.cost.usd == Decimal(string: "0.01"), "\(name)")
+      #expect(record.model == nil, "\(name)")
+    }
   }
 
   @Test
@@ -109,9 +121,9 @@ struct PiUsageTests {
     let catalog = PiModelCatalog(home: workspace.home(of: .piAgent))
 
     let names = ["model-a", "model-b", "unnamed", "unknown"].map {
-      catalog.name(of: PiModelCatalog.modelID(provider: "provider", model: $0))
+      catalog.name(of: .routed(provider: "provider", model: $0))
     }
-    #expect(names == ["Readable Model A", "Preferred Model B", "unnamed", "unknown"])
+    #expect(names == ["Readable Model A", "Preferred Model B", "unnamed", nil])
   }
 
   @Test
@@ -125,7 +137,11 @@ struct PiUsageTests {
     #expect(snapshot.todayTokens(.piAgent) == 210)
     #expect(snapshot.providers[.piAgent]?.periods[.today].total.cost.usd == Decimal(string: "0.21"))
     let models = try #require(snapshot.providers[.piAgent]?.periods[.today].models)
-    #expect(models.map(\.id) == [nil, "provider/model-a", "provider/model-b"])
+    #expect(models.map(\.id) == [
+      nil,
+      .routed(provider: "provider", model: "model-a"),
+      .routed(provider: "provider", model: "model-b"),
+    ])
     #expect(models.map(\.modelName) == ["Unattributed", "Readable Model A", "Preferred Model B"])
     #expect(models.map(\.usage.processedTokens) == [150, 30, 30])
     #expect(models.map(\.usage.cost.usd) == [Decimal(string: "0.15"), Decimal(string: "0.03"), Decimal(string: "0.03")])
@@ -238,6 +254,20 @@ struct PiUsageTests {
   }
 
   @Test
+  func `slashes in provider and model names keep their routes apart`() async throws {
+    let usage = PiLog.usage(input: 10, cost: "0.01")
+    let lines = [("acme/proxy", "gpt"), ("acme", "proxy/gpt")].map { provider, model in
+      PiLog.assistant(id: model, parentID: nil, model: model, usage: usage)
+        .replacing(#""provider":"provider""#, with: #""provider":"\#(provider)""#)
+    }
+    try workspace.write(lines.joined(separator: "\n") + "\n", to: workspace.piSessions.appending(path: "session.jsonl"))
+
+    let snapshot = await workspace.makePipeline().report(providers: [.piAgent]).snapshot
+
+    #expect(snapshot.providers[.piAgent]?.periods[.today].models.map(\.modelName) == ["proxy/gpt", "gpt"])
+  }
+
+  @Test
   func `pi records in any layout pass through until a billed reply`() throws {
     var parser = PiUsageLogParser()
     let records = [
@@ -262,7 +292,7 @@ struct PiUsageTests {
       )?.event
     )
 
-    #expect(event.record.model == "provider/model-a")
+    #expect(event.record.model == .routed(provider: "provider", model: "model-a"))
   }
 
   private let workspace: UsageTestWorkspace
