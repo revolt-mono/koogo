@@ -10,16 +10,21 @@ struct ParsedLog: Sendable {
     var parser = file.root.parser.init()
     var events = [UsageEvent]()
     var droppedInput = DroppedInput()
-    try LogFile.forEachLine(at: file.path) { line in
-      do {
-        switch try parser.parse(line) {
-        case .event(let event): events.append(event)
-        case .unpricedModel(let model, let timestamp): droppedInput.noteUnpricedModel(model, at: timestamp)
-        case nil: break
+    do {
+      try LogFile.forEachLine(at: file.path) { line in
+        do {
+          switch try parser.parse(line) {
+          case .event(let event): events.append(event)
+          case .unpricedModel(let model, let timestamp): droppedInput.noteUnpricedModel(model, at: timestamp)
+          case nil: break
+          }
+        } catch {
+          droppedInput.noteMalformedLine()
         }
-      } catch {
-        droppedInput.noteMalformedLine()
       }
+    } catch is LogFile.DamagedArchive {
+      // rereading an unchanged archive cannot recover more, so the decoded lines stay tracked.
+      droppedInput.noteMalformedLine()
     }
     events.keepLatestRevisions()
     // appending leaves up to twice the room the events need, and a copy of the whole array shares that buffer.

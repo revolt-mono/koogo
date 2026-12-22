@@ -11,6 +11,7 @@ struct UsageIngestionStats: Sendable, Encodable {
   let logRoots: [LogRoot]
   let trackedFiles: EnumMap<Provider, Int>
   let events: EnumMap<Provider, Int>
+  let unreadablePaths: EnumMap<Provider, Int>
   let malformedLines: EnumMap<Provider, Int>
   let unpricedModels: [ModelID]
 
@@ -23,10 +24,11 @@ struct UsageIngestionStats: Sendable, Encodable {
       duration=\(duration, privacy: .public)
       """
     )
-    let malformed = malformedLines.entries.filter { $0.value > 0 }
-    if !malformed.isEmpty {
-      let counts = malformed.map { "\($0.key.rawValue)=\($0.value)" }.sorted().joined(separator: ",")
-      Logger.usage.warning("dropped malformed lines: \(counts, privacy: .public)")
+    for (kind, counts) in [("unreadable paths", unreadablePaths), ("malformed lines", malformedLines)] {
+      let dropped = counts.entries.filter { $0.value > 0 }.map { "\($0.key.rawValue)=\($0.value)" }
+      if !dropped.isEmpty {
+        Logger.usage.warning("dropped \(kind, privacy: .public): \(dropped.joined(separator: ","), privacy: .public)")
+      }
     }
     if !unpricedModels.isEmpty {
       let models = unpricedModels.map(\.description).joined(separator: ",")

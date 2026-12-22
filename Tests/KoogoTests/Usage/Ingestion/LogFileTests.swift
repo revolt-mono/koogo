@@ -27,10 +27,12 @@ struct LogFileTests {
     try FileManager.default.setAttributes([.posixPermissions: 0], ofItemAtPath: log.path)
     let unreadable = await pipeline.report()
     #expect(unreadable.ingestion.trackedFiles[.codex] == 0)
+    #expect(unreadable.ingestion.unreadablePaths == [.codex: 1, .claude: 0, .piAgent: 0])
 
     try FileManager.default.setAttributes([.posixPermissions: 0o644], ofItemAtPath: log.path)
     let readable = await pipeline.report()
     #expect(readable.ingestion.events[.codex] == 2)
+    #expect(readable.ingestion.unreadablePaths[.codex] == 0)
   }
 
   @Test
@@ -45,6 +47,7 @@ struct LogFileTests {
 
     #expect(report.ingestion.trackedFiles[.codex] == 2)
     #expect(report.ingestion.events[.codex] == 1)
+    #expect(report.ingestion.malformedLines == [.codex: 1, .claude: 0, .piAgent: 0], "the damaged archive is reported")
     #expect(report.snapshot.todayTokens(.codex) == 120)
   }
 

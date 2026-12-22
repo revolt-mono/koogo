@@ -110,6 +110,19 @@ struct UsageLogDiscoveryTests {
   }
 
   @Test
+  func `a directory that cannot be opened is reported while a missing root is not`() async throws {
+    let locked = workspace.codexSessions.appending(path: "2026", directoryHint: .isDirectory)
+    try workspace.write(CodexLog.session(input: 100, output: 20), to: locked.appending(path: "session.jsonl"))
+    try FileManager.default.removeItem(at: workspace.codexArchivedSessions)
+    try FileManager.default.setAttributes([.posixPermissions: 0], ofItemAtPath: locked.path)
+    defer { try? FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: locked.path) }
+
+    let report = await workspace.makePipeline().report()
+
+    #expect(report.ingestion.unreadablePaths == [.codex: 1, .claude: 0, .piAgent: 0])
+  }
+
+  @Test
   func `hidden files and directories are not scanned`() async throws {
     try workspace.write(
       CodexLog.session(input: 100, output: 20, response: "cached"),

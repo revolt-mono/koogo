@@ -1,5 +1,6 @@
 import Darwin
 import KoogoCore
+import System
 
 struct DiscoveredLog: Sendable {
   let root: UsageLogRoot
@@ -12,11 +13,11 @@ struct UsageLogRoot: Sendable {
   let path: String
   let parser: any UsageLogParser.Type
 
-  func forEachLog(_ body: (DiscoveredLog) -> Void) {
+  func forEachLog(_ body: (Result<DiscoveredLog, Errno>) -> Void) {
     var paths: [UnsafeMutablePointer<CChar>?] = [strdup(path), nil]
     defer { free(paths[0]) }
     guard let stream = fts_open(&paths, FTS_PHYSICAL | FTS_NOCHDIR | FTS_COMFOLLOW, nil) else {
-      return
+      return body(.failure(Errno(rawValue: errno)))
     }
     defer { fts_close(stream) }
     while let entry = fts_read(stream) {
@@ -30,13 +31,17 @@ struct UsageLogRoot: Sendable {
         }
         continue
       }
+      if [FTS_DNR, FTS_ERR, FTS_NS].contains(info) {
+        body(.failure(Errno(rawValue: entry.pointee.fts_errno)))
+        continue
+      }
       guard info == FTS_F, let metadata = UsageFileMetadata(status) else {
         continue
       }
       let path = String(cString: entry.pointee.fts_path)
       // codex compresses rollouts a week after their last write.
       if path.hasSuffix(".jsonl") || path.hasSuffix(".jsonl.zst") {
-        body(DiscoveredLog(root: self, path: path, metadata: metadata))
+        body(.success(DiscoveredLog(root: self, path: path, metadata: metadata)))
       }
     }
   }

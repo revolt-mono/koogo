@@ -2,7 +2,12 @@ import Foundation
 import KoogoCore
 
 struct UsageIngestion {
-  init(roots: [UsageIngestionStats.LogRoot], logs: [String: ParsedLog], since windowStart: Date) {
+  init(
+    roots: [UsageIngestionStats.LogRoot],
+    logs: [String: ParsedLog],
+    unreadable: EnumMap<Provider, Int>,
+    since windowStart: Date,
+  ) {
     // path order makes an exact tie between logs keep the first path's copy.
     let ordered = logs.sorted { $0.key < $1.key }.lazy.map(\.value)
     let grouped = Dictionary(grouping: ordered, by: \.provider)
@@ -26,6 +31,7 @@ struct UsageIngestion {
       logRoots: roots,
       trackedFiles: EnumMap { grouped[$0]?.count ?? 0 },
       events: EnumMap { records[$0]?.count ?? 0 },
+      unreadablePaths: unreadable,
       malformedLines: EnumMap { provider in
         grouped[provider, default: []].reduce(0) { $0 + $1.droppedInput.malformedLines }
       },

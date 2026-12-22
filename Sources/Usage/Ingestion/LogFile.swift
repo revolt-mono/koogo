@@ -2,6 +2,9 @@ import CZstd
 import System
 
 enum LogFile {
+  /// thrown after handing out every line decoded before the damage.
+  struct DamagedArchive: Error { }
+
   static func forEachLine(at path: String, _ consume: (UnsafeRawBufferPointer) -> Void) throws {
     let file = try FileDescriptor.open(FilePath(path), .readOnly)
     try file.closeAfter {
@@ -16,7 +19,6 @@ enum LogFile {
     }
   }
 
-  /// a corrupt archive keeps the lines decoded before the damage; rereading an unchanged file cannot recover more.
   private static func decompress(_ file: FileDescriptor, _ consume: (UnsafeRawBufferPointer) -> Void) throws {
     guard let stream = ZSTD_createDStream() else {
       throw Errno.noMemory
@@ -33,7 +35,7 @@ enum LogFile {
         let space = lines.spaceToFill()
         var output = ZSTD_outBuffer(dst: space.baseAddress, size: space.count, pos: 0)
         guard ZSTD_isError(ZSTD_decompressStream(stream, &output, &input)) == 0 else {
-          return
+          throw DamagedArchive()
         }
         isOutputFilled = output.pos == output.size
         lines.handOutLines(filled: output.pos, consume: consume)
