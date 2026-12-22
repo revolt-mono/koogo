@@ -10,7 +10,7 @@ package struct UpdateAvailableButton: View {
         .font(.panelCaption.weight(.semibold))
         .panelToolbarCapsule()
     }
-    .buttonStyle(.plain)
+    .buttonStyle(.panel)
     .accessibilityLabel("Update available")
     .transition(.move(edge: .top).combined(with: .opacity))
   }

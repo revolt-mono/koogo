@@ -147,7 +147,7 @@ private struct PanelPageIndicator: View {
           .contentShape(.rect)
           .motionAnimation(.easeOut(duration: 0.2), value: isShown)
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.panel)
         .accessibilityLabel(page.accessibilityLabel)
         .accessibilityAddTraits(isShown ? .isSelected : [])
       }

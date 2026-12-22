@@ -50,27 +50,19 @@ struct QuickActionTile<Targets: Sendable>: View {
             .lineLimit(1)
         }
       }
-      .opacity(isEnabled ? 1 : 0.5)
       .padding(10)
       .frame(maxWidth: .infinity, alignment: .leading)
       .frame(height: 80)
       .contentShape(shape)
-      .background(isEnabled ? .clear : Color.panelCard, in: shape)
-      .glassEffect(isEnabled ? .regular.interactive() : .identity, in: shape)
     }
-    .buttonStyle(TileButtonStyle())
+    .buttonStyle(.panel)
     .disabled(!isEnabled)
+    .background(isEnabled ? .clear : Color.panelCard, in: shape)
+    .glassEffect(isEnabled ? .regular.interactive() : .identity, in: shape)
     .tooltip(status.help)
     .onAppear(perform: model.refresh)
     .onDisappear(perform: model.cancel)
   }
 
   private let shape = RoundedRectangle(cornerRadius: 10)
-}
-
-/// the plain style dims the whole label when disabled.
-private struct TileButtonStyle: ButtonStyle {
-  func makeBody(configuration: Configuration) -> some View {
-    configuration.label
-  }
 }

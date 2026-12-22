@@ -35,7 +35,7 @@ private struct TodoListHeader: View {
             .frame(width: 14, height: 14)
             .contentShape(.rect)
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.panel)
         .foregroundStyle(.secondary)
         .tooltip("Removes completed todos")
         .accessibilityLabel("Clear done")
@@ -62,7 +62,7 @@ private struct TodoRow: View {
           .frame(width: 14, height: 18)
           .contentShape(.rect)
       }
-      .buttonStyle(.plain)
+      .buttonStyle(.panel)
       .foregroundStyle(todo.isCompleted ? .secondary : todo.priority.color)
       .accessibilityLabel(todo.isCompleted ? "Mark incomplete" : "Mark complete")
       .accessibilityValue("\(todo.priority.title) priority")

@@ -42,7 +42,7 @@ private struct CodexQuotaResetDetail: View {
             .frame(width: 16, height: 16, alignment: .trailing)
             .contentShape(.rect)
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.panel)
         .accessibilityLabel("Refresh")
         .disabled(quota.statuses[.codex].isBusy)
       }
@@ -217,7 +217,7 @@ private struct CodexQuotaResetControl: View {
         .contentShape(.capsule)
         .glassEffect(.regular.tint(tint).interactive(isEnabled), in: .capsule)
     }
-    .buttonStyle(.plain)
+    .buttonStyle(.panel)
     .disabled(!isEnabled)
   }
 }

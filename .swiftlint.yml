@@ -11,6 +11,12 @@ custom_rules:
     regex: '//\s*MARK:'
     message: Split the file or rely on declaration order instead of marks.
     severity: error
+  plain_button_style:
+    name: Plain Button Style
+    included: 'Sources/.*\.swift'
+    regex: '\.buttonStyle\(\.plain\)'
+    message: Use the panel button style, since the plain style dims while pressed.
+    severity: error
   test_scratch:
     name: Test Scratch
     included: 'Tests/.*\.swift'

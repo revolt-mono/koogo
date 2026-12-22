@@ -65,7 +65,7 @@ private struct AppProcessRow: View {
             .frame(maxHeight: .infinity)
             .contentShape(.rect)
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.panel)
         .disabled(isQuitting)
         .onPointerHover { isQuitHovered = $0 }
         .accessibilityLabel("Quit \(group.name)")
@@ -124,7 +124,7 @@ private struct AppProcessToggle<Summary: View>: View {
     Button(action: action) {
       summary.panelHighlight(isHovered)
     }
-    .buttonStyle(.plain)
+    .buttonStyle(.panel)
     .onPointerHover { isHovered = $0 }
     .panelHighlightOutset()
     .accessibilityHint(isExpanded ? "Collapses the process tree" : "Expands the process tree")

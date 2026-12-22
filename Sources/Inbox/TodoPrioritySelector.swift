@@ -1,4 +1,5 @@
 import KoogoCore
+import PanelUI
 import SwiftUI
 
 struct TodoPrioritySelector: View {
@@ -9,16 +10,13 @@ struct TodoPrioritySelector: View {
       ForEach(TodoPriority.allCases, id: \.self) { priority in
         let isSelected = selection == priority
 
-        Button(priority.title) {
+        Button {
           selection = priority
+        } label: {
+          TodoPriorityOption(priority: priority, isSelected: isSelected, isScrubbing: isScrubbing)
+            .motionAnimation(.spring(response: 0.42, dampingFraction: 0.86), value: isSelected)
         }
-        .buttonStyle(
-          TodoPriorityButtonStyle(
-            priority: priority,
-            isSelected: isSelected,
-            isScrubbing: isScrubbing,
-          )
-        )
+        .buttonStyle(.panel)
         .focused($focusedPriority, equals: priority)
         .accessibilityLabel(priority.title)
         .accessibilityAddTraits(isSelected ? .isSelected : [])

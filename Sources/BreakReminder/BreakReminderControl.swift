@@ -70,7 +70,7 @@ private struct BreakReminderButton: View {
       }
       .panelToolbarCapsule()
     }
-    .buttonStyle(.plain)
+    .buttonStyle(.panel)
     .foregroundStyle(appearance.color)
     .tooltip(appearance.help)
     .accessibilityLabel(appearance.label)

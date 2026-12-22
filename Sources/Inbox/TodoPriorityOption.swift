@@ -2,33 +2,15 @@ import PanelUI
 import simd
 import SwiftUI
 
-struct TodoPriorityButtonStyle: ButtonStyle {
-  let priority: TodoPriority
-  let isSelected: Bool
-  let isScrubbing: Bool
-
-  func makeBody(configuration: Configuration) -> some View {
-    TodoPriorityOption(
-      priority: priority,
-      configuration: configuration,
-      isSelected: isSelected,
-      isScrubbing: isScrubbing,
-    )
-    .motionAnimation(.spring(response: 0.42, dampingFraction: 0.86), value: isSelected)
-  }
-}
-
-private struct TodoPriorityOption: View, Animatable {
-  init(priority: TodoPriority, configuration: ButtonStyleConfiguration, isSelected: Bool, isScrubbing: Bool) {
+struct TodoPriorityOption: View, Animatable {
+  init(priority: TodoPriority, isSelected: Bool, isScrubbing: Bool) {
     self.priority = priority
-    self.configuration = configuration
     self.isSelected = isSelected
     self.isScrubbing = isScrubbing
     progress = isSelected ? 1 : 0
   }
 
   let priority: TodoPriority
-  let configuration: ButtonStyleConfiguration
   let isSelected: Bool
   let isScrubbing: Bool
   var progress: CGFloat
@@ -49,7 +31,6 @@ private struct TodoPriorityOption: View, Animatable {
         Circle()
           .fill(.primary)
           .animation(fade) { $0.opacity(isHighlighted ? 0.36 : 0.28) }
-          .animation(scale) { $0.scaleEffect(isPressed && !reduceMotion ? 0.85 : 1) }
           .opacity(1 - simd_smoothstep(0, 1, (progress - 0.25) / 0.3))
 
         Image(systemName: priority.symbolName)
@@ -63,7 +44,7 @@ private struct TodoPriorityOption: View, Animatable {
         simd_mix(TodoPriorityMorphLayout.dotDiameter / TodoPriorityMorphLayout.iconSize, 1, progress)
       )
 
-      configuration.label
+      Text(priority.title)
         .font(.panelCaption)
         .tracking(-0.1)
         .fixedSize()
@@ -76,9 +57,7 @@ private struct TodoPriorityOption: View, Animatable {
         .fill(.panelRaised)
         .frame(width: TodoPriorityMorphLayout.hitSize, height: TodoPriorityMorphLayout.hitSize)
         .animation(fade) { $0.opacity(isHighlighted ? 1 : 0) }
-        .animation(scale) {
-          $0.scaleEffect(feedbackScale)
-        }
+        .animation(scale) { $0.scaleEffect(isHighlighted || reduceMotion ? 1 : 0.9) }
     }
     .contentShape(.capsule)
     .onPointerHover { isHovered = $0 }
@@ -87,28 +66,8 @@ private struct TodoPriorityOption: View, Animatable {
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
   @State private var isHovered = false
 
-  private var showsFeedback: Bool {
-    !isSelected && !isScrubbing
-  }
-
-  private var isPressed: Bool {
-    showsFeedback && configuration.isPressed
-  }
-
   private var isHighlighted: Bool {
-    showsFeedback && (isHovered || configuration.isPressed)
-  }
-
-  private var feedbackScale: CGFloat {
-    if reduceMotion {
-      1
-    } else if isPressed {
-      0.94
-    } else if isHighlighted {
-      1
-    } else {
-      0.9
-    }
+    isHovered && !isSelected && !isScrubbing
   }
 
   private var fade: Animation {

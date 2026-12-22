@@ -57,7 +57,7 @@ private struct PanelToolbar: View {
             .frame(width: 28, height: 24)
             .contentShape(.rect)
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.panel)
         .foregroundStyle(.secondary)
         .accessibilityLabel("Settings")
       }

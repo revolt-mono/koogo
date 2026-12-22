@@ -28,7 +28,7 @@ struct TodoComposer: View {
             .contentShape(.capsule)
             .glassEffect(.regular.interactive(text != nil), in: .capsule)
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.panel)
         .disabled(text == nil)
         .accessibilityLabel("Add todo")
       }
