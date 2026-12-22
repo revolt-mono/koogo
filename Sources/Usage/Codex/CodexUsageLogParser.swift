@@ -1,7 +1,7 @@
 import Foundation
 import KoogoCore
 
-/// codex writes one `token_usage_record` per completed response; the preceding `turn_context` names the model.
+/// codex writes one `token_usage_record` per completed response.
 /// thread settings name the speed for later turns; a running turn keeps the speed it started with.
 struct CodexUsageLogParser: UsageLogParser {
   static let markers: [StaticString] = [
@@ -16,8 +16,8 @@ struct CodexUsageLogParser: UsageLogParser {
       return nil
 
     case .turnContext(let name):
-      model = name?.nonEmpty.map(ModelID.named)
-      guard model != nil else {
+      contextModel = name?.nonEmpty.map(ModelID.named)
+      guard contextModel != nil else {
         throw MalformedUsageRecord()
       }
       return nil
@@ -44,7 +44,7 @@ struct CodexUsageLogParser: UsageLogParser {
       else {
         throw MalformedUsageRecord()
       }
-      guard let model else {
+      guard let model = payload.model.map(ModelID.named) ?? contextModel else {
         return nil
       }
       return UsageEvent(
@@ -57,7 +57,8 @@ struct CodexUsageLogParser: UsageLogParser {
     }
   }
 
-  private var model: ModelID?
+  /// codex before 0.174 names the model only in `turn_context`.
+  private var contextModel: ModelID?
   /// codex before 0.163 can omit thread settings; that usage counts as standard.
   private var threadSpeed = CodexSpeed.standard
   private var turnID: String?
@@ -133,11 +134,13 @@ extension CodexUsageLogParser {
 
       let turnID: String
       let responseID: String
+      let model: String?
       let usage: Usage
 
       private enum CodingKeys: String, CodingKey {
         case turnID = "turn_id"
         case responseID = "response_id"
+        case model
         case usage
       }
     }

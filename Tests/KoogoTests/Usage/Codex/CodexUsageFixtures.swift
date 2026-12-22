@@ -55,10 +55,12 @@ enum CodexLog {
     _ usage: String,
     turn: String = "turn",
     response: String = "response",
+    model: String? = nil,
     at timestamp: String = UsageFixture.timestampText,
   ) -> String {
-    """
-    {"timestamp":"\(timestamp)","type":"token_usage_record","payload":{"thread_id":"thread","turn_id":"\(turn)","session_id":"thread","root_turn_id":"\(turn)","response_id":"\(response)","usage":\(usage),"turn_token_usage":\(usage),"thread_token_usage":\(usage)}}
-    """
+    let modelField = model.map { "\"model\":\"\($0)\"," } ?? ""
+    return """
+      {"timestamp":"\(timestamp)","type":"token_usage_record","payload":{"thread_id":"thread","turn_id":"\(turn)","session_id":"thread","root_turn_id":"\(turn)","response_id":"\(response)",\(modelField)"usage":\(usage),"turn_token_usage":\(usage),"thread_token_usage":\(usage)}}
+      """
   }
 }

@@ -28,7 +28,19 @@ struct CodexUsageTests {
   }
 
   @Test
-  func `codex records before the first turn context are skipped`() throws {
+  func `codex records that name a model ignore the turn context`() throws {
+    let usage = CodexLog.usage(input: 100, output: 20)
+    let named = CodexLog.tokenUsageRecord(usage, model: "gpt-6-luna")
+    var parser = CodexUsageLogParser()
+
+    try #expect(parser.parse(named)?.record?.model == "gpt-6-luna")
+    try #expect(parser.parse(CodexLog.turn(model: "gpt-6-sol")) == nil)
+    try #expect(parser.parse(named)?.record?.model == "gpt-6-luna")
+    try #expect(parser.parse(CodexLog.tokenUsageRecord(usage))?.record?.model == "gpt-6-sol")
+  }
+
+  @Test
+  func `codex records without a model are skipped before the first turn context`() throws {
     var parser = CodexUsageLogParser()
     let request = CodexLog.usage(input: 100, output: 20)
     try #expect(parser.parse(CodexLog.meta()) == nil)
