@@ -3,32 +3,15 @@ import KoogoCore
 
 struct CodexQuotaResponse: Decodable, Sendable {
   var snapshot: QuotaSnapshot? {
-    let accountID = rateLimits.limitID ?? "codex"
-    let named = (rateLimitsByLimitID ?? [:])
-      .filter { id, _ in !id.isEmpty && id != accountID }
-      .map { id, rateLimit in
-        (id: id, name: rateLimit.limitName?.nonEmpty ?? id, rateLimit: rateLimit)
-      }
-      .sorted {
-        let order = $0.name.localizedCaseInsensitiveCompare($1.name)
-        return order == .orderedSame ? $0.id < $1.id : order == .orderedAscending
-      }
-    return QuotaSnapshot(
+    QuotaSnapshot(
       plan: rateLimits.planType.map(Self.planName),
-      windows: rateLimits.windows(named: nil) + named.flatMap { $0.rateLimit.windows(named: $0.name) },
+      windows: rateLimits.windows,
       credits: rateLimits.credits?.snapshot,
       resetCredits: rateLimitResetCredits?.snapshot,
     )
   }
 
-  private enum CodingKeys: String, CodingKey {
-    case rateLimits
-    case rateLimitsByLimitID = "rateLimitsByLimitId"
-    case rateLimitResetCredits
-  }
-
   private let rateLimits: CodexRateLimitSnapshot
-  private let rateLimitsByLimitID: [String: CodexRateLimitSnapshot]?
   private let rateLimitResetCredits: CodexRateLimitResetCredits?
 
   private static func planName(_ planType: String) -> String {
@@ -54,35 +37,17 @@ struct CodexQuotaResponse: Decodable, Sendable {
 }
 
 private struct CodexRateLimitSnapshot: Decodable {
-  let limitID: String?
-  let limitName: String?
   let planType: String?
   let primary: CodexRateLimitWindow?
   let secondary: CodexRateLimitWindow?
   let credits: CodexCredits?
 
-  func windows(named name: String?) -> [QuotaWindow] {
-    let found = [("Session", 300), ("Weekly", 10_080)].compactMap { period, minutes in
-      window(around: minutes).map { (period: period, window: $0) }
+  var windows: [QuotaWindow] {
+    [("Session", 300), ("Weekly", 10_080)].compactMap { title, minutes in
+      window(around: minutes).map {
+        QuotaWindow(title: title, usedPercent: Double($0.usedPercent), resetsAt: $0.resetsAt)
+      }
     }
-    return found.map { period, window in
-      let title =
-        switch name {
-        case nil: period
-        case let name? where found.count == 1: name
-        case let name?: "\(name) \(period)"
-        }
-      return QuotaWindow(title: title, usedPercent: Double(window.usedPercent), resetsAt: window.resetsAt)
-    }
-  }
-
-  private enum CodingKeys: String, CodingKey {
-    case limitID = "limitId"
-    case limitName
-    case planType
-    case primary
-    case secondary
-    case credits
   }
 
   private func window(around expectedMinutes: Int64) -> CodexRateLimitWindow? {

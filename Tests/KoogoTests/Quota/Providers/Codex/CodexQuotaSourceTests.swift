@@ -5,26 +5,21 @@ import Testing
 
 struct CodexQuotaSourceTests {
   @Test
-  func `fetch uses account and named windows and classifies swapped windows`() async throws {
+  func `fetch classifies swapped windows`() async throws {
     let workspace = CodexQuotaTestWorkspace(root: try scratch.makeTemporaryDirectory())
     let executable = try workspace.makeAppServer(
       quotaResponse: """
-        {"id":2,"result":{"rateLimits":{"limitId":"codex","limitName":null,"primary":{"usedPercent":15,"windowDurationMins":10584,"resetsAt":1800000000},"secondary":{"usedPercent":45,"windowDurationMins":285,"resetsAt":1700000000}},"rateLimitsByLimitId":{"codex_bengalfox":{"limitName":"GPT-5.3-Codex-Spark","primary":{"usedPercent":10,"windowDurationMins":300,"resetsAt":1900000000},"secondary":{"usedPercent":20,"windowDurationMins":10080,"resetsAt":2000000000}},"codex":{"limitName":null,"primary":{"usedPercent":99,"windowDurationMins":300,"resetsAt":1600000000},"secondary":null}},"rateLimitResetCredits":null}}
+        {"id":2,"result":{"rateLimits":{"limitId":"codex","limitName":null,"primary":{"usedPercent":15,"windowDurationMins":10584,"resetsAt":1800000000},"secondary":{"usedPercent":45,"windowDurationMins":285,"resetsAt":1700000000}},"rateLimitResetCredits":null}}
         """
     )
 
     let snapshot = try #require(await CodexQuotaSource(tool: CommandLineTool(candidates: [executable])).load().snapshot)
 
-    #expect(
-      snapshot.windows.map(\.title)
-        == ["Session", "Weekly", "GPT-5.3-Codex-Spark Session", "GPT-5.3-Codex-Spark Weekly"]
-    )
+    #expect(snapshot.windows.map(\.title) == ["Session", "Weekly"])
     #expect(snapshot.windows["Session"]?.usedPercent == 45)
     #expect(snapshot.windows["Session"]?.resetsAt == Date(timeIntervalSince1970: 1_700_000_000))
     #expect(snapshot.windows["Weekly"]?.usedPercent == 15)
     #expect(snapshot.windows["Weekly"]?.resetsAt == Date(timeIntervalSince1970: 1_800_000_000))
-    #expect(snapshot.windows["GPT-5.3-Codex-Spark Session"]?.usedPercent == 10)
-    #expect(snapshot.windows["GPT-5.3-Codex-Spark Weekly"]?.usedPercent == 20)
     #expect(snapshot.plan == nil)
     let arguments = try String(contentsOf: workspace.argumentsFile, encoding: .utf8).split(separator: "\n")
     #expect(arguments == ["app-server", "--stdio"])
@@ -40,21 +35,6 @@ struct CodexQuotaSourceTests {
       )
       #expect(snapshot.plan == expected, "\(planType)")
     }
-  }
-
-  @Test
-  func `fetch drops empty ids and titles unnamed windows by id`() async throws {
-    let workspace = CodexQuotaTestWorkspace(root: try scratch.makeTemporaryDirectory())
-    let window = #"{"usedPercent":10,"windowDurationMins":300}"#
-    let executable = try workspace.makeAppServer(
-      quotaResponse: """
-        {"id":2,"result":{"rateLimits":{"limitId":"codex"},"rateLimitsByLimitId":{"":{"limitName":"Nameless","primary":\(window)},"id_x":{"limitName":"","primary":\(window)},"id_y":{"limitName":null,"primary":\(window)}}}}
-        """
-    )
-
-    let snapshot = try #require(await CodexQuotaSource(tool: CommandLineTool(candidates: [executable])).load().snapshot)
-
-    #expect(snapshot.windows.map(\.title) == ["id_x", "id_y"])
   }
 
   @Test
