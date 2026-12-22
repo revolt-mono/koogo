@@ -14,7 +14,7 @@ struct LogFileTests {
     let log = workspace.codexSessions.appending(path: "session.jsonl")
     try workspace.write(CodexLog.session(input: 100, output: 20), to: log)
     let pipeline = workspace.makePipeline()
-    _ = await pipeline.run(at: UsageFixture.timestamp, providers: Provider.allCases)
+    _ = await pipeline.report()
     try workspace.append(
       CodexLog.tokenUsageRecord(
         CodexLog.usage(input: 50, output: 10),
@@ -25,11 +25,11 @@ struct LogFileTests {
     )
 
     try FileManager.default.setAttributes([.posixPermissions: 0], ofItemAtPath: log.path)
-    let unreadable = await pipeline.run(at: UsageFixture.timestamp, providers: Provider.allCases)
+    let unreadable = await pipeline.report()
     #expect(unreadable.ingestion.trackedFiles[.codex] == 0)
 
     try FileManager.default.setAttributes([.posixPermissions: 0o644], ofItemAtPath: log.path)
-    let readable = await pipeline.run(at: UsageFixture.timestamp, providers: Provider.allCases)
+    let readable = await pipeline.report()
     #expect(readable.ingestion.events[.codex] == 2)
   }
 
@@ -41,7 +41,7 @@ struct LogFileTests {
       to: workspace.codexArchivedSessions.appending(path: "broken.jsonl.zst"),
     )
 
-    let report = await workspace.makePipeline().run(at: UsageFixture.timestamp, providers: Provider.allCases)
+    let report = await workspace.makePipeline().report()
 
     #expect(report.ingestion.trackedFiles[.codex] == 2)
     #expect(report.ingestion.events[.codex] == 1)
@@ -53,14 +53,14 @@ struct LogFileTests {
     let plain = workspace.codexSessions.appending(path: "session.jsonl")
     try workspace.write(CodexLog.session(input: 100, output: 20), to: plain)
     let pipeline = workspace.makePipeline()
-    _ = await pipeline.run(at: UsageFixture.timestamp, providers: Provider.allCases)
+    _ = await pipeline.report()
 
     try workspace.write(CodexLog.compressedSession, to: workspace.codexSessions.appending(path: "session.jsonl.zst"))
-    let both = await pipeline.run(at: UsageFixture.timestamp, providers: Provider.allCases)
+    let both = await pipeline.report()
     #expect(both.snapshot.todayTokens(.codex) == 120)
 
     try FileManager.default.removeItem(at: plain)
-    let compressed = await pipeline.run(at: UsageFixture.timestamp, providers: Provider.allCases)
+    let compressed = await pipeline.report()
     #expect(compressed.snapshot.todayTokens(.codex) == 120)
   }
 
@@ -71,7 +71,7 @@ struct LogFileTests {
     let url = workspace.codexSessions.appending(path: "padded.jsonl.zst")
     try workspace.write(Data.zstdFrame(of: text), to: url)
 
-    let report = await workspace.makePipeline().run(at: UsageFixture.timestamp, providers: Provider.allCases)
+    let report = await workspace.makePipeline().report()
 
     #expect(report.ingestion.events[.codex] == 1)
     #expect(report.ingestion.malformedLines[.codex] == 0)

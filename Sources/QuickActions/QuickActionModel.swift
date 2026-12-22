@@ -23,7 +23,7 @@ final class QuickActionModel<Targets: Sendable> {
     case scanning(Task<Void, Never>)
     case empty
     case ready(Targets)
-    case performing(Targets)
+    case performing
     case scanFailed(String)
     case performFailed(String)
   }
@@ -76,7 +76,7 @@ final class QuickActionModel<Targets: Sendable> {
     guard case .ready(let targets) = phase else {
       return
     }
-    phase = .performing(targets)
+    phase = .performing
     Task {
       do {
         try await action(targets)

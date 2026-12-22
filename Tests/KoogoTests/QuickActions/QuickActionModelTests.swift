@@ -70,9 +70,9 @@ struct QuickActionModelTests {
     try await Poll.until { model.phase == .ready(1) }
 
     model.activate?()
-    #expect(model.phase == .performing(1))
+    #expect(model.phase == .performing)
     model.refresh()
-    #expect(model.phase == .performing(1))
+    #expect(model.phase == .performing)
 
     gate.open()
     try await Poll.until { model.phase == .ready(1) }

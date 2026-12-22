@@ -19,7 +19,7 @@ struct UsageLogDiscoveryTests {
     )
     let pipeline = workspace.makePipeline()
 
-    let snapshot = await pipeline.run(at: UsageFixture.timestamp, providers: Provider.allCases).snapshot
+    let snapshot = await pipeline.report().snapshot
 
     #expect(snapshot.providers[.codex]?.periods[.last30Days].total == UsagePeriodSnapshot())
   }
@@ -32,7 +32,7 @@ struct UsageLogDiscoveryTests {
     try FileManager.default.createSymbolicLink(at: workspace.codexSessions, withDestinationURL: target)
     let pipeline = workspace.makePipeline()
 
-    let report = await pipeline.run(at: UsageFixture.timestamp, providers: Provider.allCases)
+    let report = await pipeline.report()
 
     #expect(report.ingestion.trackedFiles[.codex] == 1)
     #expect(report.snapshot.todayTokens(.codex) == 120)
@@ -46,7 +46,7 @@ struct UsageLogDiscoveryTests {
       ) + "\n",
       to: target.appending(path: "session.jsonl"),
     )
-    let appended = await pipeline.run(at: UsageFixture.timestamp, providers: Provider.allCases)
+    let appended = await pipeline.report()
     #expect(appended.snapshot.todayTokens(.codex) == 180)
   }
 
@@ -59,12 +59,12 @@ struct UsageLogDiscoveryTests {
     try FileManager.default.removeItem(at: workspace.codexSessions)
     try FileManager.default.createSymbolicLink(at: workspace.codexSessions, withDestinationURL: first)
     let pipeline = workspace.makePipeline()
-    let initial = await pipeline.run(at: UsageFixture.timestamp, providers: Provider.allCases)
+    let initial = await pipeline.report()
     #expect(initial.snapshot.todayTokens(.codex) == 120)
 
     try FileManager.default.removeItem(at: workspace.codexSessions)
     try FileManager.default.createSymbolicLink(at: workspace.codexSessions, withDestinationURL: second)
-    let retargeted = await pipeline.run(at: UsageFixture.timestamp, providers: Provider.allCases)
+    let retargeted = await pipeline.report()
 
     #expect(retargeted.snapshot.todayTokens(.codex) == 50)
   }
@@ -72,13 +72,13 @@ struct UsageLogDiscoveryTests {
   @Test
   func `directories that appear move in or vanish later are followed`() async throws {
     let pipeline = workspace.makePipeline()
-    _ = await pipeline.run(at: UsageFixture.timestamp, providers: Provider.allCases)
+    _ = await pipeline.report()
 
     try workspace.write(
       ClaudeLog.session(output: 40),
       to: workspace.claudeProjects.appending(path: "project/session/subagents/agent.jsonl"),
     )
-    let created = await pipeline.run(at: UsageFixture.timestamp, providers: Provider.allCases)
+    let created = await pipeline.report()
     #expect(created.snapshot.todayTokens(.claude) == 50)
 
     let staging = workspace.root.appending(path: "staging", directoryHint: .isDirectory)
@@ -87,11 +87,11 @@ struct UsageLogDiscoveryTests {
       at: staging.appending(path: "2026"),
       to: workspace.codexSessions.appending(path: "2026"),
     )
-    let movedIn = await pipeline.run(at: UsageFixture.timestamp, providers: Provider.allCases)
+    let movedIn = await pipeline.report()
     #expect(movedIn.snapshot.todayTokens(.codex) == 120)
 
     try FileManager.default.removeItem(at: workspace.claudeProjects.appending(path: "project"))
-    let removed = await pipeline.run(at: UsageFixture.timestamp, providers: Provider.allCases)
+    let removed = await pipeline.report()
     #expect(removed.snapshot.todayTokens(.claude) == 0)
   }
 
@@ -100,11 +100,11 @@ struct UsageLogDiscoveryTests {
     let archived = workspace.codexArchivedSessions
     try FileManager.default.removeItem(at: archived)
     let pipeline = workspace.makePipeline()
-    let missing = await pipeline.run(at: UsageFixture.timestamp, providers: Provider.allCases)
+    let missing = await pipeline.report()
     #expect(missing.ingestion.logRoots.first { $0.path == archived.path }?.exists == false)
 
     try FileManager.default.createDirectory(at: archived, withIntermediateDirectories: true)
-    let appeared = await pipeline.run(at: UsageFixture.timestamp, providers: Provider.allCases)
+    let appeared = await pipeline.report()
 
     #expect(appeared.ingestion.logRoots.first { $0.path == archived.path }?.exists == true)
   }
@@ -124,7 +124,7 @@ struct UsageLogDiscoveryTests {
     #expect(chflags(flagged.path, UInt32(UF_HIDDEN)) == 0)
     let pipeline = workspace.makePipeline()
 
-    let report = await pipeline.run(at: UsageFixture.timestamp, providers: Provider.allCases)
+    let report = await pipeline.report()
 
     #expect(report.ingestion.trackedFiles[.codex] == 0)
   }

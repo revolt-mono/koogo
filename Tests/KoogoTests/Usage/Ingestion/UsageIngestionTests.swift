@@ -14,7 +14,7 @@ struct UsageIngestionTests {
     let log = workspace.codexSessions.appending(path: "session.jsonl")
     try workspace.write(CodexLog.session(input: 100, output: 20), to: log)
     let pipeline = workspace.makePipeline()
-    _ = await pipeline.run(at: UsageFixture.timestamp, providers: Provider.allCases)
+    _ = await pipeline.report()
 
     let writer = try workspace.openWriter(to: log)
     defer { try? writer.close() }
@@ -23,16 +23,16 @@ struct UsageIngestionTests {
       response: "second",
     )
     try writer.write(contentsOf: Data((second + "\n").utf8))
-    let appended = await pipeline.run(at: UsageFixture.timestamp, providers: Provider.allCases)
+    let appended = await pipeline.report()
     #expect(appended.snapshot.todayTokens(.codex) == 180)
 
     let third = CodexLog.tokenUsageRecord(CodexLog.usage(input: 20, output: 5), response: "third")
     try writer.write(contentsOf: Data(third.prefix(third.count / 2).utf8))
-    let partial = await pipeline.run(at: UsageFixture.timestamp, providers: Provider.allCases)
+    let partial = await pipeline.report()
     #expect(partial.snapshot.todayTokens(.codex) == 180)
 
     try writer.write(contentsOf: Data((third.dropFirst(third.count / 2) + "\n").utf8))
-    let completed = await pipeline.run(at: UsageFixture.timestamp, providers: Provider.allCases)
+    let completed = await pipeline.report()
     #expect(completed.snapshot.todayTokens(.codex) == 205)
   }
 
@@ -45,7 +45,7 @@ struct UsageIngestionTests {
       modificationDate: UsageFixture.timestamp.addingTimeInterval(-40 * 86_400),
     )
     let pipeline = workspace.makePipeline()
-    let dormant = await pipeline.run(at: UsageFixture.timestamp, providers: Provider.allCases)
+    let dormant = await pipeline.report()
     #expect(dormant.ingestion.trackedFiles[.codex] == 0)
 
     let writer = try workspace.openWriter(to: log)
@@ -55,7 +55,7 @@ struct UsageIngestionTests {
       response: "second",
     )
     try writer.write(contentsOf: Data((second + "\n").utf8))
-    let resumed = await pipeline.run(at: UsageFixture.timestamp, providers: Provider.allCases)
+    let resumed = await pipeline.report()
 
     #expect(resumed.ingestion.trackedFiles[.codex] == 1)
     #expect(resumed.snapshot.todayTokens(.codex) == 180)
@@ -67,16 +67,16 @@ struct UsageIngestionTests {
     let contents = CodexLog.session(input: 100, output: 20)
     try workspace.write(contents, to: active)
     let pipeline = workspace.makePipeline()
-    _ = await pipeline.run(at: UsageFixture.timestamp, providers: Provider.allCases)
+    _ = await pipeline.report()
 
     let archived = workspace.codexArchivedSessions.appending(path: "session.jsonl")
     try workspace.write(contents, to: archived)
-    let copied = await pipeline.run(at: UsageFixture.timestamp, providers: Provider.allCases)
+    let copied = await pipeline.report()
     #expect(copied.snapshot.todayTokens(.codex) == 120)
 
     try workspace.write(CodexLog.session(input: 40, output: 10, response: "replacement"), to: active)
     try FileManager.default.removeItem(at: archived)
-    let replaced = await pipeline.run(at: UsageFixture.timestamp, providers: Provider.allCases)
+    let replaced = await pipeline.report()
     #expect(replaced.snapshot.todayTokens(.codex) == 50)
   }
 
@@ -89,7 +89,7 @@ struct UsageIngestionTests {
 
     for model in ["gpt-5.6-sol", "gpt-5.6-luna"] {
       try workspace.write(CodexLog.session(input: 100, output: 20, model: model), to: active)
-      let report = await pipeline.run(at: UsageFixture.timestamp, providers: [.codex])
+      let report = await pipeline.report(providers: [.codex])
       #expect(report.ingestion.events[.codex] == 1)
       #expect(report.snapshot.providers[.codex]?.periods[.today].models.map(\.id) == ["gpt-5.6-terra"])
     }
@@ -122,7 +122,7 @@ struct UsageIngestionTests {
       to: workspace.codexSessions.appending(path: "fork.jsonl"),
     )
 
-    let snapshot = await workspace.makePipeline().run(at: UsageFixture.timestamp, providers: Provider.allCases).snapshot
+    let snapshot = await workspace.makePipeline().report().snapshot
 
     #expect(snapshot.todayTokens(.codex) == 50)
     #expect(snapshot.providers[.codex]?.periods[.last30Days].total.processedTokens == 170)
@@ -133,14 +133,14 @@ struct UsageIngestionTests {
     let log = workspace.codexSessions.appending(path: "session.jsonl")
     try workspace.write(CodexLog.session(input: 100, output: 20), to: log)
     let pipeline = workspace.makePipeline()
-    _ = await pipeline.run(at: UsageFixture.timestamp, providers: Provider.allCases)
+    _ = await pipeline.report()
 
     try workspace.write(
       CodexLog.session(input: 300, output: 40),
       to: log,
       modificationDate: UsageFixture.timestamp.addingTimeInterval(1),
     )
-    let rewritten = await pipeline.run(at: UsageFixture.timestamp, providers: Provider.allCases)
+    let rewritten = await pipeline.report()
 
     #expect(rewritten.snapshot.todayTokens(.codex) == 340)
   }
@@ -155,7 +155,7 @@ struct UsageIngestionTests {
     )
     let pipeline = workspace.makePipeline()
 
-    let skipped = await pipeline.run(at: UsageFixture.timestamp, providers: Provider.allCases)
+    let skipped = await pipeline.report()
     #expect(skipped.ingestion.trackedFiles[.codex] == 0)
     #expect(skipped.snapshot.providers[.codex]?.periods[.today].total == UsagePeriodSnapshot())
 
@@ -167,7 +167,7 @@ struct UsageIngestionTests {
       ) + "\n",
       to: log,
     )
-    let appended = await pipeline.run(at: UsageFixture.timestamp, providers: Provider.allCases)
+    let appended = await pipeline.report()
     #expect(appended.snapshot.todayTokens(.codex) == 180)
   }
 
@@ -185,7 +185,7 @@ struct UsageIngestionTests {
     )
     let pipeline = workspace.makePipeline()
 
-    let report = await pipeline.run(at: UsageFixture.timestamp, providers: Provider.allCases)
+    let report = await pipeline.report()
 
     #expect(report.ingestion.trackedFiles == [.codex: 1, .claude: 0, .piAgent: 0])
     #expect(report.ingestion.unpricedModels == [])
@@ -211,7 +211,7 @@ struct UsageIngestionTests {
       to: workspace.claudeProjects.appending(path: "project/session.jsonl"),
     )
 
-    let report = await workspace.makePipeline().run(at: UsageFixture.timestamp, providers: Provider.allCases)
+    let report = await workspace.makePipeline().report()
 
     #expect(report.ingestion.malformedLines == [.codex: 1, .claude: 0, .piAgent: 0])
     #expect(report.snapshot.todayTokens(.codex) == 120)
@@ -229,11 +229,11 @@ struct UsageIngestionTests {
       to: workspace.codexSessions.appending(path: "older.jsonl"),
     )
     let pipeline = workspace.makePipeline()
-    let august = await pipeline.run(at: UsageFixture.timestamp, providers: Provider.allCases)
+    let august = await pipeline.report()
     #expect(august.ingestion.events[.codex] == 1)
 
     let previousDay = try Date("2026-08-24T23:59:59.999Z", strategy: .iso8601)
-    let rescanned = await pipeline.run(at: previousDay, providers: Provider.allCases)
+    let rescanned = await pipeline.report(at: previousDay)
 
     #expect(rescanned.ingestion.events[.codex] == 2)
     #expect(rescanned.snapshot.providers[.codex]?.periods[.last30Days].total.processedTokens == 240)
@@ -258,11 +258,11 @@ struct UsageIngestionTests {
     )
     let nextDay = try Date("2026-08-26T12:00:00Z", strategy: .iso8601)
     let pipeline = workspace.makePipeline()
-    let inside = await pipeline.run(at: UsageFixture.timestamp, providers: Provider.allCases)
+    let inside = await pipeline.report()
     #expect(inside.snapshot.providers[.codex]?.periods[.last30Days].total.processedTokens == 480)
 
-    let slid = await pipeline.run(at: nextDay, providers: Provider.allCases)
-    let cold = await workspace.makePipeline().run(at: nextDay, providers: Provider.allCases)
+    let slid = await pipeline.report(at: nextDay)
+    let cold = await workspace.makePipeline().report(at: nextDay)
 
     #expect(slid.snapshot.providers[.codex]?.periods[.last30Days].total.processedTokens == 360)
     #expect(cold.snapshot == slid.snapshot)

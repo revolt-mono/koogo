@@ -20,7 +20,8 @@ custom_rules:
     severity: error
   dropped_input_in_ui:
     name: Dropped Input In UI
-    included: 'Sources/(.+/Views|Panel|PanelUI|Settings)/.*\.swift'
+    included: 'Sources/.*\.swift'
+    excluded: 'Sources/Usage/Ingestion/.*'
     regex: 'malformedLines|unpricedModels|droppedInput'
     message: Report dropped input through telemetry and --report, never in views.
     severity: error

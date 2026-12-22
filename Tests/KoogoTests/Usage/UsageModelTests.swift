@@ -11,44 +11,35 @@ struct UsageModelTests {
   }
 
   @Test
-  func `queued refresh uses the injected date`() async throws {
+  func `refreshes during a run collapse into one with the latest providers and date`() async throws {
     try workspace.write(
       CodexLog.session(input: 100, output: 20),
       to: workspace.codexSessions.appending(path: "session.jsonl"),
     )
     var date = UsageFixture.timestamp
-    let model = UsageModel(pipeline: workspace.makePipeline()) { date }
+    var starts = 0
+    var duringFirstRun: (() -> Void)?
+    let model = UsageModel(pipeline: workspace.makePipeline()) {
+      starts += 1
+      defer {
+        duringFirstRun?()
+        duringFirstRun = nil
+      }
+      return date
+    }
+    duringFirstRun = {
+      date.addTimeInterval(86_400)
+      model.refresh([.piAgent])
+      model.refresh([.codex, .piAgent])
+    }
 
     #expect(model.snapshot == nil)
     model.refresh(Provider.allCases)
-    date.addTimeInterval(86_400)
-    model.refresh(Provider.allCases)
+    try await Poll.until { model.snapshot.map { Set($0.providers.keys) } == [.codex, .piAgent] }
 
-    try await Poll.until { model.snapshot?.todayTokens(.codex) == 0 }
-    #expect(model.snapshot?.providers[.codex]?.periods[.last30Days].total.processedTokens == 120)
-  }
-
-  @Test
-  func `a burst of refreshes keeps only the latest queued provider set`() async throws {
-    try workspace.write(
-      CodexLog.session(input: 100, output: 20),
-      to: workspace.codexSessions.appending(path: "session.jsonl"),
-    )
-    var starts = 0
-    let model = UsageModel(pipeline: workspace.makePipeline()) {
-      starts += 1
-      return UsageFixture.timestamp
-    }
-
-    model.refresh(Provider.allCases)
-    model.refresh([.piAgent])
-    model.refresh([.claude, .piAgent])
-    try await Poll.until { model.snapshot?.providers[.claude] != nil && model.snapshot?.providers[.codex] == nil }
-
-    let snapshot = try #require(model.snapshot)
     #expect(starts == 2)
-    #expect(Set(snapshot.providers.keys) == [.claude, .piAgent])
-    #expect(snapshot.summary.today.current.processedTokens == 0)
+    #expect(model.snapshot?.todayTokens(.codex) == 0)
+    #expect(model.snapshot?.providers[.codex]?.periods[.last30Days].total.processedTokens == 120)
   }
 
   @Test

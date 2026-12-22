@@ -17,6 +17,18 @@ extension CommandLineTool {
   }
 }
 
+extension CodexQuotaSource {
+  init(executable: URL, timeout: Duration = CommandLineTool.defaultTimeout) {
+    self.init(tool: CommandLineTool(candidates: [executable], timeout: timeout))
+  }
+}
+
+extension ClaudeQuotaSource {
+  init(executable: URL, timeout: Duration = CommandLineTool.defaultTimeout) {
+    self.init(tool: CommandLineTool(candidates: [executable], timeout: timeout))
+  }
+}
+
 extension QuotaSnapshot.ResetCredit {
   static let stub = QuotaSnapshot.ResetCredit(
     id: "credit-a",

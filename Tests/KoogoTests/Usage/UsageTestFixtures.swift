@@ -97,6 +97,15 @@ struct UsageTestWorkspace {
   }
 }
 
+extension UsagePipeline {
+  func report(
+    at date: Date = UsageFixture.timestamp,
+    providers: [Provider] = Provider.allCases,
+  ) async -> UsageReport {
+    run(at: date, providers: providers)
+  }
+}
+
 extension UsageSnapshot {
   func todayTokens(_ provider: Provider) -> UInt64? {
     providers[provider]?.periods[.today].total.processedTokens

@@ -23,5 +23,29 @@ struct MouseModelTests {
     #expect(relaunched.settings.lineByLineApps.last == "com.microsoft.VSCode")
   }
 
+  @Test
+  func `settings keep their stored shape`() throws {
+    let defaults = try scratch.makeIsolatedDefaults()
+    let stored: [String: Any] = [
+      "isEnabled": false,
+      "wheelStep": 0,
+      "direction": 1,
+      "isOptionPrecisionEnabled": true,
+      "lineByLineApps": ["com.apple.Terminal"],
+      "isLookUpEnabled": false,
+    ]
+    defaults.set(
+      try PropertyListSerialization.data(fromPropertyList: stored, format: .binary, options: 0),
+      forKey: "mouse-settings",
+    )
+
+    var expected = MouseSettings(lineByLineApps: ["com.apple.Terminal"])
+    expected.wheelStep = .slow
+    expected.direction = .natural
+    expected.isOptionPrecisionEnabled = true
+    expected.isLookUpEnabled = false
+    #expect(MouseModel(defaults: defaults).settings == expected)
+  }
+
   private let scratch = Scratch()
 }

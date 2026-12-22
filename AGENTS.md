@@ -2,11 +2,13 @@
 
 - follow [airbnb swift style](https://github.com/airbnb/swift), including rules beyond formatter coverage.
 - remove obsolete paths directly; add no compatibility layers, fallbacks, or migrations.
+- group files in a module by capability, not layer: views sit beside the state shown, and tests mirror the tree.
 - keep public pull requests, commits, generated files, and docs free of private names, internal context, customer data, and ai attribution.
 
 ## commands and tests
 
 - prefix `swift` with `DEVELOPER_DIR=/Applications/Xcode-beta.app/Contents/Developer`. never use `Xcode.app`.
+- check every change: `swift test --explicit-target-dependency-import-check error`, then `script/format.sh --lint`.
 - ci skips two checks. after summary animation changes: `KOOGO_MEMORY_TESTS=1 swift test --filter UsageSummaryMemoryTests`. after popover click changes: `swift script/verify_popovers.swift`.
 - never automate clicks inside quick actions; "stop agents" can kill the agent running the script.
 - use exit tests for process-wide state reads (cpu time, allocations); other tests share the process.

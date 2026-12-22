@@ -13,17 +13,13 @@ package final class UsageModel {
   package private(set) var snapshot: UsageSnapshot?
 
   package func refresh(_ providers: [Provider]) {
-    guard case .idle = state else {
-      state = .queued(providers)
-      return
-    }
-    let date = now()
-    state = .running
+    let previous = state
+    state = .queued(providers)
+    guard case .idle = previous else { return }
     Task(priority: .utility) {
-      snapshot = await pipeline.run(at: date, providers: providers).snapshot
-      while case .queued(let next) = state {
+      while case .queued(let providers) = state {
         state = .running
-        snapshot = await pipeline.run(at: now(), providers: next).snapshot
+        snapshot = await pipeline.run(at: now(), providers: providers).snapshot
       }
       state = .idle
     }
@@ -31,8 +27,8 @@ package final class UsageModel {
 
   private enum RefreshState {
     case idle
-    case running
     case queued([Provider])
+    case running
   }
 
   private let pipeline: UsagePipeline

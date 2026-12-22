@@ -47,7 +47,7 @@ package final class QuotaModel {
 
   func beginCodexReset(_ credit: QuotaSnapshot.ResetCredit) {
     guard codexReset.submission?.attempt.credit != credit, canUseCodexReset(credit, at: now()) else { return }
-    codexReset.phase = .confirming(CodexQuotaResetAttempt(credit: credit, idempotencyKey: UUID()))
+    codexReset.confirm(CodexQuotaResetAttempt(credit: credit, idempotencyKey: UUID()))
   }
 
   func dismissCodexResets() {
@@ -57,7 +57,7 @@ package final class QuotaModel {
   func submitCodexReset(_ submission: CodexQuotaResetFlow.Submission) {
     codexReset.reconcile(with: codexResetCredits, at: now())
     guard codexReset.submission == submission, canSend(submission), statuses[.codex].beginReading() else { return }
-    codexReset.phase = .submitting(submission.attempt.credit)
+    codexReset.submit(submission)
     Task {
       let result = await sources.codex.consume(submission.attempt)
       let reading = await sources.codex.load()
