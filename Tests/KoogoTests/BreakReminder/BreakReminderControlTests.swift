@@ -2,7 +2,7 @@ import Testing
 
 @testable import BreakReminder
 
-struct BreakReminderFormattingTests {
+struct BreakReminderControlTests {
   @Test
   func `time text uses hours only when needed`() {
     #expect(BreakReminderStatus.paused(remaining: 7_200).timeText == "2:00:00")

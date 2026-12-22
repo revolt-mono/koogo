@@ -104,6 +104,7 @@ private struct BatterySection: View {
   let state: BatteryState
 
   var body: some View {
+    let supply = state.supply.detail
     ActivityMeterSection(
       title: "Battery",
       systemImage: "battery.75percent",
@@ -112,10 +113,32 @@ private struct BatterySection: View {
       value: Measure.percent(state.charge),
       share: state.charge,
       details: [
-        state.supply.label: state.supply.value,
+        supply.label: supply.value,
         "Draw": state.draw.map(Measure.watts) ?? "—",
         "Health": Measure.percent(state.health),
       ],
     )
+  }
+}
+
+extension CPUCores {
+  fileprivate var summary: String {
+    switch self {
+    case .uniform(let count): "\(count) cores"
+    case .hybrid(let performance, let efficiency): "\(performance)P · \(efficiency)E"
+    }
+  }
+}
+
+extension BatteryState.Supply {
+  fileprivate var detail: (label: String, value: String) {
+    let hoursAndMinutes = Duration.UnitsFormatStyle.displayUnits(allowed: [.hours, .minutes])
+    return switch self {
+    case .charging(let estimate?): ("To full", estimate.formatted(hoursAndMinutes))
+    case .discharging(let estimate?): ("Time left", estimate.formatted(hoursAndMinutes))
+    case .charging(nil): ("Power", "Charging")
+    case .external: ("Power", "Adapter")
+    case .discharging(nil): ("Power", "Battery")
+    }
   }
 }

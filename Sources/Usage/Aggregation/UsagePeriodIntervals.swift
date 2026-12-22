@@ -5,6 +5,14 @@ enum UsagePeriod: String, CaseIterable, Sendable, Encodable, CodingKeyRepresenta
   case last7Days
   case last30Days
 
+  var title: String {
+    switch self {
+    case .today: "Today"
+    case .last7Days: "7 days"
+    case .last30Days: "30 days"
+    }
+  }
+
   var dayCount: Int {
     switch self {
     case .today: 1

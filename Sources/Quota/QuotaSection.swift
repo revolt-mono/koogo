@@ -105,9 +105,28 @@ private struct QuotaDeadlineLabel: View {
 
   var body: some View {
     TimelineView(.periodic(from: .now, by: 60)) { timeline in
-      Text(deadline.timeRemaining(from: timeline.date))
+      Text(deadline.quotaResetText(at: timeline.date))
     }
     .foregroundStyle(.secondary)
     .tooltip(deadline.formatted(.display(date: .complete, time: .shortened)))
+  }
+}
+
+extension Date {
+  func quotaResetText(at now: Date) -> String {
+    let remaining = Duration.seconds(timeIntervalSince(now))
+    guard remaining >= .seconds(60) else {
+      return "Resets soon"
+    }
+    return "\(remaining.formatted(.displayUnits(allowed: [.days, .hours, .minutes]))) left"
+  }
+}
+
+extension ProviderUpstreamAccess.Denial {
+  fileprivate var message: String {
+    switch self {
+    case .restrictedRegion: "Provider access paused in this region."
+    case .unknownRegion: "Provider access paused. Region unknown."
+    }
   }
 }

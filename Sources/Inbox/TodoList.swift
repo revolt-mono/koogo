@@ -119,3 +119,13 @@ private struct TodoRow: View {
     editingID = nil
   }
 }
+
+extension InboxModel {
+  fileprivate var openSummary: String {
+    let counts = TodoPriority.allCases.reversed().compactMap { priority in
+      let count = todos.count { !$0.isCompleted && $0.priority == priority }
+      return count > 0 ? "\(count) \(priority.title.lowercased())" : nil
+    }
+    return counts.isEmpty ? "No open todos" : counts.joined(separator: ", ")
+  }
+}

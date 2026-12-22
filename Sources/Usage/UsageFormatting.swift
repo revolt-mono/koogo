@@ -1,16 +1,6 @@
 import Foundation
 import PanelUI
 
-extension UsagePeriod {
-  var title: String {
-    switch self {
-    case .today: "Today"
-    case .last7Days: "7 days"
-    case .last30Days: "30 days"
-    }
-  }
-}
-
 extension FormatStyle where Self == Decimal.FormatStyle.Currency {
   static var usd: Self {
     .currency(code: "USD")

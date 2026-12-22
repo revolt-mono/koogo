@@ -123,3 +123,23 @@ private struct BreakReminderButton: View {
     }
   }
 }
+
+extension BreakReminderStatus {
+  var timeText: String {
+    let remaining: TimeInterval =
+      switch self {
+      case .running(let value),
+           .paused(let value): value
+      case .expired: 0
+      }
+
+    let whole = Duration.seconds(ceil(remaining))
+    let pattern: Duration.TimeFormatStyle.Pattern =
+      if whole >= .seconds(3_600) {
+        .hourMinuteSecond
+      } else {
+        .minuteSecond(padMinuteToLength: 2)
+      }
+    return whole.formatted(Duration.TimeFormatStyle(pattern: pattern).locale(.display))
+  }
+}
