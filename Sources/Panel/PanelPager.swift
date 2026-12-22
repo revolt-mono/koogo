@@ -44,7 +44,6 @@ struct PanelPager: View {
             }
           }
           .containerRelativeFrame(.horizontal)
-          .coordinateSpace(.panelPage)
         }
       }
       .scrollTargetLayout()

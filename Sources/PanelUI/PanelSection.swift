@@ -33,11 +33,12 @@ extension View {
   package func panelCard() -> some View {
     padding(PanelLayout.cardInset)
       .background(.panelCard, in: .rect(cornerRadius: 14))
+      .coordinateSpace(.panelCard)
   }
 }
 
 extension CoordinateSpaceProtocol where Self == NamedCoordinateSpace {
-  package static var panelPage: Self {
-    .named("panel-page")
+  static var panelCard: Self {
+    .named("panel-card")
   }
 }

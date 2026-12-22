@@ -130,7 +130,8 @@ struct Trigger {
 }
 
 let requestedTriggers = Array(CommandLine.arguments.dropFirst())
-let defaultTriggers = ["Codex Today model usage", "Codex 7 days model usage", "Banked reset details"]
+// the quick actions popover covers the banked reset trigger, so the two must not be neighbors.
+let defaultTriggers = ["Quick Actions", "Codex Today model usage", "Codex 7 days model usage", "Banked reset details"]
 let triggers = (requestedTriggers.isEmpty ? defaultTriggers : requestedTriggers).map(Trigger.init(named:))
 for trigger in triggers {
   trigger.assertPresentation(false)

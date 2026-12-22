@@ -21,11 +21,9 @@ extension NSEvent {
 
 package struct PanelDisclosure<Label: View, Content: View>: View {
   package init(
-    arrowEdge: Edge = .trailing,
     @ContentBuilder label: @escaping (Bool) -> Label,
     @ContentBuilder content: @escaping () -> Content,
   ) {
-    self.arrowEdge = arrowEdge
     self.label = label
     self.content = content
   }
@@ -43,19 +41,13 @@ package struct PanelDisclosure<Label: View, Content: View>: View {
       // the press that dismissed the popover would otherwise reach the button and reopen it.
       event.timestamp == dismissedAt && event.isInside(view) ? nil : event.independentClick(in: view)
     }
-    .onGeometryChange(for: CGRect.self) { [arrowEdge] geometry in
-      let bounds = CGRect(origin: .zero, size: geometry.size)
-      guard arrowEdge == .trailing else { return bounds }
-      // appkit swallows clicks inside the anchor, so the anchor must not cover neighboring buttons.
-      let cardEdge = PanelLayout.width - PanelLayout.inset - geometry.frame(in: .panelPage).minX
-      return CGRect(x: cardEdge - 1, y: 0, width: 1, height: bounds.height)
-    } action: {
+    .onGeometryChange(for: PopoverAnchor.self, of: PopoverAnchor.init) {
       anchor = $0
     }
     .popover(
       isPresented: Binding(get: { isPresented }, set: didSetPresentation),
-      attachmentAnchor: .rect(.rect(anchor)),
-      arrowEdge: arrowEdge,
+      attachmentAnchor: .rect(.rect(anchor.rect)),
+      arrowEdge: anchor.arrowEdge,
     ) {
       content()
         .font(.panelCaption)
@@ -75,9 +67,8 @@ package struct PanelDisclosure<Label: View, Content: View>: View {
 
   @State private var isPresented = false
   @State private var dismissedAt: TimeInterval?
-  @State private var anchor = CGRect.zero
+  @State private var anchor = PopoverAnchor()
 
-  private let arrowEdge: Edge
   private let label: (Bool) -> Label
   private let content: () -> Content
 
@@ -85,4 +76,26 @@ package struct PanelDisclosure<Label: View, Content: View>: View {
     self.isPresented = isPresented
     dismissedAt = isPresented ? nil : NSApp.currentEvent?.timestamp
   }
+}
+
+/// appkit swallows clicks inside the anchor, so the anchor must not cover any button.
+private struct PopoverAnchor: Equatable {
+  init() {
+    rect = .zero
+    arrowEdge = .bottom
+  }
+
+  init(_ geometry: GeometryProxy) {
+    let size = geometry.size
+    if let card = geometry.bounds(of: .panelCard) {
+      rect = CGRect(x: card.maxX - 1, y: 0, width: 1, height: size.height)
+      arrowEdge = .trailing
+    } else {
+      rect = CGRect(x: 0, y: size.height, width: size.width, height: 1)
+      arrowEdge = .bottom
+    }
+  }
+
+  let rect: CGRect
+  let arrowEdge: Edge
 }
