@@ -16,7 +16,6 @@ package struct BreakReminderIntervalPicker: View {
       }
     }
     .pickerStyle(.menu)
-    .disabled(reminderModel.isBusy)
   }
 
   @Environment(BreakReminderModel.self) private var reminderModel

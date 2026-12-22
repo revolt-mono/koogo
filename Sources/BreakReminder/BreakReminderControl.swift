@@ -35,7 +35,7 @@ package struct BreakReminderControl: View {
   @State private var isOnScreen = false
 
   private func button(status: BreakReminderStatus) -> some View {
-    BreakReminderButton(status: status, issue: reminderModel.issue, isBusy: reminderModel.isBusy, perform: perform)
+    BreakReminderButton(status: status, issue: reminderModel.issue, perform: perform)
   }
 
   private func perform(_ action: BreakReminderCountdown.Action) {
@@ -50,7 +50,6 @@ package struct BreakReminderControl: View {
 private struct BreakReminderButton: View {
   let status: BreakReminderStatus
   let issue: BreakReminderIssue?
-  let isBusy: Bool
   let perform: (BreakReminderCountdown.Action) -> Void
 
   var body: some View {
@@ -73,7 +72,6 @@ private struct BreakReminderButton: View {
     }
     .buttonStyle(.plain)
     .foregroundStyle(appearance.color)
-    .disabled(isBusy)
     .tooltip(appearance.help)
     .accessibilityLabel(appearance.label)
     .accessibilityValue(timeText)
@@ -84,7 +82,6 @@ private struct BreakReminderButton: View {
       Button("Restart Timer") {
         perform(.restart)
       }
-      .disabled(isBusy)
     }
   }
 

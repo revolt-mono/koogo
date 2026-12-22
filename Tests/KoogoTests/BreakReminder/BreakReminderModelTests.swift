@@ -217,7 +217,6 @@ struct BreakReminderModelTests {
       break
     }
     let resume = try #require(continuation)
-    #expect(model.isBusy)
 
     notifications.schedulingIssue = .notificationsBlocked
     for action: BreakReminderCountdown.Action in [.toggle, .restart, .setInterval(.twoHours)] {
@@ -226,14 +225,12 @@ struct BreakReminderModelTests {
     }
     notifications.schedulingIssue = nil
     await model.reconcile()
-    #expect(model.isBusy)
     #expect(model.countdown.interval == .oneHour)
     #expect(notifications.scheduledDurations == [3_600])
 
     resume.resume()
     await reconciliation.value
     #expect(model.issue == nil)
-    #expect(!model.isBusy)
     #expect(model.countdown.status(at: clock.now) == .running(remaining: 3_600))
     #expect(notifications.scheduledDurations == [3_600, 3_600])
   }

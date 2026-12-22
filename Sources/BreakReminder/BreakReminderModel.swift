@@ -31,8 +31,6 @@ package final class BreakReminderModel {
     Task { await reconcile() }
   }
 
-  private(set) var isBusy = false
-
   private(set) var issue: BreakReminderIssue?
 
   private(set) var countdown: BreakReminderCountdown {
@@ -70,6 +68,7 @@ package final class BreakReminderModel {
   private let notifications: any BreakReminderNotifications
   private let storage: PersistedValue<BreakReminderCountdown>
   private let now: @MainActor () -> Date
+  private var isBusy = false
 
   @discardableResult
   private func update(_ next: () async -> BreakReminderCountdown.Change?) async -> BreakReminderIssue? {
