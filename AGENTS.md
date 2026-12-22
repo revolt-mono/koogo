@@ -27,4 +27,4 @@
 ## usage pipeline
 
 - verify with `--report`, not screenshots.
-- compare instructions and footprint across repeated release benchmarks with the same logs, day, and `MallocSpaceEfficient=1`. expect a stable digest unless the snapshot should change.
+- compare instructions and footprint across repeated release runs of `--benchmark <home copy>` with the same copy, day, and `MallocSpaceEfficient=1`. expect a stable digest unless the snapshot should change.

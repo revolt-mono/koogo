@@ -16,6 +16,10 @@ package actor UsagePipeline {
     self.calendar = calendar
   }
 
+  package var largestLogPath: String? {
+    store.logs.max { $0.value.metadata.size < $1.value.metadata.size }?.key
+  }
+
   package func run(at date: Date, providers requested: [Provider]) -> UsageReport {
     let started = ContinuousClock.now
     let intervals = UsagePeriodIntervals(containing: date, calendar: calendar)

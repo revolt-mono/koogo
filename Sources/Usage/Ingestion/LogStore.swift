@@ -4,6 +4,8 @@ import Synchronization
 import System
 
 struct LogStore {
+  private(set) var logs = [String: ParsedLog]()
+
   mutating func refresh(roots: [UsageLogRoot], since windowStart: Date) -> UsageIngestion {
     let locations = roots.map {
       UsageIngestionStats.LogRoot(
@@ -49,6 +51,4 @@ struct LogStore {
     (logs, unreadable) = progress.withLock { $0 }
     return UsageIngestion(roots: locations, logs: logs, unreadable: unreadable, since: windowStart)
   }
-
-  private var logs = [String: ParsedLog]()
 }

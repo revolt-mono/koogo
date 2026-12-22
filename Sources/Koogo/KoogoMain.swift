@@ -9,9 +9,8 @@ enum KoogoMain {
       if arguments.contains("--report") {
         output = try await SystemReport.generate()
       } else if let flag = arguments.firstIndex(of: "--benchmark") {
-        let home = arguments.dropFirst(flag + 1).first.map { URL(filePath: $0, directoryHint: .isDirectory) }
-          ?? FileManager.default.homeDirectoryForCurrentUser
-        output = try await UsageBenchmark.run(home: home)
+        let homeCopy = arguments.dropFirst(flag + 1).first.map { URL(filePath: $0, directoryHint: .isDirectory) }
+        output = try await UsageBenchmark.run(homeCopy: homeCopy)
       } else {
         KoogoApp.main()
         return

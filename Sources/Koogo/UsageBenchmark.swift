@@ -6,19 +6,25 @@ import ProcessKit
 import Usage
 
 enum UsageBenchmark {
-  static func run(home: URL) async throws -> Data {
-    let pipeline = UsagePipeline(home: home)
+  /// only a copied home has its largest log touched, to time rereading one long session.
+  static func run(homeCopy: URL?) async throws -> Data {
+    let pipeline = UsagePipeline(home: homeCopy ?? FileManager.default.homeDirectoryForCurrentUser)
     let date = Date.now
     let encoder = JSONEncoder()
     encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
-    let (cold, report) = await measure { await pipeline.run(at: date, providers: Provider.allCases) }
+    let (cold, report) = await measureRefresh(of: pipeline, at: date)
+    let unchanged = await measureRefresh(of: pipeline, at: date).phase
+    var largestLogChanged: Phase?
+    if homeCopy != nil, let path = await pipeline.largestLogPath {
+      try FileManager.default.setAttributes([.modificationDate: Date.now], ofItemAtPath: path)
+      largestLogChanged = await measureRefresh(of: pipeline, at: date).phase
+    }
     let output = Output(
       digest: SHA256.hash(data: try encoder.encode(report.snapshot)).map { String(format: "%02x", $0) }.joined(),
       cold: cold,
-      unchanged: await measure { await pipeline.run(at: date, providers: Provider.allCases) }.phase,
-      rebuild: await measure {
-        await pipeline.run(at: date.addingTimeInterval(86_400), providers: Provider.allCases)
-      }.phase,
+      unchanged: unchanged,
+      largestLogChanged: largestLogChanged,
+      rebuild: await measureRefresh(of: pipeline, at: date.addingTimeInterval(86_400)).phase,
     )
     return try encoder.encode(output)
   }
@@ -34,13 +40,17 @@ enum UsageBenchmark {
     let digest: String
     let cold: Phase
     let unchanged: Phase
+    let largestLogChanged: Phase?
     let rebuild: Phase
   }
 
-  private static func measure(_ work: () async -> UsageReport) async -> (phase: Phase, report: UsageReport) {
+  private static func measureRefresh(
+    of pipeline: UsagePipeline,
+    at date: Date,
+  ) async -> (phase: Phase, report: UsageReport) {
     let startInstructions = resourceUsage().ri_instructions
     let started = ContinuousClock.now
-    let report = await work()
+    let report = await pipeline.run(at: date, providers: Provider.allCases)
     let usage = resourceUsage()
     let phase = Phase(
       instructions: usage.ri_instructions - startInstructions,
