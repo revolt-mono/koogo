@@ -3,7 +3,7 @@ import KoogoCore
 import System
 
 struct DiscoveredLog: Sendable {
-  let root: UsageLogRoot
+  let provider: Provider
   let path: String
   let metadata: UsageFileMetadata
 }
@@ -11,7 +11,6 @@ struct DiscoveredLog: Sendable {
 struct UsageLogRoot: Sendable {
   let provider: Provider
   let path: String
-  let parser: any UsageLogParser.Type
 
   func forEachLog(_ body: (Result<DiscoveredLog, Errno>) -> Void) {
     var paths: [UnsafeMutablePointer<CChar>?] = [strdup(path), nil]
@@ -41,7 +40,7 @@ struct UsageLogRoot: Sendable {
       let path = String(cString: entry.pointee.fts_path)
       // codex compresses rollouts a week after their last write.
       if path.hasSuffix(".jsonl") || path.hasSuffix(".jsonl.zst") {
-        body(.success(DiscoveredLog(root: self, path: path, metadata: metadata)))
+        body(.success(DiscoveredLog(provider: provider, path: path, metadata: metadata)))
       }
     }
   }

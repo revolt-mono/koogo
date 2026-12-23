@@ -1,16 +1,16 @@
 enum CodexUsagePricing {
-  static func quote(model logged: ModelID, speed: CodexSpeed, tokens: CodexTokenUsage) -> UsageQuote? {
+  static func charge(model logged: ModelID, speed: CodexSpeed, tokens: CodexTokenUsage) -> UsageCharge {
     guard let index = prices.index(forKey: aliases[logged] ?? logged) else {
-      return nil
+      return .unpriced(logged)
     }
     let (model, price) = prices[index]
     guard let standardCost = price.rates.cost(of: tokens) else {
-      return nil
+      return .unpriced(logged)
     }
 
     // codex logs the selected speed even for models without that speed; those requests run at standard.
     let percent = price.speedPercents[speed, default: 100]
-    return UsageQuote(model: model, cost: standardCost.scaled(by: percent, over: 100))
+    return .priced(standardCost.scaled(by: percent, over: 100), model: model)
   }
 
   static func displayName(of model: ModelID) -> String? {

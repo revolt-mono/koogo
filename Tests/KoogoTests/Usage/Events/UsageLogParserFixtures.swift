@@ -1,25 +1,16 @@
 import Foundation
+import Testing
 
 @testable import Usage
 
 extension UsageLogParser {
-  mutating func parse(_ line: String) throws -> UsageLineOutcome? {
+  mutating func parse(_ line: String) throws -> UsageEvent? {
     try Data(line.utf8).withUnsafeBytes { try parse($0) }
   }
 }
 
-extension UsageLineOutcome {
-  var event: UsageEvent? {
-    guard case .event(let event) = self else {
-      return nil
-    }
-    return event
-  }
-
-  var unpricedModel: ModelID? {
-    guard case .unpricedModel(let model, _) = self else {
-      return nil
-    }
-    return model
+extension UsageCharge {
+  static func priced(usd: String, model: ModelID?) throws -> Self {
+    .priced(try #require(Decimal(string: usd).flatMap(Picodollars.init(usd:))), model: model)
   }
 }

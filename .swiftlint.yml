@@ -28,6 +28,6 @@ custom_rules:
     name: Dropped Input In UI
     included: 'Sources/.*\.swift'
     excluded: 'Sources/Usage/Ingestion/.*'
-    regex: 'unreadablePaths|malformedLines|unpricedModels|droppedInput'
+    regex: 'unreadablePaths|malformedLines|unpricedModels'
     message: Report dropped input through telemetry and --report, never in views.
     severity: error

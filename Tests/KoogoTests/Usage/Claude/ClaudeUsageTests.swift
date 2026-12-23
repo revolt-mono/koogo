@@ -19,11 +19,10 @@ struct ClaudeUsageTests {
         """,
     )
 
-    let event = try #require(parser.parse(line)?.event)
+    let event = try parser.parse(line)
 
-    #expect(event.record.processedTokens == 140)
-    #expect(event.record.cost.usd == Decimal(string: "0.0236245"))
-    #expect(event.record.model == "claude-opus-5")
+    #expect(event?.processedTokens == 140)
+    try #expect(event?.charge == .priced(usd: "0.0236245", model: "claude-opus-5"))
   }
 
   @Test
@@ -34,10 +33,10 @@ struct ClaudeUsageTests {
       usage: #""input_tokens":10,"cache_creation_input_tokens":70,"output_tokens":40"#,
     )
 
-    let event = try #require(parser.parse(line)?.event)
+    let event = try parser.parse(line)
 
-    #expect(event.record.processedTokens == 120)
-    #expect(event.record.cost.usd == Decimal(string: "0.0014875"))
+    #expect(event?.processedTokens == 120)
+    try #expect(event?.charge == .priced(usd: "0.0014875", model: "claude-opus-5"))
   }
 
   @Test
@@ -54,10 +53,10 @@ struct ClaudeUsageTests {
   }
 
   @Test
-  func `claude rejects records without both stable ids`() {
+  func `claude rejects billed replies without a message id`() {
     var parser = ClaudeUsageLogParser()
     let line = """
-      {"type":"assistant","timestamp":"2026-08-25T12:00:00.000Z","message":{"id":"message","model":"claude-opus-5","usage":{"input_tokens":10,"output_tokens":40}}}
+      {"type":"assistant","timestamp":"2026-08-25T12:00:00.000Z","requestId":"request","message":{"model":"claude-opus-5","usage":{"input_tokens":10,"output_tokens":40}}}
       """
 
     #expect(throws: (any Error).self) { try parser.parse(line) }
@@ -73,10 +72,10 @@ struct ClaudeUsageTests {
       line.replacing(#""id":"message""#, with: #""id":"other""#),
     ]
 
-    let ids = try lines.map { try #require(parser.parse($0)?.event).id }
+    let ids = try lines.compactMap { try parser.parse($0)?.id }
 
     #expect(Set(ids).count == lines.count)
-    try #expect(parser.parse(line)?.event?.id == ids[0])
+    try #expect(parser.parse(line)?.id == ids[0])
   }
 
   @Test
@@ -90,6 +89,14 @@ struct ClaudeUsageTests {
     for line in [reply, reply.replacing(#""requestId":"request","#, with: "")] {
       try #expect(parser.parse(line) == nil, "\(line)")
     }
+  }
+
+  @Test
+  func `claude skips other lines that carry a request id`() throws {
+    var parser = ClaudeUsageLogParser()
+    let line = #"{"type":"attachment","timestamp":"2026-08-25T12:00:00.000Z","attachment":{"requestId":"request"}}"#
+
+    try #expect(parser.parse(line) == nil)
   }
 
   @Test
@@ -114,35 +121,8 @@ struct ClaudeUsageTests {
       ("claude-opus-5", #""input_tokens":10,"output_tokens":40,"speed":"turbo""#),
     ] {
       var parser = ClaudeUsageLogParser()
-      let outcome = try parser.parse(ClaudeLog.assistant(model: model, usage: usage))
 
-      #expect(outcome?.unpricedModel == .named(model))
-    }
-  }
-
-  @Test
-  func `claude copy with more explicit metadata wins at equal output`() throws {
-    let tokens = #""input_tokens":10,"cache_creation_input_tokens":70,"output_tokens":40"#
-    let bare = ClaudeLog.assistant(
-      model: "claude-opus-5",
-      usage: #""input_tokens":11,"cache_creation_input_tokens":70,"output_tokens":40"#,
-    )
-
-    for detailed in [
-      ClaudeLog.assistant(model: "claude-opus-5", usage: tokens + #","speed":"standard""#),
-      ClaudeLog.assistant(
-        model: "claude-opus-5",
-        usage: tokens + #","cache_creation":{"ephemeral_5m_input_tokens":70}"#,
-      ),
-    ] {
-      var parser = ClaudeUsageLogParser()
-      let bareCopy = try #require(parser.parse(bare)?.event)
-      let detailedCopy = try #require(parser.parse(detailed)?.event)
-
-      for var copies in [[bareCopy, detailedCopy], [detailedCopy, bareCopy]] {
-        copies.keepLatestRevisions()
-        #expect(copies.map(\.record.processedTokens) == [120], "\(detailed)")
-      }
+      try #expect(parser.parse(ClaudeLog.assistant(model: model, usage: usage))?.charge == .unpriced(.named(model)))
     }
   }
 
@@ -160,7 +140,7 @@ struct ClaudeUsageTests {
   }
 
   @Test
-  func `claude quotes match published rates`() throws {
+  func `claude charges match published rates`() throws {
     func usage(_ options: ClaudeBillableUsage.Options) -> ClaudeBillableUsage {
       ClaudeBillableUsage.stub(
         uncachedInput: 100_000,
@@ -183,26 +163,29 @@ struct ClaudeUsageTests {
       ("claude-haiku-5-5", standard, "0.2425"),
       ("claude-haiku-5-5", usInference, "0.26675"),
     ] {
-      let quote = try #require(ClaudeUsagePricing.quote(model: .named(model), usage: usage), "\(model)")
-      #expect(quote.model == .named(model))
-      #expect(quote.cost.usd == Decimal(string: expectedUSD), "\(model)")
+      let expected = try UsageCharge.priced(usd: expectedUSD, model: .named(model))
+      #expect(ClaudeUsagePricing.charge(model: .named(model), usage: usage) == expected)
     }
   }
 
   @Test
-  func `absurd token counts saturate the cost instead of trapping`() throws {
+  func `absurd token counts saturate the cost instead of trapping`() {
     let usage = ClaudeBillableUsage.stub(uncachedInput: .max / 2, output: 1, options: [.fastMode, .usInference])
-    let quote = try #require(ClaudeUsagePricing.quote(model: "claude-opus-5", usage: usage))
 
-    #expect(quote.cost == Picodollars(.max))
+    #expect(
+      ClaudeUsagePricing.charge(model: "claude-opus-5", usage: usage)
+        == .priced(Picodollars(.max), model: "claude-opus-5")
+    )
   }
 
   @Test
-  func `claude alias resolves to canonical model`() throws {
+  func `claude alias resolves to canonical model`() {
     let usage = ClaudeBillableUsage.stub(uncachedInput: 1)
-    let alias = try #require(ClaudeUsagePricing.quote(model: "claude-sonnet-4-5", usage: usage))
 
-    #expect(alias.model == "claude-sonnet-4-5-20250929")
+    #expect(
+      ClaudeUsagePricing.charge(model: "claude-sonnet-4-5", usage: usage)
+        == ClaudeUsagePricing.charge(model: "claude-sonnet-4-5-20250929", usage: usage)
+    )
   }
 
   private let workspace: UsageTestWorkspace

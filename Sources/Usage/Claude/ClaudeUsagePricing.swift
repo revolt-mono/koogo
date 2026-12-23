@@ -1,17 +1,17 @@
 enum ClaudeUsagePricing {
-  static func quote(model logged: ModelID, usage: ClaudeBillableUsage) -> UsageQuote? {
+  static func charge(model logged: ModelID, usage: ClaudeBillableUsage) -> UsageCharge {
     guard let index = prices.index(forKey: aliases[logged] ?? logged) else {
-      return nil
+      return .unpriced(logged)
     }
     let (model, price) = prices[index]
     guard let options = usage.options, price.options.isSuperset(of: options) else {
-      return nil
+      return .unpriced(logged)
     }
 
     let rates = price.rates(forPromptTokens: usage.tokens.processed - usage.tokens.output)
     let speedCost = rates.cost(of: usage.tokens) * (options.contains(.fastMode) ? 2 : 1)
     let tokenCost = options.contains(.usInference) ? speedCost.scaled(by: 11, over: 10) : speedCost
-    return UsageQuote(model: model, cost: tokenCost + webSearchRequestPrice * usage.webSearchRequests)
+    return .priced(tokenCost + webSearchRequestPrice * usage.webSearchRequests, model: model)
   }
 
   static func displayName(of model: ModelID) -> String? {

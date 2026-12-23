@@ -8,39 +8,43 @@ struct UsageRecord: Sendable {
   let model: ModelID?
 }
 
+enum UsageCharge: Equatable, Sendable {
+  case priced(Picodollars, model: ModelID?)
+  case unpriced(ModelID)
+}
+
 struct UsageEvent: Sendable {
-  init(id: UsageEventID, record: UsageRecord, revision: Revision = .none) {
-    self.id = id
-    self.record = record
-    self.revision = revision
-  }
-
-  /// streamed output grows, while rewritten lines can add speed or cache metadata.
-  struct Revision: Sendable {
-    static let none = Self(outputTokens: 0, metadataCompleteness: 0)
-
-    let outputTokens: UInt64
-    let metadataCompleteness: UInt8
-  }
-
   let id: UsageEventID
-  let record: UsageRecord
-  let revision: Revision
+  let timestamp: Date
+  let processedTokens: UInt64
+  let charge: UsageCharge
 
-  fileprivate func isSuperseded(by other: Self) -> Bool {
-    if rank == other.rank {
-      return other.record.timestamp < record.timestamp
+  var record: UsageRecord? {
+    switch charge {
+    case .priced(let cost, let model):
+      UsageRecord(timestamp: timestamp, processedTokens: processedTokens, cost: cost, model: model)
+    case .unpriced: nil
     }
-    return rank < other.rank
   }
 
-  private var rank: (UInt64, UInt8, UInt64) {
-    (revision.outputTokens, revision.metadataCompleteness, record.processedTokens)
+  var unpricedModel: ModelID? {
+    switch charge {
+    case .priced: nil
+    case .unpriced(let model): model
+    }
+  }
+
+  /// copies of one request differ only while its output is still streaming, so the most tokens mark the finished copy.
+  fileprivate func isSuperseded(by other: Self) -> Bool {
+    if processedTokens == other.processedTokens {
+      return other.timestamp < timestamp
+    }
+    return processedTokens < other.processedTokens
   }
 }
 
 extension [UsageEvent] {
-  mutating func keepLatestRevisions() {
+  mutating func keepFinishedCopies() {
     sort { $0.id < $1.id }
     var survivorCount = 0
     for position in indices {

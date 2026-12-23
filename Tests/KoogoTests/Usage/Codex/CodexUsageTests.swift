@@ -16,17 +16,15 @@ struct CodexUsageTests {
     try #expect(parser.parse(CodexLog.turn()) == nil)
 
     let request = CodexLog.usage(input: 100, output: 20)
-    let first = try #require(parser.parse(CodexLog.tokenUsageRecord(request))?.event)
-    let second = try #require(
-      parser.parse(
-        CodexLog.tokenUsageRecord(CodexLog.usage(input: 150, output: 30), response: "second")
-      )?.event
+    let first = try parser.parse(CodexLog.tokenUsageRecord(request))
+    let second = try parser.parse(
+      CodexLog.tokenUsageRecord(CodexLog.usage(input: 150, output: 30), response: "second")
     )
 
-    #expect(first.record.processedTokens == 120)
-    #expect(second.record.processedTokens == 180)
-    #expect(second.record.model == "gpt-5.6-sol")
-    #expect(first.id != second.id)
+    #expect(first?.processedTokens == 120)
+    #expect(second?.processedTokens == 180)
+    #expect(second?.record?.model == "gpt-5.6-sol")
+    #expect(first?.id != second?.id)
   }
 
   @Test
@@ -37,9 +35,7 @@ struct CodexUsageTests {
     try #expect(parser.parse(CodexLog.tokenUsageRecord(request)) == nil)
     try #expect(parser.parse(CodexLog.turn()) == nil)
 
-    let event = try #require(parser.parse(CodexLog.tokenUsageRecord(CodexLog.usage(input: 50, output: 10)))?.event)
-
-    #expect(event.record.processedTokens == 60)
+    try #expect(parser.parse(CodexLog.tokenUsageRecord(CodexLog.usage(input: 50, output: 10)))?.processedTokens == 60)
   }
 
   @Test
@@ -80,7 +76,7 @@ struct CodexUsageTests {
     var parser = try parserInTurn()
     let usage = CodexLog.usage(input: 100, output: 20).replacing(#""total_tokens":120"#, with: #""total_tokens":150"#)
 
-    try #expect(parser.parse(CodexLog.tokenUsageRecord(usage))?.event?.record.processedTokens == 150)
+    try #expect(parser.parse(CodexLog.tokenUsageRecord(usage))?.processedTokens == 150)
   }
 
   @Test
@@ -96,7 +92,7 @@ struct CodexUsageTests {
     }
     #expect(throws: (any Error).self) { try parser.parse(undated) }
     #expect(throws: (any Error).self) { try outsideTurn.parse(undated) }
-    try #expect(parser.parse(record)?.event?.record.processedTokens == 120)
+    try #expect(parser.parse(record)?.processedTokens == 120)
   }
 
   @Test
@@ -111,8 +107,7 @@ struct CodexUsageTests {
           line.replacing("\"output_tokens\":20", with: "\"output_tokens\":\(outputTokens)")
         )
       }
-      let event = try #require(parser.parse(line)?.event)
-      #expect(event.record.processedTokens == 120)
+      try #expect(parser.parse(line)?.processedTokens == 120)
     }
   }
 
@@ -129,9 +124,8 @@ struct CodexUsageTests {
       ("unset", nil, "0.0004"),
     ] {
       try #expect(parser.parse(CodexLog.threadSettings(serviceTier: serviceTier)) == nil)
-      let event = try #require(parser.parse(CodexLog.tokenUsageRecord(usage, turn: turn))?.event)
-      #expect(event.record.model == "gpt-6.2-sol")
-      #expect(event.record.cost.usd == Decimal(string: expectedUSD), "\(turn)")
+      let event = try parser.parse(CodexLog.tokenUsageRecord(usage, turn: turn))
+      try #expect(event?.charge == .priced(usd: expectedUSD, model: "gpt-6.2-sol"), "\(turn)")
     }
   }
 
@@ -142,20 +136,20 @@ struct CodexUsageTests {
     let running = CodexLog.tokenUsageRecord(usage, turn: "running")
     let next = CodexLog.tokenUsageRecord(usage, turn: "next")
 
-    try #expect(parser.parse(running)?.event?.record.cost.usd == Decimal(string: "0.0004"))
+    try #expect(parser.parse(running)?.charge == .priced(usd: "0.0004", model: "gpt-6.2-sol"))
     try #expect(parser.parse(CodexLog.threadSettings(serviceTier: "priority")) == nil)
-    try #expect(parser.parse(running)?.event?.record.cost.usd == Decimal(string: "0.0004"))
-    try #expect(parser.parse(next)?.event?.record.cost.usd == Decimal(string: "0.0008"))
+    try #expect(parser.parse(running)?.charge == .priced(usd: "0.0004", model: "gpt-6.2-sol"))
+    try #expect(parser.parse(next)?.charge == .priced(usd: "0.0008", model: "gpt-6.2-sol"))
   }
 
   @Test
   func `codex prices logged cache writes`() throws {
     var parser = try parserInTurn()
     let request = CodexLog.usage(input: 100, output: 20, cached: 10, cacheWrite: 30)
-    let event = try #require(parser.parse(CodexLog.tokenUsageRecord(request))?.event)
+    let event = try parser.parse(CodexLog.tokenUsageRecord(request))
 
-    #expect(event.record.processedTokens == 120)
-    #expect(event.record.cost.usd == Decimal(string: "0.0010925"))
+    #expect(event?.processedTokens == 120)
+    try #expect(event?.charge == .priced(usd: "0.0010925", model: "gpt-5.6-sol"))
   }
 
   @Test
@@ -170,15 +164,15 @@ struct CodexUsageTests {
 
   @Test
   func `codex reports unpriced models and unsupported cache writes`() throws {
-    func outcome(model: String, cacheWrite: Int = 0) throws -> UsageLineOutcome? {
+    func charge(model: String, cacheWrite: Int = 0) throws -> UsageCharge? {
       var parser = try parserInTurn(model: model)
       let request = CodexLog.usage(input: 100, output: 20, cacheWrite: cacheWrite)
-      return try parser.parse(CodexLog.tokenUsageRecord(request))
+      return try parser.parse(CodexLog.tokenUsageRecord(request))?.charge
     }
 
-    try #expect(outcome(model: "unknown-model")?.unpricedModel == "unknown-model")
-    try #expect(outcome(model: "gpt-5.5", cacheWrite: 1)?.unpricedModel == "gpt-5.5")
-    try #expect(outcome(model: "gpt-5.5")?.event != nil)
+    try #expect(charge(model: "unknown-model") == .unpriced("unknown-model"))
+    try #expect(charge(model: "gpt-5.5", cacheWrite: 1) == .unpriced("gpt-5.5"))
+    try #expect(charge(model: "gpt-5.5") == .priced(usd: "0.0011", model: "gpt-5.5"))
   }
 
   @Test
@@ -201,7 +195,7 @@ struct CodexUsageTests {
   }
 
   @Test
-  func `codex quotes match published rates`() throws {
+  func `codex charges match published rates`() throws {
     let short = CodexTokenUsage.stub(uncached: 100_000, cached: 100_000, cacheWrite: 50_000, output: 10_000)
     let long = CodexTokenUsage.stub(uncached: 122_001, cached: 100_000, cacheWrite: 50_000, output: 10_000)
     let shortWithoutWrites = CodexTokenUsage.stub(uncached: 150_000, cached: 100_000, output: 10_000)
@@ -216,43 +210,36 @@ struct CodexUsageTests {
       ("gpt-5.4-mini", .standard, shortWithoutWrites, "0.165"),
       ("gpt-5.4-mini", .standard, longWithoutWrites, "0.18150075"),
     ] {
-      let quote = try #require(
-        CodexUsagePricing.quote(model: .named(model), speed: speed, tokens: tokens),
-        "\(model) \(speed)",
-      )
-      #expect(quote.model == .named(model))
-      #expect(quote.cost.usd == Decimal(string: expectedUSD), "\(model) \(speed)")
+      let expected = try UsageCharge.priced(usd: expectedUSD, model: .named(model))
+      #expect(CodexUsagePricing.charge(model: .named(model), speed: speed, tokens: tokens) == expected, "\(speed)")
     }
   }
 
   @Test
   func `codex long context rates apply to the whole request`() throws {
-    let atBoundary = try #require(
-      CodexUsagePricing.quote(model: "gpt-5.6-sol", speed: .standard, tokens: CodexTokenUsage.stub(uncached: 272_000))
-    )
-    let long = try #require(
-      CodexUsagePricing.quote(model: "gpt-5.6-sol", speed: .standard, tokens: CodexTokenUsage.stub(uncached: 272_001))
-    )
-
-    #expect(atBoundary.cost.usd == Decimal(string: "1.36"))
-    #expect(long.cost.usd == Decimal(string: "2.72001"))
+    for (uncached, expectedUSD) in [(UInt64(272_000), "1.36"), (272_001, "2.72001")] {
+      let tokens = CodexTokenUsage.stub(uncached: uncached)
+      let expected = try UsageCharge.priced(usd: expectedUSD, model: "gpt-5.6-sol")
+      #expect(CodexUsagePricing.charge(model: "gpt-5.6-sol", speed: .standard, tokens: tokens) == expected)
+    }
   }
 
   @Test
   func `codex speeds a model does not offer cost the standard rate`() throws {
     let tokens = CodexTokenUsage.stub(uncached: 100_000)
-    let quote = try #require(CodexUsagePricing.quote(model: "gpt-6.3-astra", speed: .ultrafast, tokens: tokens))
+    let expected = try UsageCharge.priced(usd: "0.8", model: "gpt-6.3-astra")
 
-    #expect(quote.cost.usd == Decimal(string: "0.8"))
+    #expect(CodexUsagePricing.charge(model: "gpt-6.3-astra", speed: .ultrafast, tokens: tokens) == expected)
   }
 
   @Test
-  func `codex alias resolves to canonical model`() throws {
+  func `codex alias resolves to canonical model`() {
     let tokens = CodexTokenUsage.stub(uncached: 1)
-    let canonical = try #require(CodexUsagePricing.quote(model: "gpt-5.6-sol", speed: .standard, tokens: tokens))
-    let alias = try #require(CodexUsagePricing.quote(model: "gpt-5.6", speed: .standard, tokens: tokens))
 
-    #expect(alias.model == canonical.model)
+    #expect(
+      CodexUsagePricing.charge(model: "gpt-5.6", speed: .standard, tokens: tokens)
+        == CodexUsagePricing.charge(model: "gpt-5.6-sol", speed: .standard, tokens: tokens)
+    )
   }
 
   private let workspace: UsageTestWorkspace

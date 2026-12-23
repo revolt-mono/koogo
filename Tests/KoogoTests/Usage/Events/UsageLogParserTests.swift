@@ -3,19 +3,9 @@ import Testing
 
 @testable import Usage
 
-struct UsageLogLineTests {
+struct UsageLogParserTests {
   @Test
-  func `similar and non string record kinds are skipped`() throws {
-    let line = ClaudeLog.assistant(model: "claude-opus-5", usage: #""input_tokens":10,"output_tokens":5"#)
-    for kind in [#""assistant-extra""#, #""assistanx""#, #""assistant\t""#, "null", "1", #"["assistant"]"#] {
-      var parser = ClaudeUsageLogParser()
-      let changed = line.replacing(#""type":"assistant""#, with: "\"type\":\(kind)")
-      try #expect(parser.parse(changed) == nil, "\(kind)")
-    }
-  }
-
-  @Test
-  func `a line cut anywhere is malformed for every provider`() throws {
+  func `a line cut after its marker is malformed for every provider`() throws {
     let lines: [(any UsageLogParser, String)] = [
       (ClaudeUsageLogParser(), ClaudeLog.assistant(model: "claude-opus-5", usage: #""input_tokens":10,"output_tokens":5"#)),
       (CodexUsageLogParser(), CodexLog.tokenUsageRecord(CodexLog.usage(input: 10, output: 5))),
@@ -27,8 +17,11 @@ struct UsageLogLineTests {
     for (parser, line) in lines {
       for length in 1..<line.count {
         var parser = parser
-        #expect(throws: MalformedUsageRecord.self, "\(line.prefix(length))") {
-          try parser.parse(String(line.prefix(length)))
+        let cut = String(line.prefix(length))
+        if type(of: parser).markers.contains(where: { cut.contains("\($0)") }) {
+          #expect(throws: MalformedUsageRecord.self, "\(cut)") { try parser.parse(cut) }
+        } else {
+          try #expect(parser.parse(cut) == nil, "\(cut)")
         }
       }
     }

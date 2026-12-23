@@ -18,13 +18,13 @@ struct UsageIngestion {
       var batch = [UsageEvent]()
       batch.reserveCapacity(files.reduce(0) { $0 + $1.events.count })
       for file in files {
-        unpricedModels.formUnion(file.droppedInput.unpricedModels(since: windowStart))
-        for event in file.events where event.record.timestamp >= windowStart {
+        for event in file.events where event.timestamp >= windowStart {
           batch.append(event)
         }
       }
-      batch.keepLatestRevisions()
-      records[provider] = batch.map(\.record)
+      batch.keepFinishedCopies()
+      records[provider] = batch.compactMap(\.record)
+      unpricedModels.formUnion(batch.lazy.compactMap(\.unpricedModel))
     }
     self.records = records
     stats = UsageIngestionStats(
@@ -33,7 +33,7 @@ struct UsageIngestion {
       events: EnumMap { records[$0]?.count ?? 0 },
       unreadablePaths: unreadable,
       malformedLines: EnumMap { provider in
-        grouped[provider, default: []].reduce(0) { $0 + $1.droppedInput.malformedLines }
+        grouped[provider, default: []].reduce(0) { $0 + $1.malformedLines }
       },
       unpricedModels: unpricedModels.sorted(),
     )

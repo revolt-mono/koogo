@@ -45,7 +45,7 @@ struct LogStore {
       } catch Errno.noSuchFileOrDirectory {
         // codex can archive or compress a log between the walk and the read.
       } catch {
-        progress.withLock { $0.unreadable[file.root.provider] += 1 }
+        progress.withLock { $0.unreadable[file.provider] += 1 }
       }
     }
     (logs, unreadable) = progress.withLock { $0 }

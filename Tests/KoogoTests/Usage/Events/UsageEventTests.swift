@@ -5,21 +5,19 @@ import Testing
 
 struct UsageEventTests {
   @Test
-  func `more tokens then more detail then the earlier time win in either order`() {
+  func `more tokens then the earlier time win in either order`() {
     let ladder = [
-      copy(tokens: 30, outputTokens: 4, metadataCompleteness: 2),
-      copy(tokens: 10, outputTokens: 5, metadataCompleteness: 0),
-      copy(tokens: 9, outputTokens: 5, metadataCompleteness: 1),
-      copy(tokens: 20, outputTokens: 5, metadataCompleteness: 1),
-      copy(tokens: 20, outputTokens: 5, metadataCompleteness: 1, at: UsageFixture.timestamp - 1),
+      copy(tokens: 10),
+      copy(tokens: 20),
+      copy(tokens: 20, at: UsageFixture.timestamp - 1),
     ]
 
-    for (partial, complete) in zip(ladder, ladder.dropFirst()) {
-      for var events in [[complete, partial], [partial, complete]] {
-        events.keepLatestRevisions()
+    for (partial, finished) in zip(ladder, ladder.dropFirst()) {
+      for var events in [[finished, partial], [partial, finished]] {
+        events.keepFinishedCopies()
 
-        #expect(events.map(\.record.processedTokens) == [complete.record.processedTokens])
-        #expect(events.map(\.record.timestamp) == [complete.record.timestamp])
+        #expect(events.map(\.processedTokens) == [finished.processedTokens])
+        #expect(events.map(\.timestamp) == [finished.timestamp])
       }
     }
   }
@@ -31,9 +29,9 @@ struct UsageEventTests {
 
     for copies in [[cheap, costly], [costly, cheap]] {
       var events = copies
-      events.keepLatestRevisions()
+      events.keepFinishedCopies()
 
-      #expect(events.map(\.record.cost) == [copies[0].record.cost])
+      #expect(events.map(\.charge) == [copies[0].charge])
     }
   }
 
@@ -45,23 +43,21 @@ struct UsageEventTests {
         of: "message-\(Int.random(in: 0..<8, using: &generator))",
         tokens: .random(in: 1...3, using: &generator),
         cost: Picodollars(UInt64(index)),
-        outputTokens: .random(in: 0...2, using: &generator),
-        metadataCompleteness: .random(in: 0...2, using: &generator),
         at: UsageFixture.timestamp + .random(in: 0..<1_000, using: &generator),
       )
     }
 
     var atOnce = events
-    atOnce.keepLatestRevisions()
+    atOnce.keepFinishedCopies()
     let split = Int.random(in: 0...events.count, using: &generator)
     var logs = [Array(events[..<split]), Array(events[split...])]
     for index in logs.indices {
-      logs[index].keepLatestRevisions()
+      logs[index].keepFinishedCopies()
     }
     var batch = logs.shuffled(using: &generator).flatMap { $0 }
-    batch.keepLatestRevisions()
+    batch.keepFinishedCopies()
 
-    #expect(batch.map(\.record.cost) == atOnce.map(\.record.cost))
+    #expect(batch.map(\.charge) == atOnce.map(\.charge))
     #expect(Set(atOnce.map(\.id)) == Set(events.map(\.id)))
     #expect(atOnce.count == Set(events.map(\.id)).count)
   }
@@ -70,14 +66,13 @@ struct UsageEventTests {
     of message: String = "message",
     tokens: UInt64,
     cost: Picodollars = .zero,
-    outputTokens: UInt64 = 0,
-    metadataCompleteness: UInt8 = 0,
     at date: Date = UsageFixture.timestamp,
   ) -> UsageEvent {
     UsageEvent(
       id: UsageEventID { $0.combine(message) },
-      record: UsageRecord(timestamp: date, processedTokens: tokens, cost: cost, model: nil),
-      revision: UsageEvent.Revision(outputTokens: outputTokens, metadataCompleteness: metadataCompleteness),
+      timestamp: date,
+      processedTokens: tokens,
+      charge: .priced(cost, model: nil),
     )
   }
 }
