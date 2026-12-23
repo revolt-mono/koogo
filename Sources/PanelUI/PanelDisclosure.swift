@@ -29,7 +29,10 @@ package struct PanelDisclosure<Label: View, Content: View>: View {
   }
 
   package var body: some View {
+    let anchor = trigger.popoverAnchor(on: cardSide)
+
     Button {
+      cardSide = trigger.cardSideWithRoom(in: triggerView)
       isPresented.toggle()
     } label: {
       label(isPresented)
@@ -41,9 +44,12 @@ package struct PanelDisclosure<Label: View, Content: View>: View {
       // the press that dismissed the popover would otherwise reach the button and reopen it.
       event.timestamp == dismissedAt && event.isInside(view) ? nil : event.independentClick(in: view)
     }
-    .onGeometryChange(for: PopoverAnchor.self, of: PopoverAnchor.init) {
-      anchor = $0
+    .onGeometryChange(for: TriggerGeometry.self) {
+      TriggerGeometry(size: $0.size, card: $0.bounds(of: .panelCard))
+    } action: {
+      trigger = $0
     }
+    .nativeBackground(triggerView)
     .popover(
       isPresented: Binding(get: { isPresented }, set: didSetPresentation),
       attachmentAnchor: .rect(.rect(anchor.rect)),
@@ -51,9 +57,9 @@ package struct PanelDisclosure<Label: View, Content: View>: View {
     ) {
       content()
         .font(.panelCaption)
-        .frame(width: 264, alignment: .leading)
         .fixedSize(horizontal: false, vertical: true)
         .padding(PanelLayout.popoverInset)
+        .frame(width: PanelLayout.popoverWidth, alignment: .leading)
     }
     .onScrollVisibilityChange(threshold: 0.1) { isVisible in
       if !isVisible {
@@ -67,7 +73,9 @@ package struct PanelDisclosure<Label: View, Content: View>: View {
 
   @State private var isPresented = false
   @State private var dismissedAt: TimeInterval?
-  @State private var anchor = PopoverAnchor()
+  @State private var trigger = TriggerGeometry()
+  @State private var triggerView = NSView()
+  @State private var cardSide = HorizontalEdge.trailing
 
   private let label: (Bool) -> Label
   private let content: () -> Content
@@ -78,24 +86,26 @@ package struct PanelDisclosure<Label: View, Content: View>: View {
   }
 }
 
-/// appkit swallows clicks inside the popover anchor.
-private struct PopoverAnchor: Equatable {
-  init() {
-    rect = .zero
-    arrowEdge = .bottom
-  }
+private struct TriggerGeometry: Equatable {
+  var size = CGSize.zero
+  var card: CGRect?
 
-  init(_ geometry: GeometryProxy) {
-    let size = geometry.size
-    if let card = geometry.bounds(of: .panelCard) {
-      rect = CGRect(x: card.maxX - 1, y: 0, width: 1, height: size.height)
-      arrowEdge = .trailing
-    } else {
-      rect = CGRect(x: 0, y: size.height, width: size.width, height: 1)
-      arrowEdge = .bottom
+  /// appkit swallows clicks inside the popover anchor.
+  func popoverAnchor(on cardSide: HorizontalEdge) -> (rect: CGRect, arrowEdge: Edge) {
+    guard let card else {
+      return (CGRect(x: 0, y: size.height, width: size.width, height: 1), .bottom)
+    }
+    return switch cardSide {
+    case .leading: (CGRect(x: card.minX, y: 0, width: 1, height: size.height), .leading)
+    case .trailing: (CGRect(x: card.maxX - 1, y: 0, width: 1, height: size.height), .trailing)
     }
   }
 
-  let rect: CGRect
-  let arrowEdge: Edge
+  /// appkit flips a popover over the card unless the popover fits with 13 points for an arrow on both sides.
+  @MainActor
+  func cardSideWithRoom(in view: NSView) -> HorizontalEdge {
+    guard let card, let window = view.window, let screen = window.screen else { return .trailing }
+    let room = screen.visibleFrame.maxX - window.convertToScreen(view.convert(card, to: nil)).maxX
+    return room < PanelLayout.popoverWidth + 2 * 13 ? .leading : .trailing
+  }
 }

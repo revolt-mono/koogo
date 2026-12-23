@@ -5,6 +5,7 @@ package enum PanelLayout {
   package static let inset: CGFloat = 12
   package static let cardInset: CGFloat = 12
   package static let popoverInset: CGFloat = 16
+  package static let popoverWidth: CGFloat = 296
   package static let columnGap: CGFloat = 14
   package static let gap: CGFloat = 12
   package static let sectionGap: CGFloat = 14
