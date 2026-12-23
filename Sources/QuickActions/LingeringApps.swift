@@ -1,10 +1,7 @@
 import Foundation
 import ProcessKit
 
-/// an app that quit while processes it spawned or helper apps it opened keep running; macos 27 keeps such an app in
-/// the dock as running in background.
 struct LingeringApp: Sendable {
-  /// stopping an app koogo runs under would stop koogo.
   init?(serialNumber: CFTypeRef, name: String, processes: [RemainingProcess]) {
     guard
       !processes.isEmpty,
@@ -64,7 +61,7 @@ struct LingeringApps: Sendable {
 }
 
 extension LingeringApps {
-  /// agents and background-only apps that exit with leftovers linger too, but never show in the dock.
+  /// the dock shows only lingering foreground apps.
   @concurrent
   static func running() async throws -> LingeringApps? {
     guard let copyMatchingApplications, copyApplicationInformationItem != nil else { throw Failure.scan }
@@ -83,8 +80,7 @@ extension LingeringApps {
   private typealias CopyApplicationInformationItem =
     @convention(c) (Int32, CFTypeRef, CFString) -> Unmanaged<CFTypeRef>?
 
-  /// private launch services calls also made by `lsappinfo`; the public running application list drops an app once
-  /// it exits.
+  /// the public running application list drops apps as soon as they exit.
   private static let copyMatchingApplications = PrivateSymbol.function(
     named: "_LSCopyMatchingApplications",
     as: CopyMatchingApplications.self,
@@ -111,8 +107,6 @@ extension LingeringApps {
     )
   }
 
-  /// what keeps an exited app listed: the rest of its coalition, and the coalitions of the agents and
-  /// background-only apps it opened.
   private static func remainingPIDs(of serialNumber: CFTypeRef) -> [pid_t] {
     let opened = item("LSApplicationChildApplicationASNsArrayKey", of: serialNumber) as? [CFTypeRef] ?? []
     let helpers = opened.filter { item("ApplicationType", of: $0) as? String != "Foreground" }

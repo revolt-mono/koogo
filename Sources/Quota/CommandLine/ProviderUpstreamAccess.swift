@@ -10,7 +10,6 @@ package struct ProviderUpstreamAccess: Sendable {
     let configuration = URLSessionConfiguration.ephemeral
     configuration.timeoutIntervalForResource = 2
     configuration.httpAdditionalHeaders = ["User-Agent": "Koogo"]
-    // a fresh session avoids reusing connections from the previous route.
     let session = URLSession(configuration: configuration)
     defer { session.finishTasksAndInvalidate() }
     let reply = try? await session.data(from: URL(string: "https://api.ip.sb/geoip")!)

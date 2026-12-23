@@ -7,7 +7,6 @@ struct TodoTextInput: NSViewRepresentable {
     case composing
     case editing
 
-    /// editing insets keep a single line at the 18pt row icon height so the row does not move.
     var textInset: NSSize {
       switch self {
       case .composing: .zero
@@ -118,7 +117,7 @@ private final class TodoTextView: NSTextView {
       return
     }
 
-    // textkit finishes key dispatch after the key handler returns; defer callbacks one run-loop turn.
+    // textkit finishes key dispatch after the handler returns.
     let modifiers = event.modifierFlags.intersection([.shift, .control, .option, .command])
     switch (event.keyCode, modifiers) {
     case (UInt16(kVK_Return), .shift),

@@ -7,7 +7,6 @@ package enum QuotaUnavailability: String, Encodable, Sendable {
   case sessionFailed
   case invalidMessage
   case emptyLimits
-  /// the tool determined locally that plan limits do not apply, such as for an api key.
   case noPlan
 }
 

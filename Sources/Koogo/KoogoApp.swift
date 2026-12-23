@@ -13,8 +13,7 @@ import Usage
 struct KoogoApp: App {
   init() {
     NSApplication.shared.appearance = NSAppearance(named: .darkAqua)
-    // appkit's undocumented autofill heuristics spawn a resident system helper on the first text view focus, and
-    // koogo's text inputs never autofill.
+    // appkit starts a resident autofill helper when a text view first gains focus.
     let defaults = UserDefaults.standard
     defaults.register(defaults: ["NSAutoFillHeuristicsEnabled": false])
     let models = AppModels(defaults: defaults)

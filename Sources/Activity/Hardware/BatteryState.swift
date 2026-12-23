@@ -1,7 +1,7 @@
 import IOKit
 
 struct BatteryState: Sendable {
-  /// capacity fields are nested on apple silicon and top-level on intel; battery-less placeholder entries lack required figures.
+  /// capacity fields are nested on apple silicon and top-level on intel.
   init?(properties: [String: Any]) {
     let batteryData = properties["BatteryData"] as? [String: Any] ?? [:]
     guard
@@ -41,17 +41,15 @@ struct BatteryState: Sendable {
     self.cycles = cycles
   }
 
-  /// estimates remain absent until the charger or load settles.
   enum Supply: Equatable, Sendable {
     case charging(timeToFull: Duration?)
-    /// external power with a full battery or a battery held at the charge limit.
     case external
     case discharging(timeToEmpty: Duration?)
   }
 
   let charge: Double
   let supply: Supply
-  /// system watts; external power requires system telemetry because battery current excludes other system draw.
+  /// on external power, battery current excludes the rest of the system's draw.
   let draw: Double?
   let health: Double
   let cycles: Int

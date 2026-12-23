@@ -27,13 +27,11 @@ package final class KeepAwakeModel {
     }
   }
 
-  /// `PersistedValue` encodes property lists, which reject a top-level scalar.
   private static let key = "keep-awake"
 
   private let defaults: UserDefaults
   @ObservationIgnored private var assertion: DisplaySleepAssertion?
 
-  /// notifies on every attempt, since a refused assertion leaves `assertion` unchanged while the toggle shows the request.
   private func hold(_ isHeld: Bool) {
     withMutation(keyPath: \.isEnabled) {
       if !isHeld {

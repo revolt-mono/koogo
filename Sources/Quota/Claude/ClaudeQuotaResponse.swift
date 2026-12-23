@@ -1,7 +1,6 @@
 import Foundation
 import KoogoCore
 
-/// claude's cached usage replies retain plan windows but omit raw server rows.
 struct ClaudeQuotaResponse: Decodable {
   struct Window: Decodable {
     let displayName: String?

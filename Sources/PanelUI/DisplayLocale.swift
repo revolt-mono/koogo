@@ -1,6 +1,5 @@
 import Foundation
 
-/// scene locale controls swiftui number and date text; styles producing strings must carry the display locale themselves.
 extension Locale {
   package static let display = Locale(identifier: "en_US")
 }

@@ -23,7 +23,7 @@ package struct PanelProgressViewStyle: ProgressViewStyle {
 
   private static let grainSize = CGSize(width: 24, height: 6)
 
-  /// swiftui's own image renderer draws on the gpu, whose scratch buffers add about 100 MB to the footprint.
+  /// swiftui's image renderer allocates large gpu scratch buffers.
   private static let grain = Image(
     nsImage: NSImage(size: grainSize, flipped: true) { bounds in
       for column in 0..<Int(bounds.width) {

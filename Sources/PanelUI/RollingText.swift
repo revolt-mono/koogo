@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// replaces the system numeric transition, which rasterizes each digit into gpu scratch buffers and adds over 100 MB to the footprint.
+/// swiftui's numeric transition rasterizes each digit into gpu scratch buffers.
 package struct RollingText: View {
   package init(text: String) {
     self.text = text

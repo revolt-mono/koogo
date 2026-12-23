@@ -87,7 +87,6 @@ package final class BreakReminderModel {
         issue = error
         return error
       }
-      // an authorization prompt must not shorten the countdown.
       countdown = .scheduled(interval: interval, deadline: now().addingTimeInterval(duration))
       issue = nil
 

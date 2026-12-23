@@ -1,7 +1,6 @@
 import Darwin
 import ProcessKit
 
-/// cpu and gpu times accumulate since process launch.
 struct ProcessRecord: Sendable {
   let identity: ProcessIdentity
   let parentPID: pid_t
@@ -32,7 +31,6 @@ struct ProcessScan: Sendable {
     let gpuTimes = GPULoad.timePerProcess()
     return ProcessScan(
       records: pids.compactMap { pid in
-        // zombies stay listed until reaped, but their bsd info no longer reads.
         guard
           let bsd = LibProc.bsdInfo(of: pid),
           let usage = LibProc.resourceUsage(of: pid),
@@ -58,7 +56,6 @@ struct ProcessScan: Sendable {
 
   private typealias ResponsiblePID = @convention(c) (pid_t) -> pid_t
 
-  /// private libquarantine relation also used by activity monitor.
   private static let responsiblePID = PrivateSymbol.function(
     named: "responsibility_get_pid_responsible_for_pid",
     as: ResponsiblePID.self,

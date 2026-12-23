@@ -10,7 +10,7 @@ struct LogStoreMemoryTests {
     await #expect(processExitsWith: .success) {
       let workspace = try UsageTestWorkspace()
       let fileCount = 300
-      // just past a doubling, where an array that grew by appending holds the most unused room.
+      // unused capacity peaks just after the array doubles.
       let repliesPerFile = 172
       for file in 0..<fileCount {
         let replies = (0..<repliesPerFile).map { reply in
@@ -26,7 +26,6 @@ struct LogStoreMemoryTests {
       }
       let roots = Provider.claude.logRoots(under: workspace.root)
       let windowStart = UsageFixture.timestamp.addingTimeInterval(-86_400)
-      // the first read in a process also pays for decoders, worker threads, and allocator caches, which stay allocated.
       do {
         var firstRead = LogStore()
         _ = firstRead.refresh(roots: roots, since: windowStart)

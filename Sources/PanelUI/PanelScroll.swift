@@ -41,7 +41,6 @@ private struct ScrollEdgeFade: ViewModifier {
   }
 
   private static let fadeDepth: CGFloat = 64
-  /// the edge-fade ramp from blog.x.com, eased at both ends so the boundary stays unnoticed.
   private static let ramp = Gradient(
     stops: [
       (0, 0),

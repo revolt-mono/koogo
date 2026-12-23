@@ -1,8 +1,6 @@
 import SwiftUI
 
 extension View {
-  /// a button takes clicks only within its label's frame, so the label grows and `panelHighlightOutset` gives the space
-  /// back outside the button.
   package func panelHighlight(_ isHighlighted: Bool) -> some View {
     padding(.horizontal, outset.width)
       .padding(.vertical, outset.height)

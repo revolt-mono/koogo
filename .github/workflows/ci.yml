@@ -5,7 +5,7 @@ on:
     branches: [main]
   workflow_dispatch:
 
-# queued rather than cancelled, since a cancel between deleting and recreating the latest release leaves no update feed.
+# cancelling after deleting the latest release leaves no update feed.
 concurrency:
   group: ci-latest
   cancel-in-progress: false

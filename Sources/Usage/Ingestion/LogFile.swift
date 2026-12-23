@@ -2,7 +2,6 @@ import CZstd
 import System
 
 enum LogFile {
-  /// thrown after handing out every line decoded before the damage.
   struct DamagedArchive: Error { }
 
   static func forEachLine(at path: String, _ consume: (UnsafeRawBufferPointer) -> Void) throws {

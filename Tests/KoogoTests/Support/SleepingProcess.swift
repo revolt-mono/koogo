@@ -17,7 +17,6 @@ final class SleepingProcess {
     process.processIdentifier
   }
 
-  /// the first signal decides how a process ends, so an earlier kill outranks this request.
   func endingSignal() -> Int32 {
     process.terminate()
     process.waitUntilExit()

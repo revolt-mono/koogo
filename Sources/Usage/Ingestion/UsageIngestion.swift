@@ -8,7 +8,6 @@ struct UsageIngestion {
     unreadable: EnumMap<Provider, Int>,
     since windowStart: Date,
   ) {
-    // path order makes an exact tie between logs keep the first path's copy.
     let ordered = logs.sorted { $0.key < $1.key }.lazy.map(\.value)
     let grouped = Dictionary(grouping: ordered, by: \.provider)
     var records = [Provider: [UsageRecord]]()

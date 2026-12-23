@@ -5,7 +5,6 @@ import Testing
 
 @MainActor
 struct EventTapTests {
-  /// macos calls back on the tap's thread, outside the main actor.
   @Test
   func `callback rewrites notches off the main actor`() async throws {
     let tap = EventTap()

@@ -29,7 +29,6 @@ struct ActivityPageTests {
     host.layoutSubtreeIfNeeded()
 
     try await Poll.until { cancelled.value == 1 }
-    // a wrongly restarted monitor samples within a few main actor turns.
     for _ in 0..<100 { await Task.yield() }
     #expect(started.value == 4)
   }

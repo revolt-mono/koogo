@@ -22,7 +22,6 @@ struct LineBufferTests {
       remaining = remaining.dropFirst(chunk.count)
     }
 
-    // the text after the last newline may still be growing.
     #expect(lines == input.split(separator: 0x0A, omittingEmptySubsequences: false).dropLast().map(Array.init))
   }
 }

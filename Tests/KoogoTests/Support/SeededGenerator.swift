@@ -1,4 +1,3 @@
-/// splitmix64, so a failing case replays from the seed in the failure message.
 struct SeededGenerator: RandomNumberGenerator {
   init(seed: UInt64) {
     state = seed

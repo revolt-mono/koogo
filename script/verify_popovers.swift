@@ -76,7 +76,6 @@ struct Trigger {
     else { fail("Open the menu panel and wait for \(name)") }
     var origin = CGPoint.zero
     var dimensions = CGSize.zero
-    // swift cannot refine a core foundation type from its type id.
     guard
       AXValueGetValue(position as! AXValue, .cgPoint, &origin),
       AXValueGetValue(size as! AXValue, .cgSize, &dimensions)
@@ -136,7 +135,6 @@ let triggers = (requestedTriggers.isEmpty ? defaultTriggers : requestedTriggers)
 for trigger in triggers {
   trigger.assertPresentation(false)
   var expected = false
-  // native multi-clicks exercise a regression that accessibility presses and single clicks miss.
   for count in 1...6 {
     trigger.click(count: count)
     expected.toggle()

@@ -2,7 +2,6 @@ import Foundation
 import KoogoCore
 
 struct ClaudeUsageLogParser: UsageLogParser {
-  /// every billed reply has a request id, which most synthetic replies lack.
   static let markers: [StaticString] = [#""requestId""#]
 
   func bill(_ line: Line) throws(MalformedUsageRecord) -> UsageEvent? {

@@ -10,7 +10,6 @@ protocol BreakReminderNotifications {
 
 enum BreakReminderIssue: Error {
   case notificationsDeclined
-  /// macos prompts only once, so only system settings can allow notifications after a denial.
   case notificationsBlocked
   case schedulingFailed
 

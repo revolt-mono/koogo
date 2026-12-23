@@ -3,7 +3,6 @@ import SwiftUI
 import Testing
 
 extension NSWindow {
-  /// the window sits off every screen so the real cursor cannot reach the hosted view.
   static func offscreen(hosting root: some View, size: CGSize) -> NSWindow {
     let window = NSWindow(
       contentRect: NSRect(origin: CGPoint(x: -100_000, y: -100_000), size: size),

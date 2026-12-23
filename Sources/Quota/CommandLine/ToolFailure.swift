@@ -11,7 +11,6 @@ enum ToolFailure: Error, Equatable {
   static let methodNotFound = Self.rpc(code: -32601)
   static let invalidParams = Self.rpc(code: -32602)
 
-  /// json-rpc reserves these codes for requests refused before running.
   var isRefusal: Bool {
     [Self.parseError, .invalidRequest, .methodNotFound, .invalidParams].contains(self)
   }

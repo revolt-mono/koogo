@@ -78,7 +78,7 @@ package struct PanelDisclosure<Label: View, Content: View>: View {
   }
 }
 
-/// appkit swallows clicks inside the anchor, so the anchor must not cover any button.
+/// appkit swallows clicks inside the popover anchor.
 private struct PopoverAnchor: Equatable {
   init() {
     rect = .zero

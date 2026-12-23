@@ -43,7 +43,6 @@ struct UsageSummaryMemoryTests {
       }
       // gpu scratch buffers for rasterized transitions count toward the footprint but not the live heap.
       #expect(footprintDuringTransitions < footprintBefore + 32 * 1_024 * 1_024)
-      // reachable font-cache entries evade leak scans.
       #expect(MemoryMeasurement.allocatedHeapBytes() < heapBefore + 16 * 1_024 * 1_024)
     }
   }

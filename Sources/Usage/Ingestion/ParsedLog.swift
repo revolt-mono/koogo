@@ -21,11 +21,10 @@ struct ParsedLog: Sendable {
         }
       }
     } catch is LogFile.DamagedArchive {
-      // rereading an unchanged archive cannot recover more, so the decoded lines stay tracked.
       malformedLines += 1
     }
     events.keepFinishedCopies()
-    // appending leaves up to twice the room the events need, and a copy of the whole array shares that buffer.
+    // copying a swift array shares the original buffer and its unused capacity.
     var retained = [UsageEvent]()
     retained.reserveCapacity(events.count)
     retained += events

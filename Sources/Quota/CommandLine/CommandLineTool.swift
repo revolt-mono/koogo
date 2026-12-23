@@ -47,18 +47,15 @@ struct CommandLineTool: Sendable {
     URL(filePath: "/opt/homebrew/bin"),
     URL(filePath: "/usr/local/bin"),
   ]
-  /// makes writes to a closed tool input fail the session instead of terminating the app.
   private static let brokenPipesIgnored: Void = { signal(SIGPIPE, SIG_IGN) }()
   private static let platformOptions: PlatformOptions = {
     var options = PlatformOptions()
-    // a separate session lets teardown reach every descendant without signaling unrelated processes.
     options.createSession = true
     options.teardownSequence = [.gracefulShutDown(toProcessGroup: true, allowedDurationToNextStep: .seconds(1))]
     return options
   }()
 
-  /// a project-free working directory limits the tool to user-level configuration. claude indexes the files under
-  /// its working directory at startup, so the directory is the system's always-empty one.
+  /// an empty directory avoids project settings and claude's startup indexing.
   private static let workingDirectory = FilePath("/var/empty")
 
   private let candidates: [URL]
@@ -70,7 +67,6 @@ struct CommandLineTool: Sendable {
     _ arguments: [String],
     _ session: @escaping @Sendable (consuming ToolStreams) async throws -> Value,
   ) async throws -> Value {
-    // isolate the tool from launching-shell switches while preserving credential locations.
     let searchPath = ([executable.deletingLastPathComponent()] + Self.installDirectories).map(\.path)
     return try await run(
       .path(FilePath(executable.path)),
@@ -97,10 +93,9 @@ struct CommandLineTool: Sendable {
           throw ToolFailure.timedOut
         }
         let outcome = await Result { try await group.next()! }
-        // subprocess waits for tool exit; teardown also releases reads blocked beyond the conversation timeout.
         group.cancelAll()
         await execution.teardown(using: Self.platformOptions.teardownSequence)
-        // subprocess skips its final group kill once the tool exits, leaving descendants spawned during the grace.
+        // subprocess skips the final group kill if the tool exits during the grace period.
         try? execution.send(signal: .kill, toProcessGroup: true)
         return try outcome.get()
       }

@@ -2,7 +2,7 @@ import AppKit
 import SwiftUI
 
 extension View {
-  /// bounded appkit tracking avoids swiftui hover hit-testing the whole window on every mouse move, even after removal.
+  /// swiftui hover keeps hit-testing the whole window even after removal.
   package func onPointerHover(perform action: @escaping (Bool) -> Void) -> some View {
     background(PointerTracker(options: []) { action($0 != .ended) }.allowsHitTesting(false))
   }

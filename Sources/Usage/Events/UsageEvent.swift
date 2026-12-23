@@ -4,7 +4,6 @@ struct UsageRecord: Sendable {
   let timestamp: Date
   let processedTokens: UInt64
   let cost: Picodollars
-  /// absent when the log bills usage without a model, such as tool results or compaction.
   let model: ModelID?
 }
 
@@ -34,7 +33,6 @@ struct UsageEvent: Sendable {
     }
   }
 
-  /// copies of one request differ only while its output is still streaming, so the most tokens mark the finished copy.
   fileprivate func isSuperseded(by other: Self) -> Bool {
     if processedTokens == other.processedTokens {
       return other.timestamp < timestamp

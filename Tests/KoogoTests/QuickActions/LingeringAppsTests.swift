@@ -10,7 +10,6 @@ struct LingeringAppsTests {
     #expect(LingeringApp.stub("Terminal", processes: [(7, "zsh"), (ProcessInfo.processInfo.processIdentifier, "Koogo")]) == nil)
   }
 
-  /// the scan depends on private launch services symbols that a macos update can remove.
   @Test
   func `the running machine can be scanned`() async throws {
     _ = try await LingeringApps.running()

@@ -3,7 +3,6 @@ import Foundation
 import KoogoCore
 import ProcessKit
 
-/// agent processes without a driving terminal session: daemons, pty hosts, spares, and closed-terminal leftovers.
 struct OrphanedAgentProcess: Sendable {
   init?(_ identity: ProcessIdentity, parentPID: pid_t, hasTerminal: Bool, executablePath: String) {
     guard

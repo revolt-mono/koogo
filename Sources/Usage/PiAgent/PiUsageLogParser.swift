@@ -8,7 +8,7 @@ struct PiUsageLogParser: UsageLogParser {
       return nil
     }
     return UsageEvent(
-      // pi entry ids are eight hex digits unique only within a session; forks copy entries with their timestamps.
+      // entry ids are session-local, but forks preserve both ids and timestamps.
       id: UsageEventID {
         $0.combine(line.id)
         $0.combine(billed.timestamp)
@@ -31,7 +31,6 @@ extension PiUsageLogParser {
           try entry.decode(Message.self, forKey: .message).billed()
 
         case "usage":
-          // usage entries bill model calls outside the conversation, such as cache warming.
           try entry.decode(Usage.self, forKey: .usage).record(
             model: Self.route(
               provider: try entry.decode(String.self, forKey: .provider),

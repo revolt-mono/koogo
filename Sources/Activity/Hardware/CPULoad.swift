@@ -1,6 +1,5 @@
 import Darwin
 
-/// scheduler ticks since boot.
 struct CPUTicks: Sendable {
   let user: UInt32
   let system: UInt32
@@ -32,7 +31,6 @@ enum CPUCores: Sendable {
 }
 
 struct CPULoad: Sendable {
-  /// tick counters wrap.
   init(from previous: CPUTicks, to next: CPUTicks) {
     let user = Double(next.user &- previous.user)
     let system = Double(next.system &- previous.system)

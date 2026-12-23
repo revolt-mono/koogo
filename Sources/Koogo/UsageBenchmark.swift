@@ -6,7 +6,6 @@ import ProcessKit
 import Usage
 
 enum UsageBenchmark {
-  /// only a copied home has its largest log touched, to time rereading one long session.
   static func run(homeCopy: URL?) async throws -> Data {
     let pipeline = UsagePipeline(home: homeCopy ?? FileManager.default.homeDirectoryForCurrentUser)
     let date = Date.now

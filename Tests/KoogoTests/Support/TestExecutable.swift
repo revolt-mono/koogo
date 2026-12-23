@@ -8,7 +8,6 @@ enum TestExecutable {
     return executable
   }
 
-  /// macos vets each new executable file at its first launch, one file at a time, so scripts launched together
-  /// queue past the deadlines tests assert. every script is sourced through a link to this one launcher instead.
+  /// macos serializes first-launch checks for new executables, delaying parallel tests.
   private static let launcher = URL(filePath: #filePath).deletingLastPathComponent().appending(path: "launcher")
 }

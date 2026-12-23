@@ -40,7 +40,6 @@ struct ModelUsageSnapshot: Equatable, Identifiable, Sendable, Encodable {
 
 package struct ProviderUsageSnapshot: Equatable, Sendable, Encodable {
   let periods: EnumMap<UsagePeriod, ProviderUsagePeriodSnapshot>
-  /// oldest first, including days without events.
   let dailyLast30Days: [UsageDaySnapshot]
 }
 

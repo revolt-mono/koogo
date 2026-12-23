@@ -2,7 +2,6 @@ import Darwin
 import IOKit
 import Metal
 
-/// apple gpus report rendering and tiling as separate stages.
 struct GPULoad: Sendable {
   let name: String
   let utilization: Double

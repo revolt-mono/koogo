@@ -9,7 +9,7 @@ extension ShapeStyle where Self == Color {
     .white.opacity(0.045)
   }
 
-  /// the primary swiftui color turns gray under glass vibrancy; a gradient text style drops page slides to 60 hz because the window server redraws every glyph mask each frame.
+  /// swiftui's primary color turns gray under glass vibrancy.
   package static var panelLabel: Color {
     Color(white: 0xFC / 255)
   }

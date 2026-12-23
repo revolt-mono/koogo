@@ -21,7 +21,6 @@ final class BreakReminderNotificationCenter: NSObject, BreakReminderNotification
   }
 
   func hasPendingReminder() async -> Bool {
-    // `UNUserNotificationCenter` is not sendable.
     async let status = UNUserNotificationCenter.current().notificationSettings().authorizationStatus
     async let identifiers = UNUserNotificationCenter.current().pendingNotificationRequests().map(\.identifier)
     switch await status {

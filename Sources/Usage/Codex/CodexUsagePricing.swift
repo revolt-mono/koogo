@@ -65,7 +65,6 @@ enum CodexUsagePricing {
   private struct ModelPrice: Sendable {
     let displayName: String
     let rates: ContextRates
-    /// cost relative to the standard rate for each faster speed the model offers.
     /// gpt 6.2 ultrafast uses the regular price, not the promotion ending 2027-02-28.
     let speedPercents: [CodexSpeed: UInt64]
   }

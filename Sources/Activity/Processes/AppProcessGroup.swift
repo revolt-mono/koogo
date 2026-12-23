@@ -26,12 +26,10 @@ struct AppProcessGroup: Identifiable, Sendable {
     members.reduce(0) { $0 + $1.footprint }
   }
 
-  /// cpu cores used between scans; one busy core reads as 1.
   var cpu: Double {
     members.reduce(0) { $0 + $1.cpu }
   }
 
-  /// fraction of the sample span spent on the group's gpu work.
   var gpu: Double {
     members.reduce(0) { $0 + $1.gpu }
   }

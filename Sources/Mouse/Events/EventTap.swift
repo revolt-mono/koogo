@@ -12,7 +12,6 @@ enum EventDisposition: Equatable {
   case replaceWithShortcut(keyDown: CGEvent, keyUp: CGEvent)
 }
 
-/// the tap thread must handle events without lookups or allocation.
 @MainActor
 @Observable
 final class EventTap {
@@ -83,7 +82,6 @@ final class EventTap {
     case idle
     case paused(CFMachPort)
     case running(CFMachPort)
-    /// running was requested, but the tap couldn't install or its run loop exited.
     case stopped
   }
 

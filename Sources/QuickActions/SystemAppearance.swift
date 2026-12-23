@@ -3,7 +3,7 @@ import KoogoCore
 import Subprocess
 
 enum SystemAppearance {
-  /// osascript keeps blocking apple events off the main actor; in-process apple scripts require the main thread.
+  /// in-process apple scripts require the main thread.
   static func toggle() async throws {
     let result = try await run(
       .path("/usr/bin/osascript"),

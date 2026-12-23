@@ -175,7 +175,6 @@ extension CGEvent {
   }
 }
 
-/// counts allocations on the calling thread through malloc's logging hook: https://github.com/apple-oss-distributions/libmalloc.
 private enum AllocationCounter {
   static func count(_ body: () -> Void) -> Int {
     guard let symbol = dlsym(UnsafeMutableRawPointer(bitPattern: -2), "malloc_logger") else {

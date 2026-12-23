@@ -38,7 +38,6 @@ struct UsageLogRoot: Sendable {
         continue
       }
       let path = String(cString: entry.pointee.fts_path)
-      // codex compresses rollouts a week after their last write.
       if path.hasSuffix(".jsonl") || path.hasSuffix(".jsonl.zst") {
         body(.success(DiscoveredLog(provider: provider, path: path, metadata: metadata)))
       }

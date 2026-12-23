@@ -8,7 +8,6 @@ struct ProcessScanTests {
   func `the running machine measures this process`() async {
     await #expect(processExitsWith: .success) {
       let before = try ProcessScan.read()
-      // parallel tests contend for cores, so spin on this process's own cpu clock rather than the wall clock.
       let spinUntil = clock_gettime_nsec_np(CLOCK_PROCESS_CPUTIME_ID) + 300_000_000
       while clock_gettime_nsec_np(CLOCK_PROCESS_CPUTIME_ID) < spinUntil { }
       let after = try ProcessScan.read()

@@ -51,7 +51,6 @@ struct TodoPrioritySelector: View {
       .onChanged(didScrub)
   }
 
-  /// the option under the pointer wins, so the pressed button firing on release agrees with the scrub.
   private func didScrub(_ drag: DragGesture.Value) {
     func distance(_ frame: CGRect) -> CGFloat {
       max(frame.minX - drag.location.x, drag.location.x - frame.maxX)

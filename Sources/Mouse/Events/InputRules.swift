@@ -13,7 +13,6 @@ struct InputRules {
   }
 }
 
-/// directions are the wheel's own, without natural scrolling.
 struct WheelNotch {
   enum Axis {
     case vertical

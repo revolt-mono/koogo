@@ -122,7 +122,6 @@ struct CodexQuotaResetTests {
     let workspace = CodexQuotaTestWorkspace(root: try scratch.makeTemporaryDirectory())
     let initializing = try workspace.makeAppServer(onStart: "while :; do :; done")
     let consuming = try workspace.makeAppServer(onConsume: "while :; do :; done")
-    // the handshake must finish inside the second deadline even on a busy machine.
     let rejected = await CodexQuotaSource(executable: initializing, timeout: .milliseconds(200)).consume(resetAttempt())
     let unconfirmed = await CodexQuotaSource(executable: consuming, timeout: .seconds(2)).consume(resetAttempt())
 
