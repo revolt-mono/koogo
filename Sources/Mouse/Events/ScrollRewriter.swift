@@ -3,41 +3,8 @@ import Carbon.HIToolbox
 import KoogoCore
 import os
 
-struct PostedScrollEvent: ~Copyable {
-  fileprivate init(_ event: CGEvent) {
-    self.event = event
-  }
-
-  var type: CGEventType {
-    event.type
-  }
-
-  var flags: CGEventFlags {
-    event.flags
-  }
-
-  var timestamp: CGEventTimestamp {
-    event.timestamp
-  }
-
-  var location: CGPoint {
-    event.location
-  }
-
-  func integerValue(for field: CGEventField) -> Int64 {
-    event.getIntegerValueField(field)
-  }
-
-  func post(via proxy: CGEventTapProxy) {
-    event.tapPostEvent(proxy)
-  }
-
-  private let event: CGEvent
-}
-
-/// call from a single thread; rewriting must not allocate.
-final class ScrollRewriter {
-  func rewrite(_ event: CGEvent, rules: InputRules, post: (borrowing PostedScrollEvent) -> Void) -> EventDisposition {
+struct ScrollRewriter {
+  func rewrite(_ event: CGEvent, rules: InputRules) -> EventDisposition {
     guard Self.isWheelNotchEvent(event) else {
       return .deliver
     }
@@ -45,36 +12,25 @@ final class ScrollRewriter {
       let notch = WheelNotch(
         verticalDelta: event.getIntegerValueField(.scrollWheelEventDeltaAxis1),
         horizontalDelta: event.getIntegerValueField(.scrollWheelEventDeltaAxis2),
+        isInvertedFromDevice: event.getIntegerValueField(.scrollWheelEventIsInvertedFromDevice) != 0,
       )
     else {
       return .drop
     }
 
-    let step = rules.step(for: notch, isOptionHeld: event.flags.contains(.maskAlternate))
+    let step = rules.step(
+      for: notch,
+      target: pid_t(event.getIntegerValueField(.eventTargetUnixProcessID)),
+      isOptionHeld: event.flags.contains(.maskAlternate),
+    )
+    Self.write(step, direction: rules.settings.direction, to: event)
     guard step.stripsOption else {
-      Self.write(step, to: event)
       return .deliver
     }
-    optionStrip?.post(step, from: event, using: post)
-    return .drop
+    return optionStrip?.strip(event) ?? .drop
   }
 
-  fileprivate static let pixelsPerLine: Int64 = 16
-
-  fileprivate static func write(_ step: ScrollStep, to event: CGEvent) {
-    let linesY: Int64 = step.axis == .vertical ? Int64(step.lines) : 0
-    let linesX: Int64 = step.axis == .horizontal ? Int64(step.lines) : 0
-    event.setIntegerValueField(.scrollWheelEventDeltaAxis1, value: linesY)
-    event.setIntegerValueField(.scrollWheelEventDeltaAxis2, value: linesX)
-    event.setIntegerValueField(.scrollWheelEventDeltaAxis3, value: 0)
-    event.setDoubleValueField(.scrollWheelEventFixedPtDeltaAxis1, value: Double(linesY))
-    event.setDoubleValueField(.scrollWheelEventFixedPtDeltaAxis2, value: Double(linesX))
-    event.setDoubleValueField(.scrollWheelEventFixedPtDeltaAxis3, value: 0)
-    event.setIntegerValueField(.scrollWheelEventPointDeltaAxis1, value: linesY * pixelsPerLine)
-    event.setIntegerValueField(.scrollWheelEventPointDeltaAxis2, value: linesX * pixelsPerLine)
-    event.setIntegerValueField(.scrollWheelEventPointDeltaAxis3, value: 0)
-    event.setIntegerValueField(.scrollWheelEventScrollCount, value: 1)
-  }
+  private static let pixelsPerLine: Int64 = 16
 
   private let optionStrip = OptionStrip()
 
@@ -86,74 +42,70 @@ final class ScrollRewriter {
       && event.getIntegerValueField(.mouseEventSubtype) == Int64(CGEventMouseSubtype.defaultType.rawValue)
       && event.getIntegerValueField(.tabletEventDeviceID) == 0
   }
+
+  private static func write(_ step: ScrollStep, direction: ScrollDirection, to event: CGEvent) {
+    let isInverted = direction == .natural
+    let lines = isInverted ? -step.lines : step.lines
+    let linesY = step.axis == .vertical ? lines : 0
+    let linesX = step.axis == .horizontal ? lines : 0
+    event.setIntegerValueField(.scrollWheelEventDeltaAxis1, value: linesY)
+    event.setIntegerValueField(.scrollWheelEventDeltaAxis2, value: linesX)
+    event.setIntegerValueField(.scrollWheelEventDeltaAxis3, value: 0)
+    event.setDoubleValueField(.scrollWheelEventFixedPtDeltaAxis1, value: Double(linesY))
+    event.setDoubleValueField(.scrollWheelEventFixedPtDeltaAxis2, value: Double(linesX))
+    event.setDoubleValueField(.scrollWheelEventFixedPtDeltaAxis3, value: 0)
+    event.setIntegerValueField(.scrollWheelEventPointDeltaAxis1, value: linesY * pixelsPerLine)
+    event.setIntegerValueField(.scrollWheelEventPointDeltaAxis2, value: linesX * pixelsPerLine)
+    event.setIntegerValueField(.scrollWheelEventPointDeltaAxis3, value: 0)
+    event.setIntegerValueField(.scrollWheelEventIsInvertedFromDevice, value: isInverted ? 1 : 0)
+    event.setIntegerValueField(.scrollWheelEventScrollCount, value: 1)
+  }
 }
 
+extension CGEventField {
+  /// core graphics leaves this field unnamed; appkit reads it as `isDirectionInvertedFromDevice`.
+  static let scrollWheelEventIsInvertedFromDevice = CGEventField(rawValue: 137)!
+}
+
+/// some terminals ignore a notch's own flags and track option through modifier changes, which reach only the frontmost app.
 private struct OptionStrip {
   init?() {
     let source = CGEventSource(stateID: .hidSystemState)
-    source?.pixelsPerLine = Double(ScrollRewriter.pixelsPerLine)
     guard
-      let vertical = CGEvent(
-        scrollWheelEvent2Source: source,
-        units: .line,
-        wheelCount: 1,
-        wheel1: 0,
-        wheel2: 0,
-        wheel3: 0,
-      ),
-      let horizontal = CGEvent(
-        scrollWheelEvent2Source: source,
-        units: .line,
-        wheelCount: 2,
-        wheel1: 0,
-        wheel2: 0,
-        wheel3: 0,
-      ),
       let optionReleased = CGEvent(source: source),
       let optionRestored = CGEvent(source: source)
     else {
-      Logger.mouse.error("couldn't build the option-stripped scroll events; option-held notches drop")
+      Logger.mouse.error("couldn't build the option change events; option-held notches drop")
       return nil
     }
     optionReleased.type = .flagsChanged
     optionRestored.type = .flagsChanged
-    self.vertical = vertical
-    self.horizontal = horizontal
     self.optionReleased = optionReleased
     self.optionRestored = optionRestored
   }
 
-  /// returning the notch from the tap would deliver the notch after both posted option changes.
-  func post(_ step: ScrollStep, from event: CGEvent, using post: (borrowing PostedScrollEvent) -> Void) {
-    let originalFlags = event.flags
+  func strip(_ notch: CGEvent) -> EventDisposition {
+    let originalFlags = notch.flags
     let strippedFlags = originalFlags.subtracting(Self.allOptionFlags)
-    let optionKey = Int64(originalFlags.contains(Self.rightOptionFlag) ? Self.rightOptionKey : Self.leftOptionKey)
+    let optionKey = Int64(originalFlags.contains(Self.rightOptionFlag) ? kVK_RightOption : kVK_Option)
 
-    let notch = step.axis == .vertical ? vertical : horizontal
-    notch.location = event.location
     notch.flags = strippedFlags
-    notch.timestamp = event.timestamp
-    ScrollRewriter.write(step, to: notch)
-
     optionReleased.flags = strippedFlags
-    optionReleased.timestamp = event.timestamp
-    optionReleased.setIntegerValueField(.keyboardEventKeycode, value: optionKey)
     optionRestored.flags = originalFlags
-    optionRestored.timestamp = event.timestamp
+    optionReleased.timestamp = notch.timestamp
+    optionRestored.timestamp = notch.timestamp
+    optionReleased.setIntegerValueField(.keyboardEventKeycode, value: optionKey)
     optionRestored.setIntegerValueField(.keyboardEventKeycode, value: optionKey)
-    post(PostedScrollEvent(optionReleased))
-    post(PostedScrollEvent(notch))
-    post(PostedScrollEvent(optionRestored))
+    return .deliverBetween(before: optionReleased, after: optionRestored)
   }
 
-  private static let leftOptionFlag = CGEventFlags(rawValue: UInt64(NX_DEVICELALTKEYMASK))
   private static let rightOptionFlag = CGEventFlags(rawValue: UInt64(NX_DEVICERALTKEYMASK))
-  private static let allOptionFlags: CGEventFlags = [.maskAlternate, leftOptionFlag, rightOptionFlag]
-  private static let leftOptionKey = CGKeyCode(kVK_Option)
-  private static let rightOptionKey = CGKeyCode(kVK_RightOption)
+  private static let allOptionFlags: CGEventFlags = [
+    .maskAlternate,
+    CGEventFlags(rawValue: UInt64(NX_DEVICELALTKEYMASK)),
+    rightOptionFlag,
+  ]
 
-  private let vertical: CGEvent
-  private let horizontal: CGEvent
   private let optionReleased: CGEvent
   private let optionRestored: CGEvent
 }

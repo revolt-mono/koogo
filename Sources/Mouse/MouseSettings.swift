@@ -34,11 +34,11 @@ struct MouseSettings: Codable, Equatable {
   }
 }
 
-enum WheelStep: UInt32, Codable, CaseIterable {
+enum WheelStep: Int, Codable {
   case slow
   case `default`
 
-  var lines: Int32 {
+  var lines: Int64 {
     switch self {
     case .slow: 2
     case .default: 3
@@ -46,7 +46,7 @@ enum WheelStep: UInt32, Codable, CaseIterable {
   }
 }
 
-enum ScrollDirection: UInt32, Codable, CaseIterable {
+enum ScrollDirection: Int, Codable {
   case standard
   case natural
 }

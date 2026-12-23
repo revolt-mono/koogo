@@ -1,4 +1,5 @@
 import AppKit
+import Combine
 import KoogoCore
 import Observation
 
@@ -23,15 +24,10 @@ package final class MouseModel {
         self.isTrusted = isTrusted
       }
     }
-    Task {
-      let activations = NSWorkspace.shared.notificationCenter.notifications(
-        named: NSWorkspace.didActivateApplicationNotification
-      )
-      for await _ in activations {
-        applyRules()
-      }
+    // iterating this publisher's `values` yields the initial list but no later changes.
+    runningAppsObserver = NSWorkspace.shared.publisher(for: \.runningApplications).sink { [weak self] _ in
+      self?.applyRules()
     }
-    applyRules()
   }
 
   enum AccessibilityAccess {
@@ -56,6 +52,7 @@ package final class MouseModel {
 
   private let storage: PersistedValue<MouseSettings>
   private let tap = EventTap()
+  @ObservationIgnored private var runningAppsObserver: AnyCancellable?
 
   private var isTrusted: Bool {
     didSet { applyRules() }
@@ -73,10 +70,13 @@ package final class MouseModel {
   }
 
   private func applyRules() {
-    if settings.isEnabled, isTrusted {
-      tap.run(InputRules(settings, frontmostApp: NSWorkspace.shared.frontmostApplication?.bundleIdentifier))
-    } else {
+    guard settings.isEnabled, isTrusted else {
       tap.pause()
+      return
     }
+    let lineByLineProcesses = settings.lineByLineApps
+      .flatMap(NSRunningApplication.runningApplications(withBundleIdentifier:))
+      .map(\.processIdentifier)
+    tap.run(InputRules(settings: settings, lineByLineProcesses: Set(lineByLineProcesses)))
   }
 }

@@ -1,4 +1,4 @@
-import ApplicationServices
+import AppKit
 import Carbon.HIToolbox
 import Darwin
 import Synchronization
@@ -12,16 +12,44 @@ struct ScrollRewriterTests {
     let vertical = try CGEvent.wheel(verticalDelta: 42)
     let horizontal = try CGEvent.wheel(horizontalDelta: -9)
 
-    #expect(rewriter.rewrite(vertical, rules: .defaults, post: unexpectedReplacement) == .deliver)
-    #expect(vertical.getIntegerValueField(.scrollWheelEventDeltaAxis1) == -3)
+    #expect(rewriter.rewrite(vertical, rules: .defaults) == .deliver)
+    #expect(vertical.getIntegerValueField(.scrollWheelEventDeltaAxis1) == 3)
     #expect(vertical.getIntegerValueField(.scrollWheelEventDeltaAxis2) == 0)
-    #expect(vertical.getIntegerValueField(.scrollWheelEventFixedPtDeltaAxis1) == -3 * 65_536)
-    #expect(vertical.getIntegerValueField(.scrollWheelEventPointDeltaAxis1) == -48)
+    #expect(vertical.getIntegerValueField(.scrollWheelEventFixedPtDeltaAxis1) == 3 * 65_536)
+    #expect(vertical.getIntegerValueField(.scrollWheelEventPointDeltaAxis1) == 48)
 
-    #expect(rewriter.rewrite(horizontal, rules: .defaults, post: unexpectedReplacement) == .deliver)
+    #expect(rewriter.rewrite(horizontal, rules: .defaults) == .deliver)
     #expect(horizontal.getIntegerValueField(.scrollWheelEventDeltaAxis1) == 0)
-    #expect(horizontal.getIntegerValueField(.scrollWheelEventDeltaAxis2) == 3)
-    #expect(horizontal.getIntegerValueField(.scrollWheelEventPointDeltaAxis2) == 48)
+    #expect(horizontal.getIntegerValueField(.scrollWheelEventDeltaAxis2) == -3)
+    #expect(horizontal.getIntegerValueField(.scrollWheelEventPointDeltaAxis2) == -48)
+  }
+
+  @Test(arguments: [false, true])
+  func `direction follows the wheel whatever the system natural scrolling preference`(
+    isSystemNatural: Bool
+  ) throws {
+    for (direction, lines) in [(.standard, 3), (.natural, -3)] as [(ScrollDirection, Int64)] {
+      let event = try CGEvent.wheel(verticalDelta: isSystemNatural ? -1 : 1)
+      event.setIntegerValueField(.scrollWheelEventIsInvertedFromDevice, value: isSystemNatural ? 1 : 0)
+      var settings = MouseSettings()
+      settings.direction = direction
+
+      _ = rewriter.rewrite(event, rules: InputRules(settings: settings, lineByLineProcesses: []))
+      #expect(event.getIntegerValueField(.scrollWheelEventDeltaAxis1) == lines)
+      #expect(try #require(NSEvent(cgEvent: event)).isDirectionInvertedFromDevice == (direction == .natural))
+    }
+  }
+
+  @Test
+  func `line by line follows the process the event targets`() throws {
+    let rules = InputRules(settings: MouseSettings(), lineByLineProcesses: [501])
+    for (target, lines) in [(501, 1), (502, 3)] as [(Int64, Int64)] {
+      let event = try CGEvent.wheel(verticalDelta: 1)
+      event.setIntegerValueField(.eventTargetUnixProcessID, value: target)
+
+      #expect(rewriter.rewrite(event, rules: rules) == .deliver)
+      #expect(event.getIntegerValueField(.scrollWheelEventDeltaAxis1) == lines)
+    }
   }
 
   @Test
@@ -35,7 +63,7 @@ struct ScrollRewriterTests {
       let event = try CGEvent.wheel(verticalDelta: 1)
       event.setIntegerValueField(field, value: 1)
 
-      #expect(rewriter.rewrite(event, rules: .defaults, post: unexpectedReplacement) == .deliver)
+      #expect(rewriter.rewrite(event, rules: .defaults) == .deliver)
       #expect(event.getIntegerValueField(.scrollWheelEventDeltaAxis1) == 1)
     }
   }
@@ -43,53 +71,31 @@ struct ScrollRewriterTests {
   @Test
   func `diagonal and zero wheel events drop`() throws {
     for event in [try CGEvent.wheel(verticalDelta: 1, horizontalDelta: 1), try CGEvent.wheel()] {
-      #expect(rewriter.rewrite(event, rules: .defaults, post: unexpectedReplacement) == .drop)
+      #expect(rewriter.rewrite(event, rules: .defaults) == .drop)
     }
   }
 
   @Test
-  func `option precision posts a one line notch between option release and restore`() throws {
-    let event = try CGEvent.wheel(verticalDelta: 1)
-    event.flags = [.maskAlternate, .maskShift, CGEventFlags(rawValue: UInt64(NX_DEVICERALTKEYMASK))]
-    event.timestamp = 1234
-    event.location = CGPoint(x: 40, y: 60)
+  func `option precision strips option from the notch and wraps it in a release and restore`() throws {
+    let rightOption = CGEventFlags(rawValue: UInt64(NX_DEVICERALTKEYMASK))
+    for (sideFlag, keyCode) in [(rightOption, kVK_RightOption), (CGEventFlags(), kVK_Option)] as [(CGEventFlags, Int)] {
+      let heldFlags = sideFlag.union(.maskAlternate)
+      let event = try CGEvent.wheel(horizontalDelta: 1)
+      event.flags = heldFlags.union(.maskShift)
+      event.timestamp = 1234
 
-    var posted = [PostedEvent]()
-    #expect(rewriter.rewrite(event, rules: .optionPrecision) { posted.append(PostedEvent($0)) } == .drop)
-    #expect(posted.map(\.type) == [.flagsChanged, .scrollWheel, .flagsChanged])
-    let released = try #require(posted.first)
-    let notch = try #require(posted.dropFirst().first)
-    let restored = try #require(posted.last)
+      let (released, restored) = try #require(rewriter.rewrite(event, rules: .optionPrecision).surroundingEvents)
 
-    #expect(notch.verticalLines == -1)
-    #expect(notch.flags == [.maskShift])
-    #expect(notch.timestamp == 1234)
-    #expect(notch.location == CGPoint(x: 40, y: 60))
-    #expect(released.flags == [.maskShift])
-    #expect(released.keyCode == Int64(kVK_RightOption))
-    #expect(restored.flags == event.flags)
-    #expect(restored.timestamp == 1234)
-    #expect(
-      event.getIntegerValueField(.scrollWheelEventDeltaAxis1) == 1,
-      "the original is dropped, not edited",
-    )
-  }
-
-  @Test
-  func `horizontal strip keeps its axis and releases left option by default`() throws {
-    let event = try CGEvent.wheel(horizontalDelta: 1)
-    event.flags = [.maskAlternate]
-
-    var posted = [PostedEvent]()
-    #expect(rewriter.rewrite(event, rules: .optionPrecision) { posted.append(PostedEvent($0)) } == .drop)
-    #expect(posted.map(\.type) == [.flagsChanged, .scrollWheel, .flagsChanged])
-    let notch = try #require(posted.dropFirst().first)
-
-    #expect(notch.verticalLines == 0)
-    #expect(notch.horizontalLines == -1)
-    #expect(!notch.flags.contains(.maskAlternate))
-    #expect(posted.first?.keyCode == Int64(kVK_Option))
-    #expect(posted.last?.flags == [.maskAlternate])
+      #expect(event.getIntegerValueField(.scrollWheelEventDeltaAxis2) == 1)
+      #expect(event.flags == .maskShift)
+      #expect(released.flags == .maskShift)
+      #expect(restored.flags == heldFlags.union(.maskShift))
+      for change in [released, restored] {
+        #expect(change.type == .flagsChanged)
+        #expect(change.timestamp == 1234)
+        #expect(change.getIntegerValueField(.keyboardEventKeycode) == Int64(keyCode))
+      }
+    }
   }
 
   /// macos disables event taps that respond late to system-wide scrolling.
@@ -103,49 +109,57 @@ struct ScrollRewriterTests {
       let diagonal = try CGEvent.wheel(verticalDelta: 1, horizontalDelta: 1)
       let continuous = try CGEvent.wheel(verticalDelta: 1)
       continuous.setIntegerValueField(.scrollWheelEventIsContinuous, value: 1)
-      let atomic = Atomic(InputRules.optionPrecision)
-      _ = rewriter.rewrite(optionNotch, rules: .optionPrecision, post: { _ in })
+      let rules = Mutex(InputRules.optionPrecision)
+      _ = rewriter.rewrite(optionNotch, rules: .optionPrecision)
 
       var remaining = 1_000
-      var posted = 0
+      var stripped = 0
       // range-based for loops allocate per step in unoptimized builds.
       let count = AllocationCounter.count {
         while remaining > 0 {
           remaining -= 1
-          let rules = atomic.load(ordering: .relaxed)
-          notch.setIntegerValueField(.scrollWheelEventDeltaAxis1, value: 1)
-          _ = rewriter.rewrite(notch, rules: rules) { _ in posted += 1 }
-          _ = rewriter.rewrite(optionNotch, rules: rules) { _ in posted += 1 }
-          _ = rewriter.rewrite(diagonal, rules: rules) { _ in posted += 1 }
-          _ = rewriter.rewrite(continuous, rules: rules) { _ in posted += 1 }
+          let rules = rules.withLock { $0 }
+          _ = rewriter.rewrite(notch, rules: rules)
+          optionNotch.flags = .maskAlternate
+          if rewriter.rewrite(optionNotch, rules: rules).surroundingEvents != nil {
+            stripped += 1
+          }
+          _ = rewriter.rewrite(diagonal, rules: rules)
+          _ = rewriter.rewrite(continuous, rules: rules)
         }
       }
 
       #expect(count == 0)
-      #expect(posted == 3_000)
+      #expect(stripped == 1_000)
     }
   }
 
   private let rewriter = ScrollRewriter()
+}
 
-  private func unexpectedReplacement(_: borrowing PostedScrollEvent) {
-    Issue.record("unexpected replacement")
+extension EventDisposition {
+  fileprivate var surroundingEvents: (CGEvent, CGEvent)? {
+    if case .deliverBetween(let before, let after) = self {
+      (before, after)
+    } else {
+      nil
+    }
   }
 }
 
 extension InputRules {
-  fileprivate static let defaults = InputRules(MouseSettings(), frontmostApp: nil)
+  fileprivate static let defaults = InputRules(settings: MouseSettings(), lineByLineProcesses: [])
 
   fileprivate static var optionPrecision: InputRules {
-    var rules = defaults
-    rules.notchMode = .optionPrecision
-    return rules
+    var settings = MouseSettings()
+    settings.isOptionPrecisionEnabled = true
+    return InputRules(settings: settings, lineByLineProcesses: [501])
   }
 }
 
 extension CGEvent {
   fileprivate static func wheel(verticalDelta: Int32 = 0, horizontalDelta: Int32 = 0) throws -> CGEvent {
-    try #require(
+    let event = try #require(
       CGEvent(
         scrollWheelEvent2Source: nil,
         units: .line,
@@ -155,27 +169,10 @@ extension CGEvent {
         wheel3: 0,
       )
     )
+    // new events inherit the modifiers held on the keyboard.
+    event.flags = []
+    return event
   }
-}
-
-private struct PostedEvent {
-  init(_ event: borrowing PostedScrollEvent) {
-    type = event.type
-    flags = event.flags
-    timestamp = event.timestamp
-    location = event.location
-    verticalLines = event.integerValue(for: .scrollWheelEventDeltaAxis1)
-    horizontalLines = event.integerValue(for: .scrollWheelEventDeltaAxis2)
-    keyCode = event.integerValue(for: .keyboardEventKeycode)
-  }
-
-  let type: CGEventType
-  let flags: CGEventFlags
-  let timestamp: CGEventTimestamp
-  let location: CGPoint
-  let verticalLines: Int64
-  let horizontalLines: Int64
-  let keyCode: Int64
 }
 
 /// counts allocations on the calling thread through malloc's logging hook: https://github.com/apple-oss-distributions/libmalloc.

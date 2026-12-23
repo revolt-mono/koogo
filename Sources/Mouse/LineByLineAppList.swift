@@ -5,7 +5,7 @@ import SwiftUI
 
 struct LineByLineAppList: View {
   var body: some View {
-    Text("Each notch scrolls one line in these apps.")
+    Text("Each notch scrolls one line in these apps. Hold Option to use the wheel step.")
       .foregroundStyle(.secondary)
 
     List(mouse.settings.lineByLineApps, id: \.self, selection: $selection) { bundleID in

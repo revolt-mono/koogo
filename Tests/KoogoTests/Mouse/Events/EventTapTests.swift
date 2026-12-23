@@ -21,6 +21,6 @@ struct EventTapTests {
         .getIntegerValueField(.scrollWheelEventDeltaAxis1)
     }.value
 
-    #expect(delivered == -3)
+    #expect(delivered == 3)
   }
 }

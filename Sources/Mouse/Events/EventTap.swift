@@ -5,12 +5,14 @@ import Observation
 import os
 import Synchronization
 
-enum EventDisposition {
+enum EventDisposition: Equatable {
   case deliver
   case drop
+  case deliverBetween(before: CGEvent, after: CGEvent)
+  case replaceWithShortcut(keyDown: CGEvent, keyUp: CGEvent)
 }
 
-/// the tap thread must handle events without locks, lookups, or allocation.
+/// the tap thread must handle events without lookups or allocation.
 @MainActor
 @Observable
 final class EventTap {
@@ -19,9 +21,25 @@ final class EventTap {
       return Unmanaged.passUnretained(event)
     }
     let tap = Unmanaged<EventTap>.fromOpaque(userInfo).takeUnretainedValue()
-    return switch tap.handle(type, event, proxy: proxy) {
-    case .deliver: Unmanaged.passUnretained(event)
-    case .drop: nil
+    switch tap.handle(type, event) {
+    case .deliver:
+      return Unmanaged.passUnretained(event)
+
+    case .drop:
+      return nil
+
+    case .deliverBetween(let before, let after):
+      // a returned event would arrive after both posted ones.
+      before.tapPostEvent(proxy)
+      event.tapPostEvent(proxy)
+      after.tapPostEvent(proxy)
+      return nil
+
+    case .replaceWithShortcut(let keyDown, let keyUp):
+      // macos matches system shortcuts before events reach this tap.
+      keyDown.post(tap: .cgSessionEventTap)
+      keyUp.post(tap: .cgSessionEventTap)
+      return nil
     }
   }
 
@@ -30,7 +48,7 @@ final class EventTap {
   }
 
   func run(_ rules: InputRules) {
-    self.rules.store(rules, ordering: .relaxed)
+    self.rules.withLock { $0 = rules }
     let port: CFMachPort? =
       switch state {
       case .idle,
@@ -71,7 +89,7 @@ final class EventTap {
 
   private var state = State.idle
 
-  private let rules = Atomic(InputRules(MouseSettings(), frontmostApp: nil))
+  private let rules = Mutex(InputRules(settings: MouseSettings(), lineByLineProcesses: []))
   private nonisolated(unsafe) let rewriter = ScrollRewriter()
   private nonisolated(unsafe) let lookUp = LookUpButton()
 
@@ -82,7 +100,8 @@ final class EventTap {
         | CGEventMask(1 << CGEventType.otherMouseUp.rawValue)
     guard
       let port = CGEvent.tapCreate(
-        tap: .cgSessionEventTap,
+        // events at the session tap still target the frontmost app instead of the one under the pointer.
+        tap: .cgAnnotatedSessionEventTap,
         place: .headInsertEventTap,
         options: .defaultTap,
         eventsOfInterest: mask,
@@ -126,19 +145,15 @@ final class EventTap {
     CGEvent.tapEnable(tap: port, enable: true)
   }
 
-  private nonisolated func handle(
-    _ type: CGEventType,
-    _ event: CGEvent,
-    proxy: CGEventTapProxy,
-  ) -> EventDisposition {
-    let rules = rules.load(ordering: .relaxed)
+  private nonisolated func handle(_ type: CGEventType, _ event: CGEvent) -> EventDisposition {
+    let rules = rules.withLock { $0 }
     switch type {
     case .scrollWheel:
-      return rewriter.rewrite(event, rules: rules) { $0.post(via: proxy) }
+      return rewriter.rewrite(event, rules: rules)
 
     case .otherMouseDown,
          .otherMouseUp:
-      guard rules.isLookUpEnabled, let lookUp else {
+      guard rules.settings.isLookUpEnabled, let lookUp else {
         return .deliver
       }
       return lookUp.remap(event)

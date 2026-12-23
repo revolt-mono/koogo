@@ -22,10 +22,12 @@ struct LookUpButton {
     guard event.getIntegerValueField(.mouseEventButtonNumber) == Self.buttonNumber else {
       return .deliver
     }
-    if event.type == .otherMouseDown {
-      post(timestamp: event.timestamp)
+    guard event.type == .otherMouseDown else {
+      return .drop
     }
-    return .drop
+    keyDown.timestamp = event.timestamp
+    keyUp.timestamp = event.timestamp
+    return .replaceWithShortcut(keyDown: keyDown, keyUp: keyUp)
   }
 
   /// core graphics numbers mouse button 4 as 3.
@@ -34,11 +36,4 @@ struct LookUpButton {
 
   private let keyDown: CGEvent
   private let keyUp: CGEvent
-
-  private func post(timestamp: CGEventTimestamp) {
-    keyDown.timestamp = timestamp
-    keyUp.timestamp = timestamp
-    keyDown.post(tap: .cgSessionEventTap)
-    keyUp.post(tap: .cgSessionEventTap)
-  }
 }
