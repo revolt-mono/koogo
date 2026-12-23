@@ -47,7 +47,7 @@ struct PanelPager: View {
         }
       }
       .scrollTargetLayout()
-      .background { PageSlideAnchor(slide: slide) }
+      .nativeBackground(pagesView)
     }
     .scrollTargetBehavior(.paging)
     .scrollPosition(id: Binding($shown))
@@ -64,15 +64,25 @@ struct PanelPager: View {
 
   @State private var shown = PanelPage.usage
   @State private var usageHeight: CGFloat = 0
-  @State private var slide = PageSlide()
+  @State private var pagesView = NSView()
 
   private func show(_ page: PanelPage) {
     withTransaction(\.disablesAnimations, true) {
       shown = page
     }
     if !reduceMotion {
-      slide.run(to: page)
+      slide(to: page)
     }
+  }
+
+  /// render-server translation avoids swiftui laying out every page on each animation frame.
+  private func slide(to page: PanelPage) {
+    guard let clip = pagesView.enclosingScrollView?.contentView, let layer = clip.layer else { return }
+    let animation = CASpringAnimation(perceptualDuration: 0.3, bounce: 0)
+    animation.keyPath = "bounds.origin.x"
+    animation.fromValue = (layer.presentation() ?? layer).bounds.origin.x
+    animation.toValue = CGFloat(page.rawValue) * clip.bounds.width
+    layer.add(animation, forKey: "slide")
   }
 
   private func didScrollWheel(_ event: NSEvent, in view: NSView) -> NSEvent? {
@@ -91,33 +101,6 @@ struct PanelPager: View {
       return event
     }
   }
-}
-
-/// render-server translation avoids swiftui laying out every page on each animation frame.
-@MainActor
-private final class PageSlide {
-  weak var anchor: NSView?
-
-  func run(to page: PanelPage) {
-    guard let clip = anchor?.enclosingScrollView?.contentView, let layer = clip.layer else { return }
-    let slide = CASpringAnimation(perceptualDuration: 0.3, bounce: 0)
-    slide.keyPath = "bounds.origin.x"
-    slide.fromValue = (layer.presentation() ?? layer).bounds.origin.x
-    slide.toValue = CGFloat(page.rawValue) * clip.bounds.width
-    layer.add(slide, forKey: "slide")
-  }
-}
-
-private struct PageSlideAnchor: NSViewRepresentable {
-  let slide: PageSlide
-
-  func makeNSView(context _: Context) -> NSView {
-    let view = NSView()
-    slide.anchor = view
-    return view
-  }
-
-  func updateNSView(_: NSView, context _: Context) { }
 }
 
 private struct PanelPageIndicator: View {
