@@ -10,13 +10,14 @@ package struct PanelPageContent<Value, Content: View>: View {
 
   package var body: some View {
     ZStack(alignment: .top) {
-      if let value {
-        content(value)
-          .transition(.blurReplace)
-      } else {
-        LoadingLabel(text: loadingText)
-          .transition(.blurReplace)
+      Group {
+        if let value {
+          content(value)
+        } else {
+          LoadingLabel(text: loadingText)
+        }
       }
+      .transition(BlurFade())
     }
     .motionAnimation(.smooth(duration: 0.35), value: value != nil)
   }
@@ -24,6 +25,14 @@ package struct PanelPageContent<Value, Content: View>: View {
   private let value: Value?
   private let loadingText: String
   private let content: (Value) -> Content
+}
+
+private struct BlurFade: Transition {
+  func body(content: Content, phase: TransitionPhase) -> some View {
+    content
+      .blur(radius: phase.isIdentity ? 0 : 8)
+      .opacity(phase.isIdentity ? 1 : 0)
+  }
 }
 
 private struct LoadingLabel: View {

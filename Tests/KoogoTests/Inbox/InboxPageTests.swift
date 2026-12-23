@@ -12,7 +12,7 @@ struct InboxPageTests {
       hosting: InboxPage().environment(inbox),
       size: CGSize(width: 320, height: 144),
     )
-    let input = try #require(window.contentView.flatMap(editor))
+    let input = try #require(window.contentView?.firstDescendant(NSTextView.self))
     try #require(window.makeFirstResponder(input))
     input.insertText("one three", replacementRange: NSRange(location: 0, length: 0))
     input.setSelectedRange(NSRange(location: 4, length: 0))
@@ -25,8 +25,4 @@ struct InboxPageTests {
   }
 
   private let scratch = Scratch()
-
-  private func editor(in view: NSView) -> NSTextView? {
-    view as? NSTextView ?? view.subviews.lazy.compactMap(editor).first
-  }
 }
