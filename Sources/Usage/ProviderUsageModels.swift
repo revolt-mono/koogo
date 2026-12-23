@@ -29,11 +29,8 @@ struct ProviderUsageModels: View {
         Text("No usage during this period")
           .foregroundStyle(.secondary)
       } else {
-        let rowSpacing: CGFloat = 10
-        let contentHeight = CGFloat(usage.models.count) * (ModelUsageRow.height + rowSpacing) - rowSpacing
-
         ScrollView {
-          VStack(spacing: rowSpacing) {
+          VStack(spacing: 10) {
             ForEach(usage.models) { model in
               ModelUsageRow(
                 model: model,
@@ -44,7 +41,7 @@ struct ProviderUsageModels: View {
         }
         .panelScroll(scrollerInset: PanelLayout.popoverInset)
         .padding(.trailing, -PanelLayout.popoverInset)
-        .frame(height: min(contentHeight, 232))
+        .frame(maxHeight: 232)
       }
     }
     .monospacedDigit()
@@ -52,8 +49,6 @@ struct ProviderUsageModels: View {
 }
 
 private struct ModelUsageRow: View {
-  static let height: CGFloat = 33
-
   let model: ModelUsageSnapshot
   let share: Decimal
 
