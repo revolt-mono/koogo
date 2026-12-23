@@ -6,8 +6,8 @@ package struct QuickActionsControl: View {
 
   package var body: some View {
     PanelDisclosure { isPresented in
-      Image(systemName: "bolt.fill")
-        .font(.system(size: 10))
+      Image(systemName: "square.grid.2x2")
+        .font(.system(size: 11))
         .frame(width: 28, height: 24)
         .foregroundStyle(isPresented ? .primary : .secondary)
     } content: {
