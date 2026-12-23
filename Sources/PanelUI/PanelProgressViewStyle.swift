@@ -1,3 +1,4 @@
+import AppKit
 import SwiftUI
 
 package struct PanelProgressViewStyle: ProgressViewStyle {
@@ -22,20 +23,22 @@ package struct PanelProgressViewStyle: ProgressViewStyle {
 
   private static let grainSize = CGSize(width: 24, height: 6)
 
-  private static let grain = Image(size: grainSize) { context in
-    for column in 0..<Int(grainSize.width) {
-      let progress = (Double(column) + 0.5) / grainSize.width
-      for row in 0..<Int(grainSize.height) {
-        let wave = sin(Double(column) * 127.1 + Double(row) * 311.7) * 43_758.5453
-        let noise = wave - wave.rounded(.down)
-        let opacity = 1.2 - 1.3 * progress - 0.45 * noise * min(1, 3 * progress)
-        context.fill(
-          Path(CGRect(x: column, y: row, width: 1, height: 1)),
-          with: .color(.panelLabel.opacity(min(max(opacity, 0), 1))),
-        )
+  /// swiftui's own image renderer draws on the gpu, whose scratch buffers add about 100 MB to the footprint.
+  private static let grain = Image(
+    nsImage: NSImage(size: grainSize, flipped: true) { bounds in
+      for column in 0..<Int(bounds.width) {
+        let progress = (Double(column) + 0.5) / bounds.width
+        for row in 0..<Int(bounds.height) {
+          let wave = sin(Double(column) * 127.1 + Double(row) * 311.7) * 43_758.5453
+          let noise = wave - wave.rounded(.down)
+          let opacity = 1.2 - 1.3 * progress - 0.45 * noise * min(1, 3 * progress)
+          NSColor(.panelLabel.opacity(min(max(opacity, 0), 1))).setFill()
+          CGRect(x: column, y: row, width: 1, height: 1).fill()
+        }
       }
+      return true
     }
-  }
+  )
 }
 
 extension ProgressViewStyle where Self == PanelProgressViewStyle {
