@@ -14,7 +14,7 @@ import Usage
 
 struct PanelViewTests {
   @Test @MainActor
-  func `opening the panel refreshes usage and quota for every shown provider and samples no activity`() async throws {
+  func `the panel opens at its final height, refreshes every shown provider and samples no activity`() async throws {
     let workspace = try UsageTestWorkspace()
     try workspace.write(CodexLog.session(input: 700, output: 300), to: workspace.codexSessions.appending(path: "log.jsonl"))
     let defaults = try scratch.makeIsolatedDefaults()
@@ -40,9 +40,10 @@ struct PanelViewTests {
       .environment(reminder)
       .environment(InboxModel(defaults: defaults))
       .environment(UpdateModel())
-    let host = NSHostingView(rootView: panel)
-    host.layoutSubtreeIfNeeded()
+    let host = NSHostingController(rootView: panel)
+    expectOpeningAtFinalHeight(host)
     try await Poll.until { usage.snapshot != nil }
+    expectOpeningAtFinalHeight(NSHostingController(rootView: panel))
     #expect(usage.snapshot?.providers[.codex] == nil)
     #expect(usage.snapshot?.todayTokens(.claude) == 0)
 
@@ -53,4 +54,15 @@ struct PanelViewTests {
   }
 
   private let scratch = Scratch()
+
+  /// a menu bar window opens at the first height its content accepts and shows every later correction.
+  @MainActor
+  private func expectOpeningAtFinalHeight(
+    _ host: NSHostingController<some View>,
+    sourceLocation: SourceLocation = #_sourceLocation,
+  ) {
+    let openingSize = host.sizeThatFits(in: CGSize(width: 320, height: 0))
+    host.view.layoutSubtreeIfNeeded()
+    #expect(openingSize == host.sizeThatFits(in: CGSize(width: 320, height: 10_000)), sourceLocation: sourceLocation)
+  }
 }

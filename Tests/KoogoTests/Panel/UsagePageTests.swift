@@ -21,7 +21,7 @@ struct UsagePageTests {
     let quota = QuotaModel(sources: sources)
 
     func page(isShown: Bool) -> some View {
-      UsagePage(maxHeight: 600, isShown: isShown)
+      UsagePage(isShown: isShown)
         .environment(preferences)
         .environment(usage)
         .environment(quota)

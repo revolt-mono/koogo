@@ -6,7 +6,6 @@ import SwiftUI
 import Usage
 
 struct UsagePage: View {
-  let maxHeight: CGFloat
   let isShown: Bool
 
   var body: some View {
@@ -19,13 +18,11 @@ struct UsagePage: View {
         UsageSummaryView(summary: snapshot.summary)
           .padding(.horizontal, PanelLayout.inset + PanelLayout.cardInset)
           .padding(.top, PanelLayout.gap)
-          .onGeometryChange(for: CGFloat.self, of: \.size.height) { headerHeight = $0 }
 
         ProviderCards(
           cards: preferences.order.compactMap { provider in
             snapshot.providers[provider].map { (provider: provider, usage: $0) }
-          },
-          maxHeight: max(maxHeight - headerHeight - Self.cardsGapExcludingScrollMargin, 0),
+          }
         )
       }
     }
@@ -42,16 +39,12 @@ struct UsagePage: View {
   @Environment(ProviderPreferences.self) private var preferences
   @Environment(UsageModel.self) private var usageModel
   @Environment(QuotaModel.self) private var quotaModel
-  @State private var headerHeight: CGFloat = 0
 }
 
 private struct ProviderCards: View {
   let cards: [(provider: Provider, usage: ProviderUsageSnapshot)]
-  let maxHeight: CGFloat
 
   var body: some View {
-    let margins = PanelLayout.pageScrollMargins
-
     ScrollView {
       VStack(spacing: PanelLayout.sectionGap) {
         ForEach(cards, id: \.provider) { card in
@@ -67,13 +60,10 @@ private struct ProviderCards: View {
           }
         }
       }
-      .onGeometryChange(for: CGFloat.self, of: \.size.height) { cardsHeight = $0 }
       .motionAnimation(.smooth(duration: 0.25), value: quotaModel.statuses)
     }
     .panelPageScroll()
-    .frame(height: min((margins.top + cardsHeight + margins.bottom).rounded(.up), maxHeight))
   }
 
   @Environment(QuotaModel.self) private var quotaModel
-  @State private var cardsHeight: CGFloat = 0
 }

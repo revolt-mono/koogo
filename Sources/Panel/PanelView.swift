@@ -9,22 +9,21 @@ package struct PanelView: View {
   package init() { }
 
   package var body: some View {
-    VStack(spacing: Self.toolbarGap) {
+    VStack(spacing: 8) {
       PanelToolbar()
         .padding(.horizontal, PanelLayout.inset)
         .padding(.top, PanelLayout.inset)
-        .onGeometryChange(for: CGFloat.self, of: \.size.height) { toolbarHeight = $0 }
 
-      PanelPager(maxHeight: (NSScreen.main?.visibleFrame.height ?? .infinity) - toolbarHeight - Self.toolbarGap)
+      PanelPager()
     }
     .frame(width: PanelLayout.width)
+    .frame(maxHeight: NSScreen.main?.visibleFrame.height)
+    .fixedSize(horizontal: false, vertical: true)
     .foregroundStyle(.panelLabel)
     .background {
       LinearGradient(gradient: Self.backdrop, startPoint: .top, endPoint: .bottom)
     }
   }
-
-  private static let toolbarGap: CGFloat = 8
 
   private static let backdrop = Gradient(
     stops: (0...32).map { step in
@@ -33,8 +32,6 @@ package struct PanelView: View {
       return .init(color: .black.opacity(0.9 * (1 - fade * fade * (3 - 2 * fade))), location: 0.9 * progress)
     }
   )
-
-  @State private var toolbarHeight: CGFloat = 0
 }
 
 private struct PanelToolbar: View {

@@ -19,8 +19,6 @@ private enum PanelPage: Int, CaseIterable {
 }
 
 struct PanelPager: View {
-  let maxHeight: CGFloat
-
   var body: some View {
     ScrollView(.horizontal) {
       HStack(alignment: .top, spacing: 0) {
@@ -28,13 +26,7 @@ struct PanelPager: View {
           Group {
             switch page {
             case .usage:
-              UsagePage(maxHeight: maxHeight, isShown: shown == .usage)
-                .fixedSize(horizontal: false, vertical: true)
-                .onGeometryChange(for: CGFloat.self) {
-                  $0.size.height.rounded()
-                } action: {
-                  usageHeight = $0
-                }
+              UsagePage(isShown: shown == .usage)
 
             case .activity:
               ActivityPage(isShown: shown == .activity)
@@ -43,7 +35,8 @@ struct PanelPager: View {
               InboxPage()
             }
           }
-          .containerRelativeFrame(.horizontal)
+          .frame(idealHeight: page == .usage ? nil : 0)
+          .frame(width: PanelLayout.width)
         }
       }
       .scrollTargetLayout()
@@ -52,7 +45,6 @@ struct PanelPager: View {
     .scrollTargetBehavior(.paging)
     .scrollPosition(id: Binding($shown))
     .scrollIndicators(.never, axes: .horizontal)
-    .frame(height: min(usageHeight, maxHeight))
     .overlay(alignment: .bottom) {
       PanelPageIndicator(shown: shown, onSelect: show)
         .padding(.bottom, 6)
@@ -63,7 +55,6 @@ struct PanelPager: View {
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
   @State private var shown = PanelPage.usage
-  @State private var usageHeight: CGFloat = 0
   @State private var pagesView = NSView()
 
   private func show(_ page: PanelPage) {
