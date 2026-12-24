@@ -11,10 +11,10 @@ struct ActivityLoadSection: View {
 
   var body: some View {
     PanelSection(title, systemImage: systemImage, detail: hardware) {
-      VStack(alignment: .leading, spacing: 12) {
-        VStack(alignment: .leading, spacing: 8) {
+      VStack(alignment: .leading, spacing: 12 * panelScale) {
+        VStack(alignment: .leading, spacing: 8 * panelScale) {
           Text(Measure.percent(load))
-            .font(.panelFigure)
+            .scaledFont(.panelFigure)
             .monospacedDigit()
 
           ActivityTrendChart(trend: trend)
@@ -25,4 +25,6 @@ struct ActivityLoadSection: View {
     }
     .frame(maxWidth: .infinity)
   }
+
+  @Environment(\.panelScale) private var panelScale
 }

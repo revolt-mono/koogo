@@ -9,8 +9,8 @@ package struct ActivityPage: View {
   package var body: some View {
     PanelPageContent(value: activityModel.latest, loadingText: "Sampling…") { sample in
       ScrollView {
-        VStack(alignment: .leading, spacing: PanelLayout.sectionGap) {
-          HStack(alignment: .top, spacing: PanelLayout.gap) {
+        VStack(alignment: .leading, spacing: PanelLayout.sectionGap * panelScale) {
+          HStack(alignment: .top, spacing: PanelLayout.gap * panelScale) {
             CPUSection(load: sample.cpu, cores: sample.cores, trend: activityModel.cpuTrend)
 
             if let gpu = sample.gpu {
@@ -36,6 +36,7 @@ package struct ActivityPage: View {
     }
   }
 
+  @Environment(\.panelScale) private var panelScale
   @Environment(ActivityModel.self) private var activityModel
 
   private let isShown: Bool

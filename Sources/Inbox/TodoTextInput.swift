@@ -1,5 +1,6 @@
 import AppKit
 import Carbon.HIToolbox
+import PanelUI
 import SwiftUI
 
 struct TodoTextInput: NSViewRepresentable {
@@ -7,10 +8,10 @@ struct TodoTextInput: NSViewRepresentable {
     case composing
     case editing
 
-    var textInset: NSSize {
+    var verticalInset: CGFloat {
       switch self {
-      case .composing: .zero
-      case .editing: NSSize(width: 0, height: 2.5)
+      case .composing: 0
+      case .editing: 2.5
       }
     }
   }
@@ -30,11 +31,6 @@ struct TodoTextInput: NSViewRepresentable {
     fileprivate let textView = TodoTextView(usingTextLayoutManager: false)
   }
 
-  static let font: NSFont = {
-    let base = NSFont.systemFont(ofSize: 11, weight: .medium)
-    return base.fontDescriptor.withDesign(.rounded).flatMap { NSFont(descriptor: $0, size: base.pointSize) } ?? base
-  }()
-
   static let maxHeight: CGFloat = 56
 
   @Binding var text: String
@@ -43,13 +39,18 @@ struct TodoTextInput: NSViewRepresentable {
   let onSubmit: () -> Void
   var onCancel: () -> Void = { }
 
+  /// `Font.scaled(by:)` rounds the size, so a scaled label would wrap differently from the text view.
+  static func font(scaledBy scale: CGFloat) -> NSFont {
+    let base = NSFont.systemFont(ofSize: 11 * scale, weight: .medium)
+    return base.fontDescriptor.withDesign(.rounded).flatMap { NSFont(descriptor: $0, size: base.pointSize) } ?? base
+  }
+
   func makeCoordinator() -> Coordinator {
     Coordinator(text: $text)
   }
 
   func makeNSView(context: Context) -> NSScrollView {
     let textView = context.coordinator.textView
-    textView.font = TodoTextInput.font
     textView.delegate = context.coordinator
     textView.drawsBackground = false
     textView.isRichText = false
@@ -59,7 +60,6 @@ struct TodoTextInput: NSViewRepresentable {
       width: CGFloat.greatestFiniteMagnitude,
       height: CGFloat.greatestFiniteMagnitude,
     )
-    textView.textContainerInset = mode.textInset
     textView.textContainer?.lineFragmentPadding = 0
 
     let scrollView = NSScrollView()
@@ -80,6 +80,12 @@ struct TodoTextInput: NSViewRepresentable {
   func updateNSView(_: NSScrollView, context: Context) {
     let textView = context.coordinator.textView
     context.coordinator.text = $text
+    let panelScale = context.environment.panelScale
+    let font = Self.font(scaledBy: panelScale)
+    if textView.font != font {
+      textView.font = font
+      textView.textContainerInset = NSSize(width: 0, height: mode.verticalInset * panelScale)
+    }
     textView.onSubmit = onSubmit
     textView.onCancel = onCancel
     if textView.string != text {
@@ -99,11 +105,12 @@ struct TodoTextInput: NSViewRepresentable {
     else {
       return nil
     }
+    let panelScale = context.environment.panelScale
     container.size.width = width
     layoutManager.ensureLayout(for: container)
-    let lineHeight = layoutManager.defaultLineHeight(for: TodoTextInput.font)
+    let lineHeight = layoutManager.defaultLineHeight(for: Self.font(scaledBy: panelScale))
     let textHeight = max(layoutManager.usedRect(for: container).height, lineHeight)
-    return CGSize(width: width, height: min(textHeight + mode.textInset.height * 2, Self.maxHeight))
+    return CGSize(width: width, height: min(textHeight + mode.verticalInset * 2 * panelScale, Self.maxHeight * panelScale))
   }
 }
 

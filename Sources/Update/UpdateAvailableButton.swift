@@ -7,7 +7,7 @@ package struct UpdateAvailableButton: View {
   package var body: some View {
     Button(action: updateModel.checkForUpdates) {
       Text("Update")
-        .font(.panelCaption.weight(.semibold))
+        .scaledFont(.panelCaption.weight(.semibold))
         .panelToolbarCapsule()
     }
     .buttonStyle(.panel)

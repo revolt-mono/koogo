@@ -17,10 +17,11 @@ struct TodoInlineEditor: View {
     )
     .frame(maxWidth: .infinity)
     // textkit places the baseline half a point below where swiftui draws the same label.
-    .offset(y: -0.5)
+    .offset(y: -0.5 * panelScale)
     .onMouseDownOutside { _ in onFinish(nil) }
   }
 
+  @Environment(\.panelScale) private var panelScale
   @State private var draft: String
 
   private func submit() {

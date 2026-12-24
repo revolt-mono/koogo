@@ -7,22 +7,24 @@ package struct PanelMeterLabel: View {
   }
 
   package var body: some View {
-    HStack(alignment: .firstTextBaseline, spacing: 4) {
+    HStack(alignment: .firstTextBaseline, spacing: 4 * panelScale) {
       Text(title)
-        .font(.panelCaption)
+        .scaledFont(.panelCaption)
         .foregroundStyle(.secondary)
         .minimumScaleFactor(0.8)
 
       Spacer(minLength: 0)
 
       RollingText(text: value)
-        .font(.panelTitle)
+        .scaledFont(.panelTitle)
         .monospacedDigit()
         .layoutPriority(1)
     }
     .lineLimit(1)
-    .frame(height: 14)
+    .frame(height: 14 * panelScale)
   }
+
+  @Environment(\.panelScale) private var panelScale
 
   private let title: String
   private let value: String

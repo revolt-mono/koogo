@@ -9,20 +9,30 @@ package struct PanelView: View {
   package init() { }
 
   package var body: some View {
-    VStack(spacing: 8) {
+    // the main screen holds the clicked menu bar when the panel first opens.
+    let display = display ?? PanelDisplay(.main)
+    let panelScale = display?.scale ?? 1
+
+    VStack(spacing: 8 * panelScale) {
       PanelToolbar()
-        .padding(.horizontal, PanelLayout.inset)
-        .padding(.top, PanelLayout.inset)
+        .padding(.horizontal, PanelLayout.inset * panelScale)
+        .padding(.top, PanelLayout.inset * panelScale)
 
       PanelPager()
     }
-    .frame(width: PanelLayout.width)
-    .frame(maxHeight: NSScreen.main?.visibleFrame.height)
+    .environment(\.panelScale, panelScale)
+    .frame(width: PanelLayout.width * panelScale)
+    .frame(maxHeight: display?.visibleHeight)
     .fixedSize(horizontal: false, vertical: true)
     .foregroundStyle(.panelLabel)
     .background {
       LinearGradient(gradient: Self.backdrop, startPoint: .top, endPoint: .bottom)
     }
+    .nativeBackground(panelView)
+    .onReceive(
+      NotificationCenter.default.publisher(for: NSWindow.didChangeScreenNotification),
+      perform: didChangeScreen,
+    )
   }
 
   private static let backdrop = Gradient(
@@ -32,11 +42,19 @@ package struct PanelView: View {
       return .init(color: .black.opacity(0.9 * (1 - fade * fade * (3 - 2 * fade))), location: 0.9 * progress)
     }
   )
+
+  @State private var display: PanelDisplay?
+  @State private var panelView = NSView()
+
+  private func didChangeScreen(_ notification: Notification) {
+    guard let window = panelView.window, notification.object as? NSWindow === window else { return }
+    display = PanelDisplay(window.screen)
+  }
 }
 
 private struct PanelToolbar: View {
   var body: some View {
-    HStack(spacing: 8) {
+    HStack(spacing: 8 * panelScale) {
       BreakReminderControl()
 
       Spacer()
@@ -50,19 +68,20 @@ private struct PanelToolbar: View {
 
         SettingsLink {
           Image(systemName: "gearshape")
-            .font(.system(size: 11))
-            .frame(width: 28, height: 24)
+            .scaledFont(.system(size: 11))
+            .frame(width: 28 * panelScale, height: 24 * panelScale)
             .contentShape(.rect)
         }
         .buttonStyle(.panel)
         .foregroundStyle(.secondary)
         .accessibilityLabel("Settings")
       }
-      .padding(.horizontal, 4)
+      .padding(.horizontal, 4 * panelScale)
       .glassEffect(.regular.interactive(), in: .capsule)
     }
     .motionAnimation(.smooth(duration: 0.25), value: updateModel.isUpdateAvailable)
   }
 
+  @Environment(\.panelScale) private var panelScale
   @Environment(UpdateModel.self) private var updateModel
 }

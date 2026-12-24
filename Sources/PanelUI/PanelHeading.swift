@@ -8,25 +8,27 @@ package struct PanelHeading: View {
   }
 
   package var body: some View {
-    HStack(spacing: 6) {
+    HStack(spacing: 6 * panelScale) {
       PanelHeadingIcon(image: image)
 
       Text(title)
-        .font(.panelTitle)
+        .scaledFont(.panelTitle)
         .layoutPriority(1)
 
       Spacer(minLength: 0)
 
       if let detail {
         Text(detail)
-          .font(.panelCaption)
+          .scaledFont(.panelCaption)
           .foregroundStyle(.secondary)
       }
     }
     .lineLimit(1)
-    .frame(height: 14)
+    .frame(height: 14 * panelScale)
     .accessibilityElement(children: .combine)
   }
+
+  @Environment(\.panelScale) private var panelScale
 
   private let title: String
   private let image: Image
@@ -41,7 +43,7 @@ package struct PanelPopoverHeader<Trailing: View>: View {
   }
 
   package var body: some View {
-    HStack(spacing: 6) {
+    HStack(spacing: 6 * panelScale) {
       if let image {
         PanelHeadingIcon(image: image)
       }
@@ -52,11 +54,13 @@ package struct PanelPopoverHeader<Trailing: View>: View {
 
       trailing
     }
-    .font(.panelCaption.weight(.semibold))
+    .scaledFont(.panelCaption.weight(.semibold))
     .foregroundStyle(.secondary)
     .lineLimit(1)
-    .frame(height: 12)
+    .frame(height: 12 * panelScale)
   }
+
+  @Environment(\.panelScale) private var panelScale
 
   private let title: String
   private let image: Image?
@@ -72,7 +76,9 @@ private struct PanelHeadingIcon: View {
       .renderingMode(.template)
       .scaledToFit()
       .foregroundStyle(.secondary)
-      .frame(width: 10, height: 10)
+      .frame(width: 10 * panelScale, height: 10 * panelScale)
       .accessibilityHidden(true)
   }
+
+  @Environment(\.panelScale) private var panelScale
 }

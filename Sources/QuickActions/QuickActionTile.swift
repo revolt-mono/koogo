@@ -18,41 +18,42 @@ struct QuickActionTile<Targets: Sendable>: View {
       VStack(alignment: .leading, spacing: 0) {
         HStack(spacing: 0) {
           Image(systemName: systemImage)
-            .font(.system(size: 12))
+            .scaledFont(.system(size: 12))
 
           Spacer(minLength: 0)
 
           switch status {
           case .idle(_, let count?, _):
             Text(count, format: .number)
-              .font(.panelFigure)
+              .scaledFont(.panelFigure)
               .monospacedDigit()
 
           case .busy:
             ProgressView()
               .controlSize(.mini)
+              .scaleEffect(panelScale, anchor: .trailing)
 
           case .idle(_, nil, _),
                .failed:
             EmptyView()
           }
         }
-        .frame(height: 16)
+        .frame(height: 16 * panelScale)
 
         Spacer(minLength: 0)
 
-        VStack(alignment: .leading, spacing: 2) {
+        VStack(alignment: .leading, spacing: 2 * panelScale) {
           Text(title)
-            .font(.panelTitle)
+            .scaledFont(.panelTitle)
 
           Text(status.detail)
             .foregroundStyle(status.isFailure ? Color.panelOrange : .panelLabel.opacity(0.6))
             .lineLimit(1)
         }
       }
-      .padding(10)
+      .padding(10 * panelScale)
       .frame(maxWidth: .infinity, alignment: .leading)
-      .frame(height: 80)
+      .frame(height: 80 * panelScale)
       .contentShape(shape)
     }
     .buttonStyle(.panel)
@@ -64,5 +65,9 @@ struct QuickActionTile<Targets: Sendable>: View {
     .onDisappear(perform: model.cancel)
   }
 
-  private let shape = RoundedRectangle(cornerRadius: 10)
+  @Environment(\.panelScale) private var panelScale
+
+  private var shape: RoundedRectangle {
+    RoundedRectangle(cornerRadius: 10 * panelScale)
+  }
 }

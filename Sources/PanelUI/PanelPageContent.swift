@@ -40,17 +40,18 @@ private struct LoadingLabel: View {
 
   var body: some View {
     Text(text)
-      .font(.panelTitle)
+      .scaledFont(.panelTitle)
       .foregroundStyle(.secondary)
       .shimmering(active: !reduceMotion && isOnScreen)
       .onScrollVisibilityChange(threshold: 0.1) { isVisible in
         isOnScreen = isVisible
       }
-      .frame(maxWidth: .infinity, minHeight: 96)
-      .padding(.horizontal, PanelLayout.inset)
-      .padding(.vertical, 24)
+      .frame(maxWidth: .infinity, minHeight: 96 * panelScale)
+      .padding(.horizontal, PanelLayout.inset * panelScale)
+      .padding(.vertical, 24 * panelScale)
   }
 
+  @Environment(\.panelScale) private var panelScale
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
   @State private var isOnScreen = true
 }

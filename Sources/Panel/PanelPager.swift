@@ -36,30 +36,38 @@ struct PanelPager: View {
             }
           }
           .frame(idealHeight: page == .usage ? nil : 0)
-          .frame(width: PanelLayout.width)
+          .frame(width: PanelLayout.width * panelScale)
         }
       }
       .scrollTargetLayout()
       .nativeBackground(pagesView)
     }
     .scrollTargetBehavior(.paging)
-    .scrollPosition(id: Binding($shown))
+    .scrollPosition($position)
+    .onChange(of: panelScale) {
+      position.scrollTo(id: shown)
+    }
     .scrollIndicators(.never, axes: .horizontal)
     .overlay(alignment: .bottom) {
       PanelPageIndicator(shown: shown, onSelect: show)
-        .padding(.bottom, 6)
+        .padding(.bottom, 6 * panelScale)
     }
     .onLocalEvent(.scrollWheel, perform: didScrollWheel)
   }
 
+  @Environment(\.panelScale) private var panelScale
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
-  @State private var shown = PanelPage.usage
+  @State private var position = ScrollPosition(id: PanelPage.usage)
   @State private var pagesView = NSView()
+
+  private var shown: PanelPage {
+    position.viewID(type: PanelPage.self) ?? .usage
+  }
 
   private func show(_ page: PanelPage) {
     withTransaction(\.disablesAnimations, true) {
-      shown = page
+      position.scrollTo(id: page)
     }
     if !reduceMotion {
       slide(to: page)
@@ -99,7 +107,7 @@ private struct PanelPageIndicator: View {
   let onSelect: (PanelPage) -> Void
 
   var body: some View {
-    HStack(spacing: 4) {
+    HStack(spacing: 4 * panelScale) {
       ForEach(PanelPage.allCases, id: \.self) { page in
         let isShown = shown == page
 
@@ -116,8 +124,8 @@ private struct PanelPageIndicator: View {
                 .transition(.asymmetric(insertion: .identity, removal: .opacity))
             }
           }
-          .frame(width: 5, height: 5)
-          .frame(width: 14, height: 14)
+          .frame(width: 5 * panelScale, height: 5 * panelScale)
+          .frame(width: 14 * panelScale, height: 14 * panelScale)
           .contentShape(.rect)
           .motionAnimation(.easeOut(duration: 0.2), value: isShown)
         }
@@ -126,7 +134,9 @@ private struct PanelPageIndicator: View {
         .accessibilityAddTraits(isShown ? .isSelected : [])
       }
     }
-    .padding(.horizontal, 4)
+    .padding(.horizontal, 4 * panelScale)
     .glassEffect(.regular, in: .capsule)
   }
+
+  @Environment(\.panelScale) private var panelScale
 }

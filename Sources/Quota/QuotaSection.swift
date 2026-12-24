@@ -13,7 +13,7 @@ package struct QuotaSection: View {
     let credits = reading?.snapshot?.credits
     let showsReset = provider == .codex && (reading?.snapshot?.resetCredits != nil || !quotaModel.codexReset.isIdle)
     if !windows.isEmpty || credits != nil || showsReset || reading?.denial != nil {
-      VStack(spacing: 8) {
+      VStack(spacing: 8 * panelScale) {
         if let denial = reading?.denial {
           Text(denial.message)
             .foregroundStyle(.secondary)
@@ -21,8 +21,8 @@ package struct QuotaSection: View {
         }
 
         if !windows.isEmpty {
-          let column = GridItem(.flexible(), spacing: PanelLayout.columnGap, alignment: .top)
-          LazyVGrid(columns: Array(repeating: column, count: min(windows.count, 3)), spacing: 8) {
+          let column = GridItem(.flexible(), spacing: PanelLayout.columnGap * panelScale, alignment: .top)
+          LazyVGrid(columns: Array(repeating: column, count: min(windows.count, 3)), spacing: 8 * panelScale) {
             ForEach(windows.enumerated(), id: \.offset) { _, window in
               QuotaWindowCell(provider: provider.provider, window: window)
             }
@@ -30,7 +30,7 @@ package struct QuotaSection: View {
         }
 
         if credits != nil || showsReset {
-          HStack(spacing: PanelLayout.columnGap) {
+          HStack(spacing: PanelLayout.columnGap * panelScale) {
             if let credits {
               QuotaCreditsRow(credits: credits)
                 .frame(maxWidth: .infinity)
@@ -41,13 +41,14 @@ package struct QuotaSection: View {
                 .frame(maxWidth: .infinity)
             }
           }
-          .frame(height: 18)
+          .frame(height: 18 * panelScale)
         }
       }
-      .font(.panelCaption)
+      .scaledFont(.panelCaption)
     }
   }
 
+  @Environment(\.panelScale) private var panelScale
   @Environment(QuotaModel.self) private var quotaModel
 
   private let provider: QuotaProvider
@@ -58,7 +59,7 @@ private struct QuotaWindowCell: View {
   let window: QuotaWindow
 
   var body: some View {
-    VStack(alignment: .leading, spacing: 4) {
+    VStack(alignment: .leading, spacing: 4 * panelScale) {
       PanelMeterLabel(window.title, value: "\(window.usedPercent)%")
         .tooltip(window.title)
 
@@ -69,18 +70,20 @@ private struct QuotaWindowCell: View {
 
       if let resetsAt = window.resetsAt {
         QuotaDeadlineLabel(deadline: resetsAt)
-          .frame(height: 11)
+          .frame(height: 11 * panelScale)
       }
     }
     .lineLimit(1)
   }
+
+  @Environment(\.panelScale) private var panelScale
 }
 
 private struct QuotaCreditsRow: View {
   let credits: QuotaSnapshot.Credits
 
   var body: some View {
-    HStack(alignment: .firstTextBaseline, spacing: 4) {
+    HStack(alignment: .firstTextBaseline, spacing: 4 * panelScale) {
       Text("Credits")
         .foregroundStyle(.secondary)
 
@@ -98,6 +101,8 @@ private struct QuotaCreditsRow: View {
     .monospacedDigit()
     .lineLimit(1)
   }
+
+  @Environment(\.panelScale) private var panelScale
 }
 
 private struct QuotaDeadlineLabel: View {

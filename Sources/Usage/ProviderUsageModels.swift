@@ -8,19 +8,19 @@ struct ProviderUsageModels: View {
   let usage: ProviderUsagePeriodSnapshot
 
   var body: some View {
-    VStack(alignment: .leading, spacing: 12) {
-      VStack(alignment: .leading, spacing: 6) {
+    VStack(alignment: .leading, spacing: 12 * panelScale) {
+      VStack(alignment: .leading, spacing: 6 * panelScale) {
         PanelPopoverHeader(provider.title, image: provider.symbol) {
           Text(period.title)
-            .font(.panelCaption)
+            .scaledFont(.panelCaption)
         }
 
-        HStack(alignment: .firstTextBaseline, spacing: 6) {
+        HStack(alignment: .firstTextBaseline, spacing: 6 * panelScale) {
           Text(usage.total.cost.usd.formatted(.usd))
-            .font(.panelFigure)
+            .scaledFont(.panelFigure)
 
           Text("\(usage.total.processedTokens.formatted(.compactTokens)) tokens")
-            .font(.panelDetail)
+            .scaledFont(.panelDetail)
             .foregroundStyle(.secondary)
         }
       }
@@ -30,7 +30,7 @@ struct ProviderUsageModels: View {
           .foregroundStyle(.secondary)
       } else {
         ScrollView {
-          VStack(spacing: 10) {
+          VStack(spacing: 10 * panelScale) {
             ForEach(usage.models) { model in
               ModelUsageRow(
                 model: model,
@@ -39,13 +39,15 @@ struct ProviderUsageModels: View {
             }
           }
         }
-        .panelScroll(scrollerInset: PanelLayout.popoverInset)
-        .padding(.trailing, -PanelLayout.popoverInset)
-        .frame(maxHeight: 232)
+        .panelScroll(scrollerInset: PanelLayout.popoverInset * panelScale)
+        .padding(.trailing, -PanelLayout.popoverInset * panelScale)
+        .frame(maxHeight: 232 * panelScale)
       }
     }
     .monospacedDigit()
   }
+
+  @Environment(\.panelScale) private var panelScale
 }
 
 private struct ModelUsageRow: View {
@@ -53,9 +55,9 @@ private struct ModelUsageRow: View {
   let share: Decimal
 
   var body: some View {
-    VStack(spacing: 4) {
-      VStack(spacing: 2) {
-        HStack(spacing: 12) {
+    VStack(spacing: 4 * panelScale) {
+      VStack(spacing: 2 * panelScale) {
+        HStack(spacing: 12 * panelScale) {
           Text(model.modelName)
             .tooltip(model.modelName)
 
@@ -64,10 +66,10 @@ private struct ModelUsageRow: View {
           Text(model.usage.cost.usd.formatted(.usd))
             .layoutPriority(1)
         }
-        .font(.panelTitle)
-        .frame(height: 14)
+        .scaledFont(.panelTitle)
+        .frame(height: 14 * panelScale)
 
-        HStack(spacing: 12) {
+        HStack(spacing: 12 * panelScale) {
           Text(model.detail)
 
           Spacer(minLength: 0)
@@ -76,7 +78,7 @@ private struct ModelUsageRow: View {
             .layoutPriority(1)
         }
         .foregroundStyle(.secondary)
-        .frame(height: 11)
+        .frame(height: 11 * panelScale)
       }
       .lineLimit(1)
 
@@ -84,10 +86,12 @@ private struct ModelUsageRow: View {
         .scaleEffect(x: NSDecimalNumber(decimal: share).doubleValue, anchor: .leading)
         .background(Color.panelLabel.opacity(0.1))
         .clipShape(.capsule)
-        .frame(height: 2)
+        .frame(height: 2 * panelScale)
         .accessibilityHidden(true)
     }
   }
+
+  @Environment(\.panelScale) private var panelScale
 }
 
 extension ModelUsageSnapshot {

@@ -7,8 +7,8 @@ package struct QuickActionsControl: View {
   package var body: some View {
     PanelDisclosure { isPresented in
       Image(systemName: "square.grid.2x2")
-        .font(.system(size: 11))
-        .frame(width: 28, height: 24)
+        .scaledFont(.system(size: 11))
+        .frame(width: 28 * panelScale, height: 24 * panelScale)
         .foregroundStyle(isPresented ? .primary : .secondary)
     } content: {
       QuickActionsPopoverContent(models: models)
@@ -16,5 +16,6 @@ package struct QuickActionsControl: View {
     .accessibilityLabel("Quick Actions")
   }
 
+  @Environment(\.panelScale) private var panelScale
   @State private var models = QuickActionModels()
 }

@@ -23,7 +23,7 @@ struct TodoPriorityOption: View, Animatable {
   var body: some View {
     let iconOpacity = simd_smoothstep(0, 1, (progress - 0.2) / 0.4)
 
-    TodoPriorityMorphLayout(progress: progress) {
+    TodoPriorityMorphLayout(progress: progress, panelScale: panelScale) {
       Capsule()
         .fill(.white.opacity(0.1 * simd_smoothstep(0, 1, progress / 0.4)))
 
@@ -34,19 +34,22 @@ struct TodoPriorityOption: View, Animatable {
           .opacity(1 - simd_smoothstep(0, 1, (progress - 0.25) / 0.3))
 
         Image(systemName: priority.symbolName)
-          .font(.system(size: 11))
+          .scaledFont(.system(size: 11))
           .foregroundStyle(priority.color)
           .opacity(iconOpacity)
-          .blur(radius: (1 - iconOpacity) * 1.5)
+          .blur(radius: (1 - iconOpacity) * 1.5 * panelScale)
       }
-      .frame(width: TodoPriorityMorphLayout.iconSize, height: TodoPriorityMorphLayout.iconSize)
+      .frame(
+        width: TodoPriorityMorphLayout.iconSize * panelScale,
+        height: TodoPriorityMorphLayout.iconSize * panelScale,
+      )
       .scaleEffect(
         simd_mix(TodoPriorityMorphLayout.dotDiameter / TodoPriorityMorphLayout.iconSize, 1, progress)
       )
 
       Text(priority.title)
-        .font(.panelCaption)
-        .tracking(-0.1)
+        .scaledFont(.panelCaption)
+        .tracking(-0.1 * panelScale)
         .fixedSize()
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
         .clipped()
@@ -55,7 +58,10 @@ struct TodoPriorityOption: View, Animatable {
     .background {
       Circle()
         .fill(.panelRaised)
-        .frame(width: TodoPriorityMorphLayout.hitSize, height: TodoPriorityMorphLayout.hitSize)
+        .frame(
+          width: TodoPriorityMorphLayout.hitSize * panelScale,
+          height: TodoPriorityMorphLayout.hitSize * panelScale,
+        )
         .animation(fade) { $0.opacity(isHighlighted ? 1 : 0) }
         .animation(scale) { $0.scaleEffect(isHighlighted || reduceMotion ? 1 : 0.9) }
     }
@@ -64,6 +70,7 @@ struct TodoPriorityOption: View, Animatable {
   }
 
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
+  @Environment(\.panelScale) private var panelScale
   @State private var isHovered = false
 
   private var isHighlighted: Bool {
@@ -94,6 +101,7 @@ private struct TodoPriorityMorphLayout: Layout {
   static let labelLeading = leadingPadding + iconSize + iconGap
 
   let progress: CGFloat
+  let panelScale: CGFloat
 
   func sizeThatFits(
     proposal _: ProposedViewSize,
@@ -101,8 +109,8 @@ private struct TodoPriorityMorphLayout: Layout {
     cache _: inout (),
   ) -> CGSize {
     CGSize(
-      width: simd_mix(Self.hitSize, pillWidth(for: subviews), progress),
-      height: Self.pillHeight,
+      width: simd_mix(Self.hitSize * panelScale, pillWidth(for: subviews), progress),
+      height: Self.pillHeight * panelScale,
     )
   }
 
@@ -113,12 +121,12 @@ private struct TodoPriorityMorphLayout: Layout {
     cache _: inout (),
   ) {
     let surfaceSize = CGSize(
-      width: simd_mix(Self.dotDiameter, pillWidth(for: subviews), progress),
-      height: simd_mix(Self.dotDiameter, Self.pillHeight, progress),
+      width: simd_mix(Self.dotDiameter * panelScale, pillWidth(for: subviews), progress),
+      height: simd_mix(Self.dotDiameter, Self.pillHeight, progress) * panelScale,
     )
     let surface = CGRect(
       origin: CGPoint(
-        x: bounds.minX + (Self.hitSize - Self.dotDiameter) * (1 - progress) / 2,
+        x: bounds.minX + (Self.hitSize - Self.dotDiameter) * panelScale * (1 - progress) / 2,
         y: bounds.midY - surfaceSize.height / 2,
       ),
       size: surfaceSize,
@@ -127,14 +135,15 @@ private struct TodoPriorityMorphLayout: Layout {
 
     subviews[1].place(
       at: CGPoint(
-        x: surface.minX + simd_mix(Self.dotDiameter / 2, Self.leadingPadding + Self.iconSize / 2, progress),
+        x: surface.minX
+          + simd_mix(Self.dotDiameter / 2, Self.leadingPadding + Self.iconSize / 2, progress) * panelScale,
         y: surface.midY,
       ),
       anchor: .center,
-      proposal: ProposedViewSize(width: Self.iconSize, height: Self.iconSize),
+      proposal: ProposedViewSize(width: Self.iconSize * panelScale, height: Self.iconSize * panelScale),
     )
 
-    let labelX = surface.minX + simd_mix(Self.dotDiameter / 2, Self.labelLeading, progress)
+    let labelX = surface.minX + simd_mix(Self.dotDiameter / 2, Self.labelLeading, progress) * panelScale
     subviews[2].place(
       at: CGPoint(x: labelX, y: surface.minY),
       proposal: ProposedViewSize(width: surface.maxX - labelX, height: surface.height),
@@ -142,6 +151,6 @@ private struct TodoPriorityMorphLayout: Layout {
   }
 
   private func pillWidth(for subviews: Subviews) -> CGFloat {
-    Self.labelLeading + subviews[2].sizeThatFits(.unspecified).width + Self.trailingPadding
+    (Self.labelLeading + Self.trailingPadding) * panelScale + subviews[2].sizeThatFits(.unspecified).width
   }
 }

@@ -15,12 +15,12 @@ package struct ProviderUsageCard<Accessory: View>: View {
       PanelHeading(provider.title, image: provider.symbol, detail: plan)
         .accessibilityLabel(plan.map { "\(provider.title), \($0) plan" } ?? provider.title)
     } content: {
-      VStack(spacing: 12) {
+      VStack(spacing: 12 * panelScale) {
         accessory
 
         DailyUsageChart(days: usage.dailyLast30Days, hoveredIndex: $hoveredIndex)
 
-        HStack(spacing: PanelLayout.columnGap) {
+        HStack(spacing: PanelLayout.columnGap * panelScale) {
           ForEach(UsagePeriod.allCases, id: \.self) { period in
             ProviderUsagePeriodColumn(provider: provider, period: period, usage: usage.periods[period])
           }
@@ -36,6 +36,7 @@ package struct ProviderUsageCard<Accessory: View>: View {
     }
   }
 
+  @Environment(\.panelScale) private var panelScale
   @State private var hoveredIndex: Int?
 
   private let provider: Provider
@@ -69,19 +70,21 @@ private struct UsageColumn: View {
   let usage: UsagePeriodSnapshot
 
   var body: some View {
-    VStack(alignment: .leading, spacing: 2) {
+    VStack(alignment: .leading, spacing: 2 * panelScale) {
       Text(title)
         .foregroundStyle(.secondary)
 
       Text(usage.cost.usd.formatted(.usd))
-        .font(.panelTitle)
+        .scaledFont(.panelTitle)
 
       Text("\(usage.processedTokens.formatted(.compactTokens)) tokens")
         .foregroundStyle(.secondary)
     }
-    .font(.panelCaption)
+    .scaledFont(.panelCaption)
     .monospacedDigit()
     .lineLimit(1)
     .frame(maxWidth: .infinity, alignment: .leading)
   }
+
+  @Environment(\.panelScale) private var panelScale
 }

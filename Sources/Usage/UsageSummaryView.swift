@@ -7,12 +7,14 @@ package struct UsageSummaryView: View {
   }
 
   package var body: some View {
-    VStack(alignment: .leading, spacing: 8) {
+    VStack(alignment: .leading, spacing: 8 * panelScale) {
       UsageSummaryPeriod(title: UsagePeriod.today.title, usage: summary.today, font: .panelDisplay)
       UsageSummaryPeriod(title: UsagePeriod.last7Days.title, usage: summary.last7Days, font: .panelFigure)
     }
     .frame(maxWidth: .infinity, alignment: .leading)
   }
+
+  @Environment(\.panelScale) private var panelScale
 
   private let summary: UsageSummarySnapshot
 }
@@ -23,8 +25,8 @@ private struct UsageSummaryPeriod: View {
   let font: Font
 
   var body: some View {
-    VStack(alignment: .leading, spacing: 2) {
-      HStack(alignment: .firstTextBaseline, spacing: 6) {
+    VStack(alignment: .leading, spacing: 2 * panelScale) {
+      HStack(alignment: .firstTextBaseline, spacing: 6 * panelScale) {
         Text(title)
           .foregroundStyle(.secondary)
 
@@ -36,18 +38,20 @@ private struct UsageSummaryPeriod: View {
         amount(font: .panelFigure)
       }
     }
-    .font(.panelCaption)
+    .scaledFont(.panelCaption)
     .lineLimit(1)
     .monospacedDigit()
   }
 
+  @Environment(\.panelScale) private var panelScale
+
   private func amount(font: Font) -> some View {
-    HStack(alignment: .firstTextBaseline, spacing: 6) {
+    HStack(alignment: .firstTextBaseline, spacing: 6 * panelScale) {
       AnimatedNumericText(text: usage.current.cost.usd.formatted(.usd))
-        .font(font)
+        .scaledFont(font)
 
       AnimatedNumericText(text: "\(usage.current.processedTokens.formatted(.compactTokens)) tokens")
-        .font(.panelDetail)
+        .scaledFont(.panelDetail)
         .foregroundStyle(.secondary)
     }
     .fixedSize()

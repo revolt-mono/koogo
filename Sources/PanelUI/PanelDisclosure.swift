@@ -32,7 +32,7 @@ package struct PanelDisclosure<Label: View, Content: View>: View {
     let anchor = trigger.popoverAnchor(on: cardSide)
 
     Button {
-      cardSide = trigger.cardSideWithRoom(in: triggerView)
+      cardSide = trigger.cardSideWithRoom(for: popoverWidth, in: triggerView)
       isPresented.toggle()
     } label: {
       label(isPresented)
@@ -56,10 +56,10 @@ package struct PanelDisclosure<Label: View, Content: View>: View {
       arrowEdge: anchor.arrowEdge,
     ) {
       content()
-        .font(.panelCaption)
+        .scaledFont(.panelCaption)
         .fixedSize(horizontal: false, vertical: true)
-        .padding(PanelLayout.popoverInset)
-        .frame(width: PanelLayout.popoverWidth, alignment: .leading)
+        .padding(PanelLayout.popoverInset * panelScale)
+        .frame(width: popoverWidth, alignment: .leading)
     }
     .onScrollVisibilityChange(threshold: 0.1) { isVisible in
       if !isVisible {
@@ -71,6 +71,7 @@ package struct PanelDisclosure<Label: View, Content: View>: View {
     }
   }
 
+  @Environment(\.panelScale) private var panelScale
   @State private var isPresented = false
   @State private var dismissedAt: TimeInterval?
   @State private var trigger = TriggerGeometry()
@@ -79,6 +80,10 @@ package struct PanelDisclosure<Label: View, Content: View>: View {
 
   private let label: (Bool) -> Label
   private let content: () -> Content
+
+  private var popoverWidth: CGFloat {
+    PanelLayout.popoverWidth * panelScale
+  }
 
   private func didSetPresentation(_ isPresented: Bool) {
     self.isPresented = isPresented
@@ -103,9 +108,9 @@ private struct TriggerGeometry: Equatable {
 
   /// appkit flips a popover over the card unless the popover fits with 13 points for an arrow on both sides.
   @MainActor
-  func cardSideWithRoom(in view: NSView) -> HorizontalEdge {
+  func cardSideWithRoom(for popoverWidth: CGFloat, in view: NSView) -> HorizontalEdge {
     guard let card, let window = view.window, let screen = window.screen else { return .trailing }
     let room = screen.visibleFrame.maxX - window.convertToScreen(view.convert(card, to: nil)).maxX
-    return room < PanelLayout.popoverWidth + 2 * 13 ? .leading : .trailing
+    return room < popoverWidth + 2 * 13 ? .leading : .trailing
   }
 }

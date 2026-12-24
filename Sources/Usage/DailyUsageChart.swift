@@ -23,7 +23,9 @@ struct DailyUsageChart: View {
           }
       }
     }
-    .frame(height: DotMatrixChart.height)
+    .frame(height: DotMatrixChart.height * panelScale)
     .motionAnimation(.smooth(duration: 0.35), value: days)
   }
+
+  @Environment(\.panelScale) private var panelScale
 }

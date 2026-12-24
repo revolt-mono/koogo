@@ -3,28 +3,28 @@ import SwiftUI
 
 struct TodoComposer: View {
   var body: some View {
-    VStack(alignment: .leading, spacing: 8) {
+    VStack(alignment: .leading, spacing: 8 * panelScale) {
       TodoTextInput(text: $draft, mode: .composing, onSubmit: submit)
         .frame(maxWidth: .infinity)
-        .frame(height: 40)
+        .frame(height: 40 * panelScale)
         .overlay(alignment: .topLeading) {
           Text("Add a todo…")
-            .font(Font(TodoTextInput.font))
+            .font(Font(TodoTextInput.font(scaledBy: panelScale)))
             .foregroundStyle(.tertiary)
             .opacity(draft.isEmpty ? 1 : 0)
             .allowsHitTesting(false)
         }
 
-      HStack(spacing: 8) {
+      HStack(spacing: 8 * panelScale) {
         TodoPrioritySelector(selection: $priority)
 
-        Spacer(minLength: 8)
+        Spacer(minLength: 8 * panelScale)
 
         Button(action: submit) {
           Image(systemName: "arrow.up")
-            .font(.system(size: 8, weight: .bold))
+            .scaledFont(.system(size: 8, weight: .bold))
             .foregroundStyle(text == nil ? .secondary : .primary)
-            .frame(width: 28, height: 22)
+            .frame(width: 28 * panelScale, height: 22 * panelScale)
             .contentShape(.capsule)
             .glassEffect(.regular.interactive(text != nil), in: .capsule)
         }
@@ -37,6 +37,7 @@ struct TodoComposer: View {
     .onMouseDownOutside { $0.window?.makeFirstResponder(nil) }
   }
 
+  @Environment(\.panelScale) private var panelScale
   @Environment(InboxModel.self) private var inboxModel
   @State private var draft = ""
   @State private var priority = TodoPriority.normal

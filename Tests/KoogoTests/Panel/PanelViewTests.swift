@@ -1,7 +1,7 @@
 import AppKit
 import Inbox
 import KoogoCore
-import Panel
+import PanelUI
 import SwiftUI
 import Testing
 import Update
@@ -9,6 +9,7 @@ import Usage
 
 @testable import Activity
 @testable import BreakReminder
+@testable import Panel
 @testable import Providers
 @testable import Quota
 
@@ -51,6 +52,20 @@ struct PanelViewTests {
     #expect(quota.statuses[.codex] == .unread)
     #expect(quota.statuses[.claude].latest == .unavailable(.binaryNotFound))
     #expect(activitySamples.value == 0)
+  }
+
+  @Test(arguments: [
+    (points: CGSize(width: 1_920, height: 1_080), millimeters: CGSize(width: 597, height: 336), panelWidth: 320),
+    (points: CGSize(width: 2_560, height: 1_440), millimeters: CGSize(width: 599, height: 330), panelWidth: 427),
+    (points: CGSize(width: 2_560, height: 1_440), millimeters: CGSize(width: 697, height: 392), panelWidth: 365),
+    (points: CGSize(width: 1_512, height: 982), millimeters: CGSize(width: 302, height: 196), panelWidth: 320),
+  ])
+  func `the panel keeps its physical size on denser displays without outgrowing a laptop`(
+    points: CGSize,
+    millimeters: CGSize,
+    panelWidth: CGFloat,
+  ) {
+    #expect(PanelLayout.width * PanelDisplay.scale(points: points, millimeters: millimeters) == panelWidth)
   }
 
   private let scratch = Scratch()

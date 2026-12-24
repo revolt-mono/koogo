@@ -14,10 +14,10 @@ struct UsagePage: View {
     let awaitedQuota = quotaProviders.filter { quotaModel.statuses[$0].isAwaitingFirstReading }
     let dueQuota = isShown ? quotaProviders : awaitedQuota
     PanelPageContent(value: awaitedQuota.isEmpty ? usageModel.snapshot : nil, loadingText: "Loading…") { snapshot in
-      VStack(spacing: Self.cardsGapExcludingScrollMargin) {
+      VStack(spacing: Self.cardsGapExcludingScrollMargin * panelScale) {
         UsageSummaryView(summary: snapshot.summary)
-          .padding(.horizontal, PanelLayout.inset + PanelLayout.cardInset)
-          .padding(.top, PanelLayout.gap)
+          .padding(.horizontal, (PanelLayout.inset + PanelLayout.cardInset) * panelScale)
+          .padding(.top, PanelLayout.gap * panelScale)
 
         ProviderCards(
           cards: preferences.order.compactMap { provider in
@@ -36,6 +36,7 @@ struct UsagePage: View {
 
   private static let cardsGapExcludingScrollMargin = 16 - PanelLayout.pageScrollMargins.top
 
+  @Environment(\.panelScale) private var panelScale
   @Environment(ProviderPreferences.self) private var preferences
   @Environment(UsageModel.self) private var usageModel
   @Environment(QuotaModel.self) private var quotaModel
@@ -46,7 +47,7 @@ private struct ProviderCards: View {
 
   var body: some View {
     ScrollView {
-      VStack(spacing: PanelLayout.sectionGap) {
+      VStack(spacing: PanelLayout.sectionGap * panelScale) {
         ForEach(cards, id: \.provider) { card in
           let quota = card.provider.quota
           ProviderUsageCard(
@@ -65,5 +66,6 @@ private struct ProviderCards: View {
     .panelPageScroll()
   }
 
+  @Environment(\.panelScale) private var panelScale
   @Environment(QuotaModel.self) private var quotaModel
 }

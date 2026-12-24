@@ -59,13 +59,13 @@ private struct BreakReminderButton: View {
     Button {
       perform(.toggle)
     } label: {
-      HStack(spacing: 6) {
+      HStack(spacing: 6 * panelScale) {
         Image(systemName: appearance.systemImage)
-          .font(.system(size: 7, weight: .semibold))
-          .frame(width: 6)
+          .scaledFont(.system(size: 7, weight: .semibold))
+          .frame(width: 6 * panelScale)
 
         Text(timeText)
-          .font(.panelCaption)
+          .scaledFont(.panelCaption)
           .monospacedDigit()
       }
       .panelToolbarCapsule()
@@ -91,6 +91,8 @@ private struct BreakReminderButton: View {
     let label: String
     let help: String
   }
+
+  @Environment(\.panelScale) private var panelScale
 
   private var appearance: Appearance {
     switch status {

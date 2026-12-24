@@ -12,8 +12,8 @@ struct ActivityMeterSection: View {
 
   var body: some View {
     PanelSection(title, systemImage: systemImage, detail: summary) {
-      VStack(spacing: 12) {
-        VStack(spacing: 4) {
+      VStack(spacing: 12 * panelScale) {
+        VStack(spacing: 4 * panelScale) {
           PanelMeterLabel(label, value: value)
 
           ProgressView(value: share)
@@ -26,4 +26,6 @@ struct ActivityMeterSection: View {
       }
     }
   }
+
+  @Environment(\.panelScale) private var panelScale
 }

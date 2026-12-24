@@ -6,7 +6,7 @@ struct TodoPrioritySelector: View {
   @Binding var selection: TodoPriority
 
   var body: some View {
-    HStack(spacing: 8) {
+    HStack(spacing: 8 * panelScale) {
       ForEach(TodoPriority.allCases, id: \.self) { priority in
         let isSelected = selection == priority
 
@@ -39,6 +39,7 @@ struct TodoPrioritySelector: View {
 
   nonisolated private static let row = "TodoPrioritySelector.row"
 
+  @Environment(\.panelScale) private var panelScale
   @FocusState private var focusedPriority: TodoPriority?
   @State private var optionFrames = EnumMap<TodoPriority, CGRect> { _ in .zero }
   @GestureState private var isScrubbing = false

@@ -7,10 +7,10 @@ struct QuickActionsPopoverContent: View {
   let models: QuickActionModels
 
   var body: some View {
-    VStack(alignment: .leading, spacing: 10) {
+    VStack(alignment: .leading, spacing: 10 * panelScale) {
       PanelPopoverHeader("Quick Actions")
 
-      Grid(horizontalSpacing: 8, verticalSpacing: 8) {
+      Grid(horizontalSpacing: 8 * panelScale, verticalSpacing: 8 * panelScale) {
         GridRow {
           QuickActionTile(
             model: models.systemAppearance,
@@ -90,6 +90,8 @@ struct QuickActionsPopoverContent: View {
     return center.publisher(for: NSWorkspace.didMountNotification)
       .merge(with: center.publisher(for: NSWorkspace.didUnmountNotification))
   }()
+
+  @Environment(\.panelScale) private var panelScale
 }
 
 extension QuickActionStatus {

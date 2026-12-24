@@ -2,8 +2,7 @@ import SwiftUI
 
 extension View {
   package func panelPageScroll() -> some View {
-    contentMargins([.top, .leading, .bottom], PanelLayout.pageScrollMargins, for: .scrollContent)
-      .panelScroll(scrollerInset: PanelLayout.pageScrollMargins.trailing)
+    modifier(PanelPageScroll())
   }
 
   package func panelScroll(scrollerInset: CGFloat) -> some View {
@@ -12,16 +11,32 @@ extension View {
   }
 }
 
+private struct PanelPageScroll: ViewModifier {
+  func body(content: Content) -> some View {
+    let margins = PanelLayout.pageScrollMargins
+
+    content
+      .contentMargins(.top, margins.top * panelScale, for: .scrollContent)
+      .contentMargins(.leading, margins.leading * panelScale, for: .scrollContent)
+      .contentMargins(.bottom, margins.bottom * panelScale, for: .scrollContent)
+      .panelScroll(scrollerInset: margins.trailing * panelScale)
+  }
+
+  @Environment(\.panelScale) private var panelScale
+}
+
 private struct ScrollEdgeFade: ViewModifier {
   let scrollerInset: CGFloat
 
   func body(content: Content) -> some View {
+    let fadeDepth = Self.fadeDepth * panelScale
+
     content
       .scrollBounceBehavior(.basedOnSize)
       .onScrollGeometryChange(for: EdgeDepths.self) { geometry in
         let above = geometry.contentInsets.top + geometry.visibleRect.minY
         let below = geometry.contentSize.height + geometry.contentInsets.bottom - geometry.visibleRect.maxY
-        return EdgeDepths(top: Self.depth(hiding: above), bottom: Self.depth(hiding: below))
+        return EdgeDepths(top: Self.depth(hiding: above, upTo: fadeDepth), bottom: Self.depth(hiding: below, upTo: fadeDepth))
       } action: { _, newDepths in
         depths = newDepths
       }
@@ -56,10 +71,11 @@ private struct ScrollEdgeFade: ViewModifier {
     .map { location, opacity in .init(color: .black.opacity(opacity), location: location) }
   )
 
+  @Environment(\.panelScale) private var panelScale
   @State private var depths = EdgeDepths()
 
-  private static func depth(hiding distance: CGFloat) -> CGFloat {
-    min((max(distance, 0) * fadeDepth).squareRoot(), fadeDepth)
+  private static func depth(hiding distance: CGFloat, upTo limit: CGFloat) -> CGFloat {
+    min((max(distance, 0) * limit).squareRoot(), limit)
   }
 }
 

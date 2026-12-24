@@ -20,7 +20,7 @@ package struct DotMatrixChart: View {
             .fill(.panelLabel.opacity(0.24))
         }
       }
-      .frame(height: Self.height)
+      .frame(height: Self.height * panelScale)
       .accessibilityHidden(true)
   }
 
@@ -29,12 +29,13 @@ package struct DotMatrixChart: View {
   }
 
   @Environment(\.displayScale) private var displayScale
+  @Environment(\.panelScale) private var panelScale
 
   private let values: [Double]
   private let highlightedColumn: Int?
 
   private func dots(_ values: [Double]) -> DotMatrix {
-    DotMatrix(values: values, displayScale: displayScale)
+    DotMatrix(values: values, displayScale: displayScale, panelScale: panelScale)
   }
 }
 
@@ -44,6 +45,7 @@ private struct DotMatrix: Shape {
 
   var values: [Double]
   let displayScale: CGFloat
+  let panelScale: CGFloat
 
   var animatableData: AnimatableValues {
     get { AnimatableValues(values) }
@@ -51,21 +53,22 @@ private struct DotMatrix: Shape {
   }
 
   func path(in rect: CGRect) -> Path {
+    let gap = Self.gap * panelScale
     let slot = CGSize(
-      width: (rect.width + Self.gap) / CGFloat(values.count),
-      height: (rect.height + Self.gap) / CGFloat(Self.rows),
+      width: (rect.width + gap) / CGFloat(values.count),
+      height: (rect.height + gap) / CGFloat(Self.rows),
     )
     guard slot.width.isFinite else { return Path() }
     var path = Path()
     for (column, value) in values.enumerated() {
       let left = pixelSnapped(slot.width * CGFloat(column))
-      let right = pixelSnapped(slot.width * CGFloat(column + 1) - Self.gap)
+      let right = pixelSnapped(slot.width * CGFloat(column + 1) - gap)
       for row in 0..<Int((value * Double(Self.rows)).rounded(.up)) {
         let bottom = pixelSnapped(slot.height * CGFloat(row))
-        let top = pixelSnapped(slot.height * CGFloat(row + 1) - Self.gap)
+        let top = pixelSnapped(slot.height * CGFloat(row + 1) - gap)
         path.addRoundedRect(
           in: CGRect(x: rect.minX + left, y: rect.maxY - top, width: right - left, height: top - bottom),
-          cornerSize: CGSize(width: 2, height: 2),
+          cornerSize: CGSize(width: 2 * panelScale, height: 2 * panelScale),
         )
       }
     }

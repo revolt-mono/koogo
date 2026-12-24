@@ -7,14 +7,16 @@ package struct PanelSection<Header: View, Content: View>: View {
   }
 
   package var body: some View {
-    VStack(alignment: .leading, spacing: 6) {
+    VStack(alignment: .leading, spacing: 6 * panelScale) {
       header
-        .padding(.horizontal, PanelLayout.cardInset)
+        .padding(.horizontal, PanelLayout.cardInset * panelScale)
 
       content
         .panelCard()
     }
   }
+
+  @Environment(\.panelScale) private var panelScale
 
   private let header: Header
   private let content: Content
@@ -31,10 +33,19 @@ extension PanelSection where Header == PanelHeading {
 
 extension View {
   package func panelCard() -> some View {
-    padding(PanelLayout.cardInset)
-      .background(.panelCard, in: .rect(cornerRadius: 14))
+    modifier(PanelCard())
+  }
+}
+
+private struct PanelCard: ViewModifier {
+  func body(content: Content) -> some View {
+    content
+      .padding(PanelLayout.cardInset * panelScale)
+      .background(.panelCard, in: .rect(cornerRadius: 14 * panelScale))
       .coordinateSpace(.panelCard)
   }
+
+  @Environment(\.panelScale) private var panelScale
 }
 
 extension CoordinateSpaceProtocol where Self == NamedCoordinateSpace {

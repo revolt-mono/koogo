@@ -8,7 +8,7 @@ struct TodoList: View {
         PanelSection {
           TodoListHeader()
         } content: {
-          LazyVStack(spacing: 10) {
+          LazyVStack(spacing: 10 * panelScale) {
             ForEach(inboxModel.todos) { todo in
               TodoRow(todo: todo, editingID: $editingID)
             }
@@ -19,20 +19,21 @@ struct TodoList: View {
     .panelPageScroll()
   }
 
+  @Environment(\.panelScale) private var panelScale
   @Environment(InboxModel.self) private var inboxModel
   @State private var editingID: Todo.ID?
 }
 
 private struct TodoListHeader: View {
   var body: some View {
-    HStack(spacing: 8) {
+    HStack(spacing: 8 * panelScale) {
       PanelHeading("Todos", image: Image(systemName: "tray"), detail: inboxModel.openSummary)
 
       if inboxModel.hasCompleted {
         Button(action: inboxModel.clearCompleted) {
           Image(systemName: "trash")
-            .font(.system(size: 10))
-            .frame(width: 14, height: 14)
+            .scaledFont(.system(size: 10))
+            .frame(width: 14 * panelScale, height: 14 * panelScale)
             .contentShape(.rect)
         }
         .buttonStyle(.panel)
@@ -43,6 +44,7 @@ private struct TodoListHeader: View {
     }
   }
 
+  @Environment(\.panelScale) private var panelScale
   @Environment(InboxModel.self) private var inboxModel
 }
 
@@ -53,13 +55,13 @@ private struct TodoRow: View {
 
   var body: some View {
     let isEditing = editingID == todo.id
-    HStack(alignment: .top, spacing: 6) {
+    HStack(alignment: .top, spacing: 6 * panelScale) {
       Button {
         inboxModel.toggleCompleted(todo.id)
       } label: {
         Image(systemName: todo.isCompleted ? "checkmark.circle.fill" : todo.priority.symbolName)
-          .font(.system(size: 12))
-          .frame(width: 14, height: 18)
+          .scaledFont(.system(size: 12))
+          .frame(width: 14 * panelScale, height: 18 * panelScale)
           .contentShape(.rect)
       }
       .buttonStyle(.panel)
@@ -71,11 +73,11 @@ private struct TodoRow: View {
         TodoInlineEditor(text: todo.text, onFinish: finishEditing)
       } else {
         Text(todo.text.rawValue)
-          .font(Font(TodoTextInput.font))
+          .font(Font(TodoTextInput.font(scaledBy: panelScale)))
           .foregroundStyle(todo.isCompleted ? .secondary : .primary)
           .strikethrough(todo.isCompleted)
           .fixedSize(horizontal: false, vertical: true)
-          .padding(.vertical, TodoTextInput.Mode.editing.textInset.height)
+          .padding(.vertical, TodoTextInput.Mode.editing.verticalInset * panelScale)
           .frame(maxWidth: .infinity, alignment: .leading)
           .contentShape(.rect)
           .onTapGesture(count: 2) {
@@ -110,6 +112,7 @@ private struct TodoRow: View {
     .panelHighlightOutset()
   }
 
+  @Environment(\.panelScale) private var panelScale
   @Environment(InboxModel.self) private var inboxModel
 
   private func finishEditing(_ text: TodoText?) {
