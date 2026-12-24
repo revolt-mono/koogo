@@ -167,7 +167,7 @@ private struct CodexQuotaResetControl: View {
         case .active(.confirming(let key, let rejection)):
           button(
             rejection == nil ? "Confirm" : "Retry",
-            tint: rejection == nil ? .red : nil,
+            tint: rejection == nil ? .red : .accentColor,
             isEnabled: quota.canUseCodexReset(row.credit, at: now),
           ) {
             withAnimation(animation) { quota.submitCodexReset(.first(attempt(key))) }
@@ -211,7 +211,7 @@ private struct CodexQuotaResetControl: View {
 
   private func button(
     _ title: String,
-    tint: Color? = nil,
+    tint: Color = .accentColor,
     isEnabled: Bool,
     action: @escaping () -> Void,
   ) -> some View {

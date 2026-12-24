@@ -8,7 +8,7 @@ package struct UpdateAvailableButton: View {
     Button(action: updateModel.checkForUpdates) {
       Text("Update")
         .scaledFont(.panelCaption.weight(.semibold))
-        .panelToolbarCapsule()
+        .panelToolbarCapsule(tint: .accentColor)
     }
     .buttonStyle(.panel)
     .accessibilityLabel("Update available")

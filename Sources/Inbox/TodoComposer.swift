@@ -26,7 +26,7 @@ struct TodoComposer: View {
             .foregroundStyle(text == nil ? .secondary : .primary)
             .frame(width: 28 * panelScale, height: 22 * panelScale)
             .contentShape(.capsule)
-            .glassEffect(.regular.interactive(text != nil), in: .capsule)
+            .glassEffect(text == nil ? .regular : .regular.tint(.accentColor).interactive(), in: .capsule)
         }
         .buttonStyle(.panel)
         .disabled(text == nil)
