@@ -1,7 +1,7 @@
 import Foundation
 
 extension Locale {
-  package static let display = Locale(identifier: "en_US")
+  package static let display = Locale(identifier: "en_US@hours=h23")
 }
 
 extension FormatStyle where Self == Date.FormatStyle {
