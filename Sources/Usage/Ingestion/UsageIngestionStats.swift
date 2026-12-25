@@ -18,10 +18,11 @@ struct UsageIngestionStats: Sendable, Encodable {
   func log(duration: Duration) {
     let files = trackedFiles.values.reduce(0, +)
     let eventCount = events.values.reduce(0, +)
+    let unpriced = unpricedModels.map(\.description).joined(separator: ",")
     Logger.usage.info(
       """
       refresh files=\(files, privacy: .public) events=\(eventCount, privacy: .public) \
-      duration=\(duration, privacy: .public)
+      unpriced=\(unpriced, privacy: .public) duration=\(duration, privacy: .public)
       """
     )
     for (kind, counts) in [("unreadable paths", unreadablePaths), ("malformed lines", malformedLines)] {
@@ -29,10 +30,6 @@ struct UsageIngestionStats: Sendable, Encodable {
       if !dropped.isEmpty {
         Logger.usage.warning("dropped \(kind, privacy: .public): \(dropped.joined(separator: ","), privacy: .public)")
       }
-    }
-    if !unpricedModels.isEmpty {
-      let models = unpricedModels.map(\.description).joined(separator: ",")
-      Logger.usage.warning("dropped events without a price: \(models, privacy: .public)")
     }
   }
 }
