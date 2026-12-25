@@ -57,7 +57,7 @@ struct UsageEventTests {
     var batch = logs.shuffled(using: &generator).flatMap { $0 }
     batch.keepFinishedCopies()
 
-    #expect(batch.map(\.charge) == atOnce.map(\.charge))
+    #expect(batch.compactMap(\.record?.cost).sorted() == atOnce.compactMap(\.record?.cost).sorted())
     #expect(Set(atOnce.map(\.id)) == Set(events.map(\.id)))
     #expect(atOnce.count == Set(events.map(\.id)).count)
   }

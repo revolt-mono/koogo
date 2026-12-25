@@ -1,4 +1,4 @@
-struct UsageEventID: Hashable, Comparable, Sendable {
+struct UsageEventID: Hashable, Sendable {
   init(fields: (inout Hasher) -> Void) {
     func digest(salt: UInt8) -> Int {
       var hasher = Hasher()
@@ -8,10 +8,6 @@ struct UsageEventID: Hashable, Comparable, Sendable {
     }
     high = digest(salt: 0)
     low = digest(salt: 1)
-  }
-
-  static func <(lhs: Self, rhs: Self) -> Bool {
-    (lhs.high, lhs.low) < (rhs.high, rhs.low)
   }
 
   private let high: Int

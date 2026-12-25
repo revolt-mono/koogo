@@ -43,18 +43,18 @@ struct UsageEvent: Sendable {
 
 extension [UsageEvent] {
   mutating func keepFinishedCopies() {
-    sort { $0.id < $1.id }
-    var survivorCount = 0
-    for position in indices {
-      if survivorCount > 0, self[survivorCount - 1].id == self[position].id {
-        if self[survivorCount - 1].isSuperseded(by: self[position]) {
-          self[survivorCount - 1] = self[position]
+    var finished = [UsageEvent]()
+    var positions = [UsageEventID: Int](minimumCapacity: count)
+    for event in self {
+      if let position = positions[event.id] {
+        if finished[position].isSuperseded(by: event) {
+          finished[position] = event
         }
       } else {
-        self[survivorCount] = self[position]
-        survivorCount += 1
+        positions[event.id] = finished.count
+        finished.append(event)
       }
     }
-    removeSubrange(survivorCount...)
+    self = finished
   }
 }
