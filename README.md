@@ -14,7 +14,7 @@
 
 unzip the download, move `Koogo.app` to applications, and open the app. click the bar chart in the menu bar. swipe sideways or click the dots to switch pages.
 
-- hover over a chart to see one day's tokens and cost. click a period below the chart to compare models.
+- hover over a chart to see one day's tokens, cost, and top models. click a period below the chart to compare models.
 - expand an app to see which processes use the most cpu and memory.
 - press `return` to save a todo. double-click to edit or right-click to change priority.
 

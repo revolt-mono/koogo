@@ -82,12 +82,7 @@ private struct ModelUsageRow: View {
       }
       .lineLimit(1)
 
-      Color.panelLabel
-        .scaleEffect(x: NSDecimalNumber(decimal: share).doubleValue, anchor: .leading)
-        .background(Color.panelLabel.opacity(0.1))
-        .clipShape(.capsule)
-        .frame(height: 2 * panelScale)
-        .accessibilityHidden(true)
+      UsageShareBar(share: share)
     }
   }
 
@@ -102,11 +97,5 @@ extension ModelUsageSnapshot {
     } else {
       tokens
     }
-  }
-}
-
-extension Picodollars {
-  fileprivate func share(of total: Self) -> Decimal {
-    total == .zero ? 0 : usd / total.usd
   }
 }

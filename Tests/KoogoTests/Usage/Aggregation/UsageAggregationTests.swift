@@ -166,6 +166,36 @@ extension UsageAggregationTests {
   }
 
   @Test
+  func `daily models merge routes that share a name and partition each day`() throws {
+    let yesterday = UsageFixture.timestamp.addingTimeInterval(-86_400)
+    let records = [
+      UsageRecord.stub(model: .routed(provider: "a", model: "shared"), processedTokens: 10, costUSD: 2),
+      UsageRecord.stub(model: .routed(provider: "b", model: "shared"), processedTokens: 20, costUSD: 2),
+      UsageRecord.stub(model: .routed(provider: "a", model: "single"), processedTokens: 40, costUSD: 3),
+      UsageRecord.stub(processedTokens: 80, costUSD: 1),
+      UsageRecord.stub(model: .routed(provider: "b", model: "shared"), processedTokens: 160, costUSD: 5, at: yesterday),
+    ]
+    let days = try #require(makeSnapshot(records: [.piAgent: records]).providers[.piAgent]).dailyLast30Days
+    #expect(days.suffix(2).map { $0.models.map(\.modelName) } == [["shared"], ["shared", "single", "Unattributed"]])
+    #expect(days.suffix(2).map { $0.models.map(\.usage.processedTokens) } == [[160], [30, 40, 80]])
+    #expect(days.dropLast(2).allSatisfy { $0.models.isEmpty })
+    for day in days {
+      #expect(day.models.map(\.usage).reduce(UsagePeriodSnapshot(), +) == day.usage)
+    }
+  }
+
+  @Test
+  func `daily models rank equal costs by tokens then name`() {
+    let records = [
+      UsageRecord.stub(model: "a", processedTokens: 10, costUSD: 0),
+      UsageRecord.stub(model: "c", processedTokens: 20, costUSD: 0),
+      UsageRecord.stub(model: "b", processedTokens: 20, costUSD: 0),
+    ]
+    let snapshot = makeSnapshot(records: [.piAgent: records])
+    #expect(snapshot.providers[.piAgent]?.dailyLast30Days.last?.models.map(\.modelName) == ["b", "c", "a"])
+  }
+
+  @Test
   func `model breakdowns keep cost only usage but exclude free turns`() throws {
     let snapshot = makeSnapshot(
       records: [

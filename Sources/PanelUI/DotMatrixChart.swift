@@ -7,6 +7,7 @@ package struct DotMatrixChart: View {
   }
 
   package static let height: CGFloat = 44
+  package static let rows = 5
 
   package var body: some View {
     dots(values)
@@ -56,14 +57,14 @@ private struct DotMatrix: Shape {
     let gap = Self.gap * panelScale
     let slot = CGSize(
       width: (rect.width + gap) / CGFloat(values.count),
-      height: (rect.height + gap) / CGFloat(Self.rows),
+      height: (rect.height + gap) / CGFloat(DotMatrixChart.rows),
     )
     guard slot.width.isFinite else { return Path() }
     var path = Path()
     for (column, value) in values.enumerated() {
       let left = pixelSnapped(slot.width * CGFloat(column))
       let right = pixelSnapped(slot.width * CGFloat(column + 1) - gap)
-      for row in 0..<Int((value * Double(Self.rows)).rounded(.up)) {
+      for row in 0..<Int((value * Double(DotMatrixChart.rows)).rounded(.up)) {
         let bottom = pixelSnapped(slot.height * CGFloat(row))
         let top = pixelSnapped(slot.height * CGFloat(row + 1) - gap)
         path.addRoundedRect(
@@ -74,8 +75,6 @@ private struct DotMatrix: Shape {
     }
     return path
   }
-
-  private static let rows = 5
 
   private func pixelSnapped(_ length: CGFloat) -> CGFloat {
     (length * displayScale).rounded() / displayScale

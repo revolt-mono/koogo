@@ -61,11 +61,22 @@ private struct DailyUsage {
           models: models(days: days, named: name),
         )
       },
-      dailyLast30Days: zip(dayStarts, totals).reversed().map { UsageDaySnapshot(date: $0, usage: $1) },
+      dailyLast30Days: dayStarts.enumerated().reversed().map { day, date in
+        UsageDaySnapshot(date: date, usage: totals[day], models: models(on: day, named: name))
+      },
     )
   }
 
   private let byModel: [ModelID?: [UsagePeriodSnapshot]]
+
+  private func models(on day: Int, named name: (ModelID) -> String) -> [DailyModelUsageSnapshot] {
+    let routes = models(days: day..<day + 1, named: name).lazy.map { ($0.modelName, $0.usage) }
+    return Dictionary(routes, uniquingKeysWith: +)
+      .map { DailyModelUsageSnapshot(modelName: $0, usage: $1) }
+      .sorted { lhs, rhs in
+        (lhs.usage.cost, lhs.usage.processedTokens, rhs.modelName) > (rhs.usage.cost, rhs.usage.processedTokens, lhs.modelName)
+      }
+  }
 
   private func models(days: Range<Int>, named name: (ModelID) -> String) -> [ModelUsageSnapshot] {
     byModel.compactMap { model, usageByDay in

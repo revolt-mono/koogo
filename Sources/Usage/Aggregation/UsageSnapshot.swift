@@ -25,6 +25,12 @@ struct UsagePeriodSnapshot: Equatable, Sendable, Encodable {
 struct UsageDaySnapshot: Equatable, Sendable, Encodable {
   let date: Date
   let usage: UsagePeriodSnapshot
+  let models: [DailyModelUsageSnapshot]
+}
+
+struct DailyModelUsageSnapshot: Equatable, Sendable, Encodable {
+  let modelName: String
+  let usage: UsagePeriodSnapshot
 }
 
 struct ProviderUsagePeriodSnapshot: Equatable, Sendable, Encodable {

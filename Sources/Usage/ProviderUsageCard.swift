@@ -18,26 +18,26 @@ package struct ProviderUsageCard<Accessory: View>: View {
       VStack(spacing: 12 * panelScale) {
         accessory
 
-        DailyUsageChart(days: usage.dailyLast30Days, hoveredIndex: $hoveredIndex)
+        DailyUsageChart(days: usage.dailyLast30Days, hover: $hover)
 
         HStack(spacing: PanelLayout.columnGap * panelScale) {
           ForEach(UsagePeriod.allCases, id: \.self) { period in
             ProviderUsagePeriodColumn(provider: provider, period: period, usage: usage.periods[period])
           }
         }
-        .opacity(hoveredIndex == nil ? 1 : 0)
-        .overlay {
-          if let hoveredIndex {
-            let day = usage.dailyLast30Days[hoveredIndex]
-            UsageColumn(title: day.date.formatted(.displayDay), usage: day.usage)
+        .opacity(hover.presentedDay == nil ? 1 : 0)
+        .overlay(alignment: .leadingFirstTextBaseline) {
+          if let day = hover.presentedDay {
+            DailyUsageDetail(day: usage.dailyLast30Days[day])
           }
         }
+        .motionAnimation(.easeOut(duration: 0.12), value: hover.presentedDay == nil)
       }
     }
   }
 
   @Environment(\.panelScale) private var panelScale
-  @State private var hoveredIndex: Int?
+  @State private var hover = DailyUsageHover.outside
 
   private let provider: Provider
   private let usage: ProviderUsageSnapshot
@@ -63,28 +63,4 @@ private struct ProviderUsagePeriodColumn: View {
   }
 
   @State private var isHovered = false
-}
-
-private struct UsageColumn: View {
-  let title: String
-  let usage: UsagePeriodSnapshot
-
-  var body: some View {
-    VStack(alignment: .leading, spacing: 2 * panelScale) {
-      Text(title)
-        .foregroundStyle(.secondary)
-
-      Text(usage.cost.usd.formatted(.usd))
-        .scaledFont(.panelTitle)
-
-      Text("\(usage.processedTokens.formatted(.compactTokens)) tokens")
-        .foregroundStyle(.secondary)
-    }
-    .scaledFont(.panelCaption)
-    .monospacedDigit()
-    .lineLimit(1)
-    .frame(maxWidth: .infinity, alignment: .leading)
-  }
-
-  @Environment(\.panelScale) private var panelScale
 }
