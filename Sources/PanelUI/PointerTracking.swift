@@ -38,10 +38,12 @@ private struct PointerTracker: NSViewRepresentable {
 
       guard let window else { return exit() }
       let point = convert(window.mouseLocationOutsideOfEventStream, from: nil)
-      if visibleRect.contains(point) {
-        enter(at: point)
-      } else {
+      if !visibleRect.contains(point) {
         exit()
+      } else if isInside {
+        move(to: point)
+      } else {
+        enter(at: point)
       }
     }
 
@@ -50,8 +52,7 @@ private struct PointerTracker: NSViewRepresentable {
     }
 
     override func mouseMoved(with event: NSEvent) {
-      guard isInside else { return }
-      action(.active(convert(event.locationInWindow, from: nil)))
+      move(to: convert(event.locationInWindow, from: nil))
     }
 
     override func mouseExited(with _: NSEvent) {
@@ -64,6 +65,11 @@ private struct PointerTracker: NSViewRepresentable {
     private func enter(at point: CGPoint) {
       guard !isInside else { return }
       isInside = true
+      action(.active(point))
+    }
+
+    private func move(to point: CGPoint) {
+      guard isInside, options.contains(.mouseMoved) else { return }
       action(.active(point))
     }
 
