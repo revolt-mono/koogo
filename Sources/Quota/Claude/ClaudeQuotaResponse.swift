@@ -32,18 +32,13 @@ struct ClaudeQuotaResponse: Decodable {
       rateLimits.fiveHour?.quotaWindow("Session"),
       rateLimits.sevenDay?.quotaWindow("Weekly"),
     ].compactMap { $0 }
-    var named = [String: QuotaWindow]()
-    for entry in rateLimits.modelScoped ?? [] {
-      guard
-        let name = entry.displayName?.trimmingCharacters(in: .whitespaces).nonEmpty,
-        let window = entry.quotaWindow(name)
-      else { continue }
-      named[name] = window
+    let models = (rateLimits.modelScoped ?? []).compactMap { window in
+      window.displayName?.trimmingCharacters(in: .whitespaces).nonEmpty.flatMap(window.quotaWindow)
     }
     return QuotaReading(
       QuotaSnapshot(
         plan: subscriptionType.map(\.capitalized),
-        windows: account + named.sorted { $0.key < $1.key }.map(\.value),
+        windows: account + models.sorted { $0.title < $1.title },
       )
     )
   }

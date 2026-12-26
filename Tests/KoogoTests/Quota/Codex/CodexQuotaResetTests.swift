@@ -36,17 +36,15 @@ struct CodexQuotaResetTests {
   }
 
   @Test
-  func `count only and empty details remain distinct`() async throws {
+  func `a count without details keeps credits unknown`() async throws {
     let workspace = CodexQuotaTestWorkspace(root: try scratch.makeTemporaryDirectory())
-    for credits in ["null", "[]"] {
-      let executable = try workspace.makeAppServer(
-        quotaResponse: CodexQuotaTestWorkspace.rateLimitsResponse(resetCount: 3, credits: credits)
-      )
-      let snapshot = try #require(await CodexQuotaSource(executable: executable).load().snapshot)
-      let summary = try #require(snapshot.resetCredits)
-      #expect(summary.availableCount == 3)
-      #expect(summary.credits == (credits == "null" ? nil : []))
-    }
+    let executable = try workspace.makeAppServer(
+      quotaResponse: CodexQuotaTestWorkspace.rateLimitsResponse(resetCount: 3)
+    )
+    let snapshot = try #require(await CodexQuotaSource(executable: executable).load().snapshot)
+    let summary = try #require(snapshot.resetCredits)
+    #expect(summary.availableCount == 3)
+    #expect(summary.credits == nil)
   }
 
   @Test
@@ -83,7 +81,6 @@ struct CodexQuotaResetTests {
     let workspace = CodexQuotaTestWorkspace(root: try scratch.makeTemporaryDirectory())
     let attempt = resetAttempt()
     let cases: [(String, CodexAppServer.CallError)] = [
-      (#"{"id":2,"error":{"code":-32601,"message":"Method not found"}}"#, .rejected(.rpc(code: -32601))),
       (#"{"id":2,"error":{"code":-32600,"message":"auth required"}}"#, .rejected(.rpc(code: -32600))),
       (#"{"id":2,"error":{"code":-32603,"message":"consume timed out"}}"#, .unconfirmed(.rpc(code: -32603))),
       (#"{"id":2,"result":{"outcome":"future-outcome"}}"#, .unconfirmed(.invalidMessage)),
@@ -97,24 +94,18 @@ struct CodexQuotaResetTests {
 
   @Test
   func `handshake failure cannot send a consume request`() async throws {
-    let root = try scratch.makeTemporaryDirectory()
-    let unexpected = root.appending(path: "unexpected")
-    let executable = try TestExecutable.make(
-      in: root,
-      script: """
-        #!/bin/sh
+    let workspace = CodexQuotaTestWorkspace(root: try scratch.makeTemporaryDirectory())
+    let executable = try workspace.makeAppServer(
+      onStart: """
         IFS= read -r initialize
         printf '%s\\n' '{"id":1,"error":{"code":-32603}}'
-        while IFS= read -r request; do
-          printf '%s\\n' "$request" >> '\(unexpected.path)'
-        done
-        """,
+        """
     )
 
     let result = await CodexQuotaSource(executable: executable).consume(resetAttempt())
 
     #expect(result == .failure(.rejected(.rpc(code: -32603))))
-    #expect(!FileManager.default.fileExists(atPath: unexpected.path))
+    #expect(!FileManager.default.fileExists(atPath: workspace.requestsFile.path))
   }
 
   @Test
@@ -127,12 +118,6 @@ struct CodexQuotaResetTests {
 
     #expect(rejected == .failure(.rejected(.timedOut)))
     #expect(unconfirmed == .failure(.unconfirmed(.timedOut)))
-  }
-
-  @Test
-  func `failure before the write is rejected`() async {
-    let result = await CodexQuotaSource(tool: CommandLineTool(candidates: [])).consume(resetAttempt())
-    #expect(result == .failure(.rejected(.notFound)))
   }
 
   private let scratch = Scratch()

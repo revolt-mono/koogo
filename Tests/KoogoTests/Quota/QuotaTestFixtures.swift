@@ -51,11 +51,11 @@ final class ScriptedQuotaSource: CodexQuotaResetSource {
     self.consumes = Mutex(consumes)
   }
 
-  let loads = Mutex(0)
+  let loads = Counter()
   let consumed = Mutex<[CodexQuotaResetAttempt]>([])
 
   func load() async -> QuotaReading {
-    loads.withLock { $0 += 1 }
+    loads.increment()
     return readings.withLock { $0.removeFirst() }
   }
 
@@ -110,7 +110,6 @@ extension ScriptedToolWorkspace {
 
   var prologue: String {
     """
-    #!/bin/sh
     printf '%s\\n' "$@" > '\(argumentsFile.path)'
     """
   }

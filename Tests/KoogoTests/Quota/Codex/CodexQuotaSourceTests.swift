@@ -29,7 +29,13 @@ struct CodexQuotaSourceTests {
 
   @Test
   func `plan names follow the codex tui and other codes show capitalized`() throws {
-    for (planType, expected) in [("team", "Business"), ("mystery", "Mystery")] {
+    let cases = [
+      ("team", "Business"),
+      ("sci", "Academic Researchers"),
+      ("sci_plus", "Academic Researchers Plus"),
+      ("mystery", "Mystery"),
+    ]
+    for (planType, expected) in cases {
       let snapshot = try decodeSnapshot(
         #"{"rateLimits":{"planType":"\#(planType)","primary":{"usedPercent":25,"windowDurationMins":300}}}"#
       )
@@ -42,7 +48,6 @@ struct CodexQuotaSourceTests {
     let workspace = CodexQuotaTestWorkspace(root: try scratch.makeTemporaryDirectory())
     let executable = try workspace.makeAppServer(
       quotaResponse: CodexQuotaTestWorkspace.rateLimitsResponse(
-        usedPercent: 20,
         windowMinutes: 1_440,
         resetCount: 0,
         credits: "[]",
@@ -107,7 +112,7 @@ struct CodexQuotaSourceTests {
   func `fetch reports empty limits when no window or credit survives`() async throws {
     let workspace = CodexQuotaTestWorkspace(root: try scratch.makeTemporaryDirectory())
     let executable = try workspace.makeAppServer(
-      quotaResponse: CodexQuotaTestWorkspace.rateLimitsResponse(usedPercent: 20, windowMinutes: 1_440)
+      quotaResponse: CodexQuotaTestWorkspace.rateLimitsResponse(windowMinutes: 1_440)
     )
 
     let result = await CodexQuotaSource(executable: executable).load()
@@ -133,7 +138,7 @@ struct CodexQuotaSourceTests {
     let workspace = CodexQuotaTestWorkspace(root: try scratch.makeTemporaryDirectory())
     let executable = try TestExecutable.make(
       in: workspace.root,
-      script: "#!/bin/sh\nIFS= read -r initialize\nprintf '%s\\n' '{\"id\":1,\"error\":{\"code\":-32600}}'\n",
+      script: "IFS= read -r initialize\nprintf '%s\\n' '{\"id\":1,\"error\":{\"code\":-32600}}'\n",
     )
 
     let result = await CodexQuotaSource(executable: executable).load()
@@ -146,8 +151,7 @@ struct CodexQuotaSourceTests {
     let workspace = CodexQuotaTestWorkspace(root: try scratch.makeTemporaryDirectory())
     let executable = try TestExecutable.make(
       in: workspace.root,
-      script:
-      "#!/bin/sh\nIFS= read -r initialize\nexec 0<&-\nprintf '%s\\n' '{\"id\":1,\"result\":{}}'\nsleep 1\n",
+      script: "IFS= read -r initialize\nexec 0<&-\nprintf '%s\\n' '{\"id\":1,\"result\":{}}'\nsleep 1\n",
     )
 
     let result = await CodexQuotaSource(executable: executable).load()
@@ -163,7 +167,6 @@ struct CodexQuotaSourceTests {
     let executable = try TestExecutable.make(
       in: workspace.root,
       script: """
-        #!/bin/sh
         IFS= read -r initialize
         printf '%s\\n' '{"id":1,"result":{}}'
         IFS= read -r initialized
@@ -196,8 +199,6 @@ struct CodexQuotaSourceTests {
   private let scratch = Scratch()
 
   private func decodeSnapshot(_ result: String) throws -> QuotaSnapshot {
-    let decoder = JSONDecoder()
-    decoder.dateDecodingStrategy = .secondsSince1970
-    return try #require(decoder.decode(CodexQuotaResponse.self, from: Data(result.utf8)).snapshot)
+    try #require(JSONDecoder().decode(CodexQuotaResponse.self, from: Data(result.utf8)).snapshot)
   }
 }

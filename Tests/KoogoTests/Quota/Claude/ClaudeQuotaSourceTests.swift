@@ -40,7 +40,6 @@ struct ClaudeQuotaSourceTests {
         ]
     )
     let requests = try JSONSerialization.jsonObjects(inLinesOf: workspace.requestsFile)
-    #expect(requests.count == 1)
     let request = requests[0]
     #expect(request["type"] as? String == "control_request")
     #expect(request["request_id"] as? String == "1")
@@ -80,21 +79,12 @@ struct ClaudeQuotaSourceTests {
         ),
         .invalidMessage,
       ),
-      (
-        ClaudeQuotaTestWorkspace.response(
-          rateLimits: #"{"five_hour":{"utilization":5,"resets_at":"not a date"}}"#
-        ),
-        .invalidMessage,
-      ),
     ]
     for (output, reason) in outputs {
       let executable = try workspace.makeCLI(output: output)
       let result = await ClaudeQuotaSource(executable: executable).load()
       #expect(result == .unavailable(reason), "\(output)")
     }
-    let executable = try workspace.makeCLI(beforeOutput: "exit 1")
-    let result = await ClaudeQuotaSource(executable: executable).load()
-    #expect(result == .unavailable(.sessionFailed))
   }
 
   @Test

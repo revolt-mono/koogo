@@ -16,9 +16,6 @@ struct CodexQuotaResponse: Decodable, Sendable {
 
   private static func planName(_ planType: String) -> String {
     switch planType {
-    case "free": "Free"
-    case "go": "Go"
-    case "plus": "Plus"
     case "pro": "Pro 200"
     case "prolite": "Pro 100"
     case "promax": "Pro 500"
@@ -31,6 +28,8 @@ struct CodexQuotaResponse: Decodable, Sendable {
     case "enterprise_cbp_automation": "Enterprise (Automation)"
     case "edu_plus": "Edu Plus"
     case "edu_pro": "Edu Pro"
+    case "sci": "Academic Researchers"
+    case "sci_plus": "Academic Researchers Plus"
     default: planType.capitalized
     }
   }

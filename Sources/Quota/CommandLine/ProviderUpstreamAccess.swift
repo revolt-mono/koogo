@@ -1,7 +1,7 @@
 import Foundation
 
 package struct ProviderUpstreamAccess: Sendable {
-  package enum Denial: String, Error, Encodable {
+  package enum Denial: String, Encodable, Sendable {
     case restrictedRegion
     case unknownRegion
   }

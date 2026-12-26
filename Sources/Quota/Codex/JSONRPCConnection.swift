@@ -15,7 +15,8 @@ struct JSONRPCConnection: ~Copyable {
     nextID += 1
     try await send(Request(id: id, method: method, params: params))
     return try await streams.first { line in
-      guard case .response(id) = try decoder.decode(Header.self, from: line) else { return nil }
+      let header = try decoder.decode(Header.self, from: line)
+      guard header.method == nil, header.id == id else { return nil }
       return try decoder.decode(Response<Value>.self, from: line).result
     }
   }
@@ -36,49 +37,24 @@ struct JSONRPCConnection: ~Copyable {
 }
 
 extension JSONRPCConnection {
-  private enum CodingKeys: CodingKey {
-    case id
-    case method
-    case result
-    case error
-  }
-
   private struct Request<Params: Encodable>: Encodable {
-    let jsonrpc = "2.0"
     let id: Int
     let method: String
     let params: Params?
   }
 
   private struct Notification: Encodable {
-    let jsonrpc = "2.0"
     let method: String
   }
 
-  private enum Header: Decodable {
-    case notification
-    case response(Int)
-
-    init(from decoder: any Decoder) throws {
-      let container = try decoder.container(keyedBy: CodingKeys.self)
-      if container.contains(.method) {
-        _ = try container.decode(String.self, forKey: .method)
-        guard !container.contains(.id), !container.contains(.result), !container.contains(.error) else {
-          throw ToolFailure.invalidMessage
-        }
-        self = .notification
-      } else {
-        self = .response(try container.decode(Int.self, forKey: .id))
-      }
-    }
+  private struct Header: Decodable {
+    let id: Int?
+    let method: String?
   }
 
   private struct Response<Value: Decodable>: Decodable {
     init(from decoder: any Decoder) throws {
       let container = try decoder.container(keyedBy: CodingKeys.self)
-      guard container.contains(.result) != container.contains(.error) else {
-        throw ToolFailure.invalidMessage
-      }
       if container.contains(.error) {
         throw ToolFailure.rpc(code: try container.decode(RemoteError.self, forKey: .error).code)
       }
@@ -86,6 +62,11 @@ extension JSONRPCConnection {
     }
 
     let result: Value
+
+    private enum CodingKeys: CodingKey {
+      case result
+      case error
+    }
 
     private struct RemoteError: Decodable {
       let code: Int

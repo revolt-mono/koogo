@@ -9,8 +9,8 @@ extension FormatStyle where Self == Date.FormatStyle {
     Date.FormatStyle(locale: .display).month(.abbreviated).day()
   }
 
-  package static func display(date: Date.FormatStyle.DateStyle, time: Date.FormatStyle.TimeStyle) -> Self {
-    Date.FormatStyle(date: date, time: time, locale: .display)
+  package static var displayMoment: Self {
+    Date.FormatStyle(date: .complete, time: .shortened, locale: .display)
   }
 }
 
