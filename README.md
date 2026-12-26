@@ -12,7 +12,7 @@
   <sub><a href="https://unsplash.com/photos/green-grass-field-under-blue-sky--nYBR0LFTvQ">wallpaper by chris barbalis</a></sub>
 </p>
 
-unzip the download, move `Koogo.app` to applications, and open the app. click the bar chart in the menu bar. swipe sideways or click the dots to switch pages.
+unzip the download, move `Koogo.app` to applications, and open the app. macos blocks the first launch because the app isn't notarized. to allow it, open privacy & security in system settings, click `Open Anyway`, and confirm. then click the bar chart in the menu bar. swipe sideways or click the dots to switch pages.
 
 - hover over a chart to see one day's tokens, cost, and top models. click a period below the chart to compare models.
 - expand an app to see which processes use the most cpu and memory.
