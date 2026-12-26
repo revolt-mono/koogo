@@ -73,18 +73,16 @@ extension ClaudeUsageLogParser {
         let written = cacheCreationInputTokens ?? 0
         let oneHour = cacheCreation?.oneHourInputTokens ?? 0
         let fiveMinute = cacheCreation.map { $0.fiveMinuteInputTokens ?? 0 } ?? written
-        guard
-          fiveMinute.checkedAdding(oneHour) == written,
-          let tokens = ClaudeTokenUsage(
-            input: inputTokens,
-            cacheRead: cacheReadInputTokens ?? 0,
-            cacheWriteFiveMinute: fiveMinute,
-            cacheWriteOneHour: oneHour,
-            output: outputTokens,
-          )
-        else {
+        guard fiveMinute.checkedAdding(oneHour) == written else {
           throw MalformedUsageRecord()
         }
+        let tokens = ClaudeTokenUsage(
+          input: inputTokens,
+          cacheRead: cacheReadInputTokens ?? 0,
+          cacheWriteFiveMinute: fiveMinute,
+          cacheWriteOneHour: oneHour,
+          output: outputTokens,
+        )
         let region: ClaudeBillableUsage.Options = inferenceGeo == "us" ? .usInference : []
         let options: ClaudeBillableUsage.Options? =
           switch speed {

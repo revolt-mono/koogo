@@ -53,7 +53,7 @@ extension PiUsageLogParser {
       let role: String
       let provider: String?
       let model: String?
-      let timestamp: UInt64?
+      let timestamp: UInt64
       let usage: Usage?
 
       func billed() throws -> UsageRecord? {
@@ -73,9 +73,6 @@ extension PiUsageLogParser {
 
         default:
           return nil
-        }
-        guard let timestamp else {
-          throw MalformedUsageRecord()
         }
         return try usage.record(model: billedModel, at: Date(timeIntervalSince1970: TimeInterval(timestamp) / 1_000))
       }

@@ -5,14 +5,9 @@ import os
 struct PiModelCatalog: Sendable {
   init(home: URL) {
     var names = [ModelID: String]()
-    let stored = Self.decode([String: StoredProvider].self, at: home.appending(path: "models-store.json")) ?? [:]
-    for (provider, configuration) in stored {
-      for model in configuration.models {
-        names[.routed(provider: provider, model: model.id)] = model.name
-      }
-    }
-    let custom = Self.decode(CustomModels.self, at: home.appending(path: "models.json"), allowsJSON5: true)
-    for (provider, configuration) in custom?.providers ?? [:] {
+    let stored = Self.decode([String: ProviderModels].self, at: home.appending(path: "models-store.json")) ?? [:]
+    let custom = Self.decode(CustomModels.self, at: home.appending(path: "models.json"))?.providers ?? [:]
+    for (provider, configuration) in [stored, custom].joined() {
       for model in configuration.models ?? [] {
         names[.routed(provider: provider, model: model.id)] = model.name ?? model.id
       }
@@ -29,12 +24,7 @@ struct PiModelCatalog: Sendable {
     names[model]
   }
 
-  private struct StoredModel: Decodable {
-    let id: String
-    let name: String
-  }
-
-  private struct CustomModel: Decodable {
+  private struct Model: Decodable {
     let id: String
     let name: String?
   }
@@ -43,31 +33,23 @@ struct PiModelCatalog: Sendable {
     let name: String?
   }
 
-  private struct StoredProvider: Decodable {
-    let models: [StoredModel]
-  }
-
-  private struct CustomProvider: Decodable {
-    let models: [CustomModel]?
+  private struct ProviderModels: Decodable {
+    let models: [Model]?
     let modelOverrides: [String: ModelOverride]?
   }
 
   private struct CustomModels: Decodable {
-    let providers: [String: CustomProvider]
+    let providers: [String: ProviderModels]
   }
 
   private let names: [ModelID: String]
 
-  private static func decode<Value: Decodable>(
-    _ type: Value.Type,
-    at url: URL,
-    allowsJSON5: Bool = false,
-  ) -> Value? {
+  private static func decode<Value: Decodable>(_ type: Value.Type, at url: URL) -> Value? {
     guard let data = try? Data(contentsOf: url) else {
       return nil
     }
     let decoder = JSONDecoder()
-    decoder.allowsJSON5 = allowsJSON5
+    decoder.allowsJSON5 = true
     do {
       return try decoder.decode(type, from: data)
     } catch {

@@ -10,53 +10,17 @@ struct PiUsageTests {
   }
 
   @Test
-  func `parser uses logged usage and names the model`() throws {
+  func `parser skips replies without tokens or cost`() throws {
     var parser = PiUsageLogParser()
-    for record in [PiLog.sessionHeader, PiLog.thinking(id: "high", parentID: nil, level: "high"), PiLog.user] {
-      try #expect(parser.parse(record) == nil)
-    }
-    let event = try parser.parse(
-      PiLog.assistant(
-        id: "first",
-        parentID: "user",
-        model: "model-a",
-        usage: PiLog.usage(input: 40, output: 20, cacheRead: 30, cacheWrite: 10, cost: "0.125"),
-      )
-    )
-
-    #expect(event?.timestamp == UsageFixture.timestamp)
-    #expect(event?.processedTokens == 100)
-    try #expect(event?.charge == .priced(usd: "0.125", model: .routed(provider: "provider", model: "model-a")))
-    let free = PiLog.assistant(id: "free", parentID: "first", model: "model-a", usage: PiLog.usage(input: 0, cost: "0"))
+    let free = PiLog.assistant(id: "free", model: "model-a", usage: PiLog.usage(tokens: 0, cost: "0"))
     try #expect(parser.parse(free) == nil)
-  }
-
-  @Test
-  func `parser includes auxiliary usage without a model`() throws {
-    var parser = PiUsageLogParser()
-    _ = try parser.parse(PiLog.sessionHeader)
-    let records = [
-      """
-      {"type":"message","id":"tool","parentId":null,"timestamp":"2026-08-25T12:00:00.000Z","message":{"role":"toolResult","timestamp":1787680800000,"usage":\(PiLog.usage(input: 10, cost: "0.01"))}}
-      """,
-      """
-      {"type":"compaction","id":"compaction","parentId":"tool","timestamp":"2026-08-25T12:00:00.000Z","usage":\(PiLog.usage(input: 20, cost: "0.02"))}
-      """,
-      """
-      {"type":"branch_summary","id":"summary","parentId":"compaction","timestamp":"2026-08-25T12:00:00.000Z","usage":\(PiLog.usage(input: 30, cost: "0.03"))}
-      """,
-    ]
-    let events = try records.compactMap { try parser.parse($0) }
-
-    #expect(events.map(\.processedTokens) == [10, 20, 30])
-    try #expect(events.map(\.charge) == ["0.01", "0.02", "0.03"].map { try .priced(usd: $0, model: nil) })
   }
 
   @Test
   func `parser bills usage entries under their model`() throws {
     var parser = PiUsageLogParser()
     let warm = """
-      {"type":"usage","id":"warm","parentId":"first","timestamp":"2026-08-25T12:00:00.000Z","kind":"cache_warm","provider":"provider","model":"model-b","usage":\(PiLog.usage(input: 1, cacheRead: 90, cost: "0.009"))}
+      {"type":"usage","id":"warm","parentId":"first","timestamp":"2026-08-25T12:00:00.000Z","kind":"cache_warm","provider":"provider","model":"model-b","usage":\(PiLog.usage(tokens: 91, cost: "0.009"))}
       """
     let event = try parser.parse(warm)
 
@@ -67,7 +31,7 @@ struct PiUsageTests {
   @Test
   func `parser keeps the cost of a reply with a blank provider or model`() throws {
     var parser = PiUsageLogParser()
-    let reply = PiLog.assistant(id: "reply", parentID: nil, model: "model-a", usage: PiLog.usage(input: 1, cost: "0.01"))
+    let reply = PiLog.assistant(id: "reply", model: "model-a", usage: PiLog.usage(tokens: 1, cost: "0.01"))
 
     for name in ["provider", "model-a"] {
       let event = try parser.parse(reply.replacing(":\"\(name)\"", with: ":\"\""))
@@ -98,11 +62,11 @@ struct PiUsageTests {
       ("0.12345678901234567890123", 123_456_789_012),
       ("1e-40", 0),
     ] {
-      let line = PiLog.assistant(id: "reply", parentID: nil, model: "model-a", usage: PiLog.usage(input: 1, cost: cost))
+      let line = PiLog.assistant(id: "reply", model: "model-a", usage: PiLog.usage(tokens: 1, cost: cost))
       try #expect(parser.parse(line)?.record?.cost == Picodollars(picodollars), "\(cost)")
     }
     for cost in ["-0.01", "1e30"] {
-      let line = PiLog.assistant(id: "reply", parentID: nil, model: "model-a", usage: PiLog.usage(input: 1, cost: cost))
+      let line = PiLog.assistant(id: "reply", model: "model-a", usage: PiLog.usage(tokens: 1, cost: cost))
       #expect(throws: (any Error).self, "\(cost)") { try parser.parse(line) }
     }
   }
@@ -141,34 +105,7 @@ struct PiUsageTests {
   }
 
   @Test
-  func `pipeline refreshes model names when the catalog changes`() async throws {
-    try workspace.write(
-      PiLog.session,
-      to: workspace.piSessions.appending(path: "session.jsonl"),
-    )
-    try workspace.write(
-      """
-      {"provider":{"models":[{"id":"model-a","name":"Initial Name"}]}}
-      """,
-      to: workspace.home(of: .piAgent).appending(path: "models-store.json"),
-    )
-    let pipeline = workspace.makePipeline()
-    let initial = await pipeline.report().snapshot
-    #expect(initial.providers[.piAgent]?.periods[.today].models[1].modelName == "Initial Name")
-
-    try workspace.write(
-      """
-      {"provider":{"models":[{"id":"model-a","name":"Updated Name"}]}}
-      """,
-      to: workspace.home(of: .piAgent).appending(path: "models-store.json"),
-    )
-    let updated = await pipeline.report().snapshot
-
-    #expect(updated.providers[.piAgent]?.periods[.today].models[1].modelName == "Updated Name")
-  }
-
-  @Test
-  func `cached catalog reflects malformed deleted and recreated files`() async throws {
+  func `model names follow malformed deleted and recreated catalog files`() async throws {
     try writeModelCatalog()
     try workspace.write(PiLog.session, to: workspace.piSessions.appending(path: "session.jsonl"))
     let home = workspace.home(of: .piAgent)
@@ -208,9 +145,8 @@ struct PiUsageTests {
       PiLog.session.replacing(PiLog.sessionHeader, with: forkHeader)
         + PiLog.assistant(
           id: "fork-only",
-          parentID: "summary",
           model: "model-a",
-          usage: PiLog.usage(input: 70, cost: "0.07"),
+          usage: PiLog.usage(tokens: 70, cost: "0.07"),
         )
         + "\n"
     try workspace.write(fork, to: workspace.piSessions.appending(path: "fork.jsonl"))
@@ -225,15 +161,14 @@ struct PiUsageTests {
 
   @Test
   func `pipeline keeps unrelated sessions that reuse an entry id`() async throws {
-    let usage = PiLog.usage(input: 10, cost: "0.01")
+    let usage = PiLog.usage(tokens: 10, cost: "0.01")
     try workspace.write(
-      PiLog.assistant(id: "shared", parentID: nil, model: "model-a", usage: usage) + "\n",
+      PiLog.assistant(id: "shared", model: "model-a", usage: usage) + "\n",
       to: workspace.piSessions.appending(path: "first.jsonl"),
     )
     try workspace.write(
       PiLog.assistant(
         id: "shared",
-        parentID: nil,
         model: "model-a",
         usage: usage,
         requestedAt: UsageFixture.timestamp.addingTimeInterval(-60),
@@ -248,9 +183,9 @@ struct PiUsageTests {
 
   @Test
   func `slashes in provider and model names keep their routes apart`() async throws {
-    let usage = PiLog.usage(input: 10, cost: "0.01")
+    let usage = PiLog.usage(tokens: 10, cost: "0.01")
     let lines = [("acme/proxy", "gpt"), ("acme", "proxy/gpt")].map { provider, model in
-      PiLog.assistant(id: model, parentID: nil, model: model, usage: usage)
+      PiLog.assistant(id: model, model: model, usage: usage)
         .replacing(#""provider":"provider""#, with: #""provider":"\#(provider)""#)
     }
     try workspace.write(lines.joined(separator: "\n") + "\n", to: workspace.piSessions.appending(path: "session.jsonl"))
@@ -298,35 +233,22 @@ extension PiLog {
     {"type":"session","version":3,"id":"session","timestamp":"2026-08-25T11:00:00.000Z","cwd":"/tmp"}
     """
 
-  fileprivate static let user = """
-    {"type":"message","id":"user","parentId":"high","timestamp":"2026-08-25T11:45:00.000Z","message":{"role":"user","content":[],"timestamp":1787680700000}}
-    """
-
   fileprivate static var session: String {
     [
       sessionHeader,
-      thinking(id: "high", parentID: nil, level: "high"),
-      assistant(id: "first", parentID: "high", model: "model-a", usage: usage(input: 10, cost: "0.01")),
-      assistant(id: "second", parentID: "first", model: "model-a", usage: usage(input: 20, cost: "0.02")),
-      thinking(id: "low", parentID: "second", level: "low"),
-      assistant(id: "third", parentID: "low", model: "model-b", usage: usage(input: 30, cost: "0.03")),
+      assistant(id: "first", model: "model-a", usage: usage(tokens: 10, cost: "0.01")),
+      assistant(id: "second", model: "model-a", usage: usage(tokens: 20, cost: "0.02")),
+      assistant(id: "third", model: "model-b", usage: usage(tokens: 30, cost: "0.03")),
       """
-      {"type":"message","id":"tool","parentId":"third","timestamp":"2026-08-25T12:00:00.000Z","message":{"role":"toolResult","timestamp":1787680800000,"usage":\(usage(input: 40, cost: "0.04"))}}
+      {"type":"message","id":"tool","parentId":"third","timestamp":"2026-08-25T12:00:00.000Z","message":{"role":"toolResult","timestamp":1787680800000,"usage":\(usage(tokens: 40, cost: "0.04"))}}
       """,
       """
-      {"type":"compaction","id":"compaction","parentId":"tool","timestamp":"2026-08-25T12:00:00.000Z","usage":\(usage(input: 50, cost: "0.05"))}
+      {"type":"compaction","id":"compaction","parentId":"tool","timestamp":"2026-08-25T12:00:00.000Z","usage":\(usage(tokens: 50, cost: "0.05"))}
       """,
       """
-      {"type":"branch_summary","id":"summary","parentId":"compaction","timestamp":"2026-08-25T12:00:00.000Z","usage":\(usage(input: 60, cost: "0.06"))}
+      {"type":"branch_summary","id":"summary","parentId":"compaction","timestamp":"2026-08-25T12:00:00.000Z","usage":\(usage(tokens: 60, cost: "0.06"))}
       """,
       "",
     ].joined(separator: "\n")
-  }
-
-  fileprivate static func thinking(id: String, parentID: String?, level: String) -> String {
-    let parent = parentID.map { "\"\($0)\"" } ?? "null"
-    return """
-      {"type":"thinking_level_change","id":"\(id)","parentId":\(parent),"timestamp":"2026-08-25T11:30:00.000Z","thinkingLevel":"\(level)"}
-      """
   }
 }

@@ -29,9 +29,7 @@ struct MalformedUsageRecord: Error { }
 extension JSONDecoder {
   fileprivate static let usageLogLine = {
     let decoder = JSONDecoder()
-    let iso8601 = Date.ISO8601FormatStyle()
-    // the built-in iso 8601 strategy rejects fractional seconds.
-    decoder.dateDecodingStrategy = .custom { try iso8601.parse(try $0.singleValueContainer().decode(String.self)) }
+    decoder.dateDecodingStrategy = .iso8601
     return decoder
   }()
 }

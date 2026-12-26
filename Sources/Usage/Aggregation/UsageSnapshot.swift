@@ -17,8 +17,7 @@ struct UsagePeriodSnapshot: Equatable, Sendable, Encodable {
   }
 
   mutating func add(_ record: UsageRecord) {
-    processedTokens = processedTokens.saturatingAdding(record.processedTokens)
-    cost += record.cost
+    self = self + Self(processedTokens: record.processedTokens, cost: record.cost)
   }
 }
 

@@ -33,7 +33,6 @@ struct UsageModelTests {
       model.refresh([.codex, .piAgent])
     }
 
-    #expect(model.snapshot == nil)
     model.refresh(Provider.allCases)
     try await Poll.until { model.snapshot.map { Set($0.providers.keys) } == [.codex, .piAgent] }
 

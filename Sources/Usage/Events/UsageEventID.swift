@@ -1,15 +1,9 @@
 struct UsageEventID: Hashable, Sendable {
   init(fields: (inout Hasher) -> Void) {
-    func digest(salt: UInt8) -> Int {
-      var hasher = Hasher()
-      hasher.combine(salt)
-      fields(&hasher)
-      return hasher.finalize()
-    }
-    high = digest(salt: 0)
-    low = digest(salt: 1)
+    var hasher = Hasher()
+    fields(&hasher)
+    digest = hasher.finalize()
   }
 
-  private let high: Int
-  private let low: Int
+  private let digest: Int
 }

@@ -34,12 +34,12 @@ struct UsageLogRoot: Sendable {
         body(.failure(Errno(rawValue: entry.pointee.fts_errno)))
         continue
       }
-      guard info == FTS_F, let metadata = UsageFileMetadata(status) else {
+      guard info == FTS_F else {
         continue
       }
       let path = String(cString: entry.pointee.fts_path)
       if path.hasSuffix(".jsonl") || path.hasSuffix(".jsonl.zst") {
-        body(.success(DiscoveredLog(provider: provider, path: path, metadata: metadata)))
+        body(.success(DiscoveredLog(provider: provider, path: path, metadata: UsageFileMetadata(status))))
       }
     }
   }

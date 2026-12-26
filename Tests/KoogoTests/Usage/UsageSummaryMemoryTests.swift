@@ -19,24 +19,17 @@ struct UsageSummaryMemoryTests {
   )
   func `text transitions keep footprint and retained heap bounded`() async {
     await #expect(processExitsWith: .success) { @MainActor in
-      let host = NSHostingView(rootView: summaryView(step: 0))
-      let window = NSWindow(
-        contentRect: NSRect(x: 100, y: 100, width: 320, height: 190),
-        styleMask: [.borderless],
-        backing: .buffered,
-        defer: false,
-      )
-      window.isReleasedWhenClosed = false
-      window.contentView = host
+      let window = NSWindow.offscreen(hosting: AnyView(summaryView(step: 0)), size: CGSize(width: 320, height: 190))
+      window.setFrameOrigin(CGPoint(x: 100, y: 100))
       window.orderFront(nil)
-      host.layoutSubtreeIfNeeded()
+      let host = try #require(window.contentView as? NSHostingView<AnyView>)
       try await Task.sleep(for: .seconds(1))
       let heapBefore = MemoryMeasurement.allocatedHeapBytes()
       let footprintBefore = try physicalFootprint()
 
       var footprintDuringTransitions: UInt64 = 0
       for step in 1...32 {
-        host.rootView = summaryView(step: step)
+        host.rootView = AnyView(summaryView(step: step))
         try await Task.sleep(for: .milliseconds(100))
         footprintDuringTransitions = max(footprintDuringTransitions, try physicalFootprint())
         try await Task.sleep(for: .milliseconds(300))

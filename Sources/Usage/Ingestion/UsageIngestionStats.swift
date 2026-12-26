@@ -2,7 +2,7 @@ import KoogoCore
 import os
 
 struct UsageIngestionStats: Sendable, Encodable {
-  struct LogRoot: Equatable, Sendable, Encodable {
+  struct LogRoot: Sendable, Encodable {
     let provider: Provider
     let path: String
     let exists: Bool

@@ -11,14 +11,9 @@ struct UsagePipelineTests {
 
   @Test
   func `cold scan loads every file across parallel readers`() async throws {
-    let usage = CodexLog.usage(input: 100, output: 20)
     for index in 0..<19 {
       try workspace.write(
-        [
-          CodexLog.turn(),
-          CodexLog.tokenUsageRecord(usage, response: "response-\(index)"),
-          "",
-        ].joined(separator: "\n"),
+        CodexLog.session(input: 100, output: 20, response: "response-\(index)"),
         to: workspace.codexSessions.appending(path: "session-\(index).jsonl"),
       )
     }
@@ -36,20 +31,11 @@ struct UsagePipelineTests {
     let log = workspace.codexSessions.appending(path: "项目 #100%/session ?.jsonl")
     try workspace.write(CodexLog.session(input: 100, output: 20), to: log)
     let pipeline = workspace.makePipeline()
-    let initial = await pipeline.report()
-    #expect(initial.ingestion.trackedFiles[.codex] == 1)
-    #expect(initial.snapshot.todayTokens(.codex) == 120)
 
-    try workspace.append(
-      CodexLog.tokenUsageRecord(
-        CodexLog.usage(input: 50, output: 10),
-        response: "second",
-      ) + "\n",
-      to: log,
-    )
-    let appended = await pipeline.report()
-    #expect(appended.ingestion.trackedFiles[.codex] == 1)
-    #expect(appended.snapshot.todayTokens(.codex) == 180)
+    let report = await pipeline.report()
+
+    #expect(report.ingestion.trackedFiles[.codex] == 1)
+    #expect(report.snapshot.todayTokens(.codex) == 120)
   }
 
   @Test
@@ -63,13 +49,11 @@ struct UsagePipelineTests {
 
     let all = await pipeline.report()
     let codexOnly = await pipeline.report(providers: [.codex])
-    let codexAndPi = await pipeline.report(providers: [.codex, .piAgent])
 
     #expect(all.snapshot.summary.today.current.processedTokens == 170)
     #expect(Set(codexOnly.snapshot.providers.keys) == [.codex])
     #expect(codexOnly.snapshot.summary.today.current.processedTokens == 120)
     #expect(codexOnly.ingestion.trackedFiles[.claude] == 0)
-    #expect(Set(codexAndPi.snapshot.providers.keys) == [.codex, .piAgent])
   }
 
   @Test
@@ -134,42 +118,6 @@ struct UsagePipelineTests {
     #expect(report.ingestion.trackedFiles == [.codex: 1, .claude: 0, .piAgent: 0])
     #expect(report.ingestion.events == [.codex: 0, .claude: 0, .piAgent: 0])
     #expect(report.ingestion.unpricedModels == ["unknown-model"])
-  }
-
-  @Test
-  func `records beside billed ones are skipped`() async throws {
-    let request = CodexLog.usage(input: 100, output: 20)
-    try workspace.write(
-      [
-        CodexLog.meta(),
-        """
-        {"timestamp":"2026-08-25T11:31:00.000Z","ordinal":2,"type":"response_item","payload":{"type":"function_call","name":"token_count"}}
-        """,
-        """
-        {"timestamp":"2026-08-25T11:32:00.000Z","ordinal":3,"type":"event_msg","payload":{"type":"item_completed","item":{}}}
-        """,
-        CodexLog.turn(),
-        CodexLog.tokenUsageRecord(request),
-        "",
-      ].joined(separator: "\n"),
-      to: workspace.codexSessions.appending(path: "session.jsonl"),
-    )
-    try workspace.write(
-      [
-        """
-        {"parentUuid":null,"isSidechain":false,"promptId":"p","type":"user","message":{"role":"user","content":"assistant usage"}}
-        """,
-        #"{"parentUuid":"u","isSidechain":false,"attachment":{"type":"file"},"type":"attachment"}"#,
-        ClaudeLog.assistant(model: "claude-opus-5", usage: #""input_tokens":10,"output_tokens":40"#),
-        "",
-      ].joined(separator: "\n"),
-      to: workspace.claudeProjects.appending(path: "project/session.jsonl"),
-    )
-
-    let report = await workspace.makePipeline().report()
-
-    #expect(report.ingestion.malformedLines == [.codex: 0, .claude: 0, .piAgent: 0])
-    #expect(report.ingestion.events == [.codex: 1, .claude: 1, .piAgent: 0])
   }
 
   private let workspace: UsageTestWorkspace

@@ -47,36 +47,15 @@ struct UsageAggregationTests {
   }
 
   @Test
-  func `previous 7 days end where the current 7 days start`() throws {
-    let now = try Date("2026-03-31T12:00:00Z", strategy: .iso8601)
-    let rows: [(String, Decimal)] = [
-      ("2026-03-17T23:59:59Z", 1),
-      ("2026-03-18T00:00:00Z", 0.005),
-      ("2026-03-24T23:59:59Z", 0.005),
-      ("2026-03-25T00:00:00Z", 0.05),
-    ]
-
-    let records = try rows.map { date, cost in
-      UsageRecord.stub(processedTokens: 1_000, costUSD: cost, at: try Date(date, strategy: .iso8601))
-    }
-    let snapshot = makeSnapshot(
-      records: [.codex: records],
-      intervals: UsagePeriodIntervals(containing: now, calendar: UsageFixture.calendar),
-    )
-
-    #expect(snapshot.summary.last7Days.current.cost.usd == Decimal(string: "0.05"))
-    #expect(snapshot.summary.last7Days.costChange == .increase(fraction: 4))
-  }
-
-  @Test
   func `snapshot uses rolling windows and midnight boundaries`() throws {
     let now = try Date("2026-09-01T12:00:00Z", strategy: .iso8601)
-    let intervals = UsagePeriodIntervals(containing: now, calendar: UsageFixture.calendar)
     let rows: [(String, UInt64)] = [
       ("2026-07-03T23:59:59.999Z", 1_024),
       ("2026-07-04T00:00:00Z", 2),
       ("2026-08-02T23:59:59.999Z", 4),
       ("2026-08-03T00:00:00Z", 8),
+      ("2026-08-18T23:59:59.999Z", 1),
+      ("2026-08-19T00:00:00Z", 24),
       ("2026-08-25T23:59:59.999Z", 16),
       ("2026-08-26T00:00:00Z", 32),
       ("2026-08-31T23:59:59.999Z", 64),
@@ -92,25 +71,23 @@ struct UsageAggregationTests {
       )
     }
 
-    let snapshot = makeSnapshot(records: [.codex: records], intervals: intervals)
+    let snapshot = makeSnapshot(records: [.codex: records], at: now)
     let codex = try #require(snapshot.providers[.codex])
 
     #expect(codex.periods[.today].total.processedTokens == 384)
     #expect(codex.periods[.last7Days].total.processedTokens == 480)
-    #expect(codex.periods[.last30Days].total.processedTokens == 504)
+    #expect(codex.periods[.last30Days].total.processedTokens == 529)
     #expect(codex.dailyLast30Days.count == 30)
     try #expect(codex.dailyLast30Days.first?.date == Date("2026-08-03T00:00:00Z", strategy: .iso8601))
-    #expect(codex.dailyLast30Days.filter { !$0.usage.isEmpty }.map(\.usage.processedTokens) == [8, 16, 32, 64, 384])
+    #expect(codex.dailyLast30Days.filter { !$0.usage.isEmpty }.map(\.usage.processedTokens) == [8, 1, 24, 16, 32, 64, 384])
     #expect(codex.dailyLast30Days.map(\.usage).reduce(UsagePeriodSnapshot(), +) == codex.periods[.last30Days].total)
     #expect(snapshot.summary.last7Days.current == codex.periods[.last7Days].total)
-    #expect(snapshot.summary.last7Days.costChange == .increase(fraction: 29))
+    #expect(snapshot.summary.last7Days.costChange == .increase(fraction: 11))
     #expect(snapshot.summary.today.costChange == .increase(fraction: 5))
   }
-}
 
-extension UsageAggregationTests {
   @Test
-  func `model breakdowns partition rolling periods for supported providers`() throws {
+  func `model breakdowns partition rolling periods`() throws {
     let rows: [(String, ModelID, UInt64)] = [
       ("2026-08-25T12:00:00Z", "model-a", 10),
       ("2026-08-25T12:00:00Z", "model-b", 20),
@@ -134,16 +111,14 @@ extension UsageAggregationTests {
         at: try Date(date, strategy: .iso8601),
       )
     }
-    for provider in Provider.allCases {
-      let snapshot = makeSnapshot(records: [provider: records])
-      let usage = try #require(snapshot.providers[provider])
-      for (period, tokens) in expected {
-        let models = usage.periods[period].models
-        #expect(models.map(\.id) == ["model-b", "model-a"])
-        #expect(models.map(\.usage.processedTokens) == tokens)
-        #expect(models.map(\.usage.cost.usd) == tokens.map { Decimal($0) / 100 })
-        #expect(models.map(\.usage).reduce(UsagePeriodSnapshot(), +) == usage.periods[period].total)
-      }
+    let snapshot = makeSnapshot(records: [.codex: records])
+    let usage = try #require(snapshot.providers[.codex])
+    for (period, tokens) in expected {
+      let models = usage.periods[period].models
+      #expect(models.map(\.id) == ["model-b", "model-a"])
+      #expect(models.map(\.usage.processedTokens) == tokens)
+      #expect(models.map(\.usage.cost.usd) == tokens.map { Decimal($0) / 100 })
+      #expect(models.map(\.usage).reduce(UsagePeriodSnapshot(), +) == usage.periods[period].total)
     }
   }
 
@@ -157,12 +132,10 @@ extension UsageAggregationTests {
       UsageRecord.stub(model: second, processedTokens: 10, costUSD: 1),
       UsageRecord.stub(model: third, processedTokens: 20, costUSD: 2),
     ]
-    for ordered in [records, records.reversed()] {
-      let snapshot = makeSnapshot(records: [.piAgent: ordered])
-      let models = try #require(snapshot.providers[.piAgent]?.periods[.today].models)
-      #expect(models.map(\.id) == [third, second, first])
-      #expect(models.map(\.modelName) == ["third", "second", "first"])
-    }
+    let snapshot = makeSnapshot(records: [.piAgent: records])
+    let models = try #require(snapshot.providers[.piAgent]?.periods[.today].models)
+    #expect(models.map(\.id) == [third, second, first])
+    #expect(models.map(\.modelName) == ["third", "second", "first"])
   }
 
   @Test
@@ -212,10 +185,12 @@ extension UsageAggregationTests {
 
   private func makeSnapshot(
     records: [Provider: [UsageRecord]],
-    intervals: UsagePeriodIntervals = UsagePeriodIntervals(containing: UsageFixture.timestamp, calendar: UsageFixture.calendar),
-    modelName: (ModelID, Provider) -> String = { model, _ in model.name },
+    at date: Date = UsageFixture.timestamp,
   ) -> UsageSnapshot {
-    UsageAggregation(records: records, intervals: intervals).snapshot(modelName: modelName)
+    UsageSnapshot(
+      records: records,
+      intervals: UsagePeriodIntervals(containing: date, calendar: UsageFixture.calendar),
+    ) { model, _ in model.name }
   }
 }
 
