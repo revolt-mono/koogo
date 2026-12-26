@@ -10,6 +10,8 @@ enum CodexLog {
       """
   )!
 
+  static let followUpLine = tokenUsageRecord(usage(input: 50, output: 10), response: "second") + "\n"
+
   static func session(
     input: Int,
     output: Int,
@@ -37,6 +39,12 @@ enum CodexLog {
     """
   }
 
+  static func turnStarted() -> String {
+    """
+    {"timestamp":"2026-08-25T11:30:00.000Z","type":"event_msg","payload":{"type":"task_started","turn_id":"turn"}}
+    """
+  }
+
   static func threadSettings(serviceTier: String?) -> String {
     let serviceTierField = serviceTier.map { ",\"service_tier\":\"\($0)\"" } ?? ""
     return """
@@ -53,14 +61,13 @@ enum CodexLog {
 
   static func tokenUsageRecord(
     _ usage: String,
-    turn: String = "turn",
     response: String = "response",
     model: String? = nil,
     at timestamp: String = UsageFixture.timestampText,
   ) -> String {
     let modelField = model.map { "\"model\":\"\($0)\"," } ?? ""
     return """
-      {"timestamp":"\(timestamp)","type":"token_usage_record","payload":{"thread_id":"thread","turn_id":"\(turn)","session_id":"thread","root_turn_id":"\(turn)","response_id":"\(response)",\(modelField)"usage":\(usage),"turn_token_usage":\(usage),"thread_token_usage":\(usage)}}
+      {"timestamp":"\(timestamp)","type":"token_usage_record","payload":{"thread_id":"thread","turn_id":"turn","session_id":"thread","root_turn_id":"turn","response_id":"\(response)",\(modelField)"usage":\(usage),"turn_token_usage":\(usage),"thread_token_usage":\(usage)}}
       """
   }
 }

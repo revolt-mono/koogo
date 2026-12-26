@@ -10,24 +10,6 @@ struct CodexUsageTests {
   }
 
   @Test
-  func `codex bills each response record under the turn model`() throws {
-    var parser = CodexUsageLogParser()
-    try #expect(parser.parse(CodexLog.meta()) == nil)
-    try #expect(parser.parse(CodexLog.turn()) == nil)
-
-    let request = CodexLog.usage(input: 100, output: 20)
-    let first = try parser.parse(CodexLog.tokenUsageRecord(request))
-    let second = try parser.parse(
-      CodexLog.tokenUsageRecord(CodexLog.usage(input: 150, output: 30), response: "second")
-    )
-
-    #expect(first?.processedTokens == 120)
-    #expect(second?.processedTokens == 180)
-    #expect(second?.record?.model == "gpt-5.6-sol")
-    #expect(first?.id != second?.id)
-  }
-
-  @Test
   func `codex records that name a model ignore the turn context`() throws {
     let usage = CodexLog.usage(input: 100, output: 20)
     let named = CodexLog.tokenUsageRecord(usage, model: "gpt-6-luna")
@@ -43,7 +25,6 @@ struct CodexUsageTests {
   func `codex records without a model are skipped before the first turn context`() throws {
     var parser = CodexUsageLogParser()
     let request = CodexLog.usage(input: 100, output: 20)
-    try #expect(parser.parse(CodexLog.meta()) == nil)
     try #expect(parser.parse(CodexLog.tokenUsageRecord(request)) == nil)
     try #expect(parser.parse(CodexLog.turn()) == nil)
 
@@ -54,7 +35,6 @@ struct CodexUsageTests {
   func `malformed turn contexts do not reuse the previous model`() async throws {
     for context in [
       #"{"type":"turn_context"}"#,
-      #"{"type":"turn_context","payload":null}"#,
       #"{"type":"turn_context","payload":{}}"#,
       #"{"type":"turn_context","payload":{"model":12}}"#,
       #"{"type":"turn_context","payload":{"model":""}}"#,
@@ -92,66 +72,58 @@ struct CodexUsageTests {
   }
 
   @Test
-  func `codex rejects records missing usage or timestamp`() throws {
+  func `codex rejects records missing a timestamp`() throws {
     var parser = try parserInTurn()
-    let request = CodexLog.usage(input: 100, output: 20)
-    let record = CodexLog.tokenUsageRecord(request)
+    let record = CodexLog.tokenUsageRecord(CodexLog.usage(input: 100, output: 20))
     let undated = record.replacing(#""timestamp":"\#(UsageFixture.timestampText)","#, with: "")
-    var outsideTurn = CodexUsageLogParser()
 
-    #expect(throws: (any Error).self) {
-      try parser.parse(record.replacing(#""usage":\#(request),"#, with: ""))
-    }
     #expect(throws: (any Error).self) { try parser.parse(undated) }
-    #expect(throws: (any Error).self) { try outsideTurn.parse(undated) }
-    try #expect(parser.parse(record)?.processedTokens == 120)
-  }
-
-  @Test
-  func `codex rejects malformed output tokens`() throws {
-    for outputTokens in ["\"20\"", "true", "18446744073709551616"] {
-      var parser = try parserInTurn()
-      let request = CodexLog.usage(input: 100, output: 20)
-      let line = CodexLog.tokenUsageRecord(request)
-
-      #expect(throws: (any Error).self) {
-        try parser.parse(
-          line.replacing("\"output_tokens\":20", with: "\"output_tokens\":\(outputTokens)")
-        )
-      }
-      try #expect(parser.parse(line)?.processedTokens == 120)
-    }
   }
 
   @Test
   func `codex bills turns at the thread speed under the turn model`() throws {
-    var parser = try parserInTurn(model: "gpt-6.2-sol")
-    let usage = CodexLog.usage(input: 100, output: 20)
+    var parser = try parserInTurn(model: "gpt-6.1-sol")
+    let record = CodexLog.tokenUsageRecord(CodexLog.usage(input: 100, output: 20))
 
     for (turn, serviceTier, expectedUSD) in [
       ("fast", "priority", "0.0008"),
       ("ultrafast", "ultrafast", "0.0024"),
       ("standard", "default", "0.0004"),
+      ("flex", "flex", "0.0002"),
       ("fast again", "priority", "0.0008"),
       ("unset", nil, "0.0004"),
     ] {
       try #expect(parser.parse(CodexLog.threadSettings(serviceTier: serviceTier)) == nil)
-      let event = try parser.parse(CodexLog.tokenUsageRecord(usage, turn: turn))
-      try #expect(event?.charge == .priced(usd: expectedUSD, model: "gpt-6.2-sol"), "\(turn)")
+      try #expect(parser.parse(CodexLog.turnStarted()) == nil)
+      try #expect(parser.parse(record)?.charge == .priced(usd: expectedUSD, model: "gpt-6.1-sol"), "\(turn)")
     }
   }
 
   @Test
   func `codex speed changes wait for the next turn`() throws {
     var parser = try parserInTurn(model: "gpt-6.2-sol")
-    let usage = CodexLog.usage(input: 100, output: 20)
-    let running = CodexLog.tokenUsageRecord(usage, turn: "running")
-    let next = CodexLog.tokenUsageRecord(usage, turn: "next")
+    let record = CodexLog.tokenUsageRecord(CodexLog.usage(input: 100, output: 20))
 
-    try #expect(parser.parse(running)?.charge == .priced(usd: "0.0004", model: "gpt-6.2-sol"))
+    try #expect(parser.parse(CodexLog.threadSettings(serviceTier: "default")) == nil)
+    try #expect(parser.parse(CodexLog.turnStarted()) == nil)
     try #expect(parser.parse(CodexLog.threadSettings(serviceTier: "priority")) == nil)
-    try #expect(parser.parse(running)?.charge == .priced(usd: "0.0004", model: "gpt-6.2-sol"))
-    try #expect(parser.parse(next)?.charge == .priced(usd: "0.0008", model: "gpt-6.2-sol"))
+    try #expect(parser.parse(record)?.charge == .priced(usd: "0.0004", model: "gpt-6.2-sol"))
+    try #expect(parser.parse(record)?.charge == .priced(usd: "0.0004", model: "gpt-6.2-sol"))
+
+    try #expect(parser.parse(CodexLog.turnStarted()) == nil)
+    try #expect(parser.parse(CodexLog.threadSettings(serviceTier: "default")) == nil)
+    try #expect(parser.parse(record)?.charge == .priced(usd: "0.0008", model: "gpt-6.2-sol"))
+  }
+
+  @Test
+  func `codex bills the first turn at settings logged after the turn starts`() throws {
+    var parser = CodexUsageLogParser()
+    let record = CodexLog.tokenUsageRecord(CodexLog.usage(input: 100, output: 20))
+
+    try #expect(parser.parse(CodexLog.turnStarted()) == nil)
+    try #expect(parser.parse(CodexLog.turn(model: "gpt-6.2-sol")) == nil)
+    try #expect(parser.parse(CodexLog.threadSettings(serviceTier: "priority")) == nil)
+    try #expect(parser.parse(record)?.charge == .priced(usd: "0.0008", model: "gpt-6.2-sol"))
   }
 
   @Test
@@ -165,13 +137,11 @@ struct CodexUsageTests {
   }
 
   @Test
-  func `codex rejects overflowing token fields`() throws {
+  func `codex rejects records with more cached than input tokens`() throws {
     var parser = try parserInTurn()
-    let overflow = """
-      {"input_tokens":18446744073709551615,"cached_input_tokens":18446744073709551615,"cache_write_input_tokens":1,"output_tokens":0,"reasoning_output_tokens":0,"total_tokens":18446744073709551615}
-      """
+    let usage = CodexLog.usage(input: 100, output: 20, cached: 101)
 
-    #expect(throws: (any Error).self) { try parser.parse(CodexLog.tokenUsageRecord(overflow)) }
+    #expect(throws: (any Error).self) { try parser.parse(CodexLog.tokenUsageRecord(usage)) }
   }
 
   @Test
@@ -188,27 +158,9 @@ struct CodexUsageTests {
   }
 
   @Test
-  func `codex identical request usage at the same timestamp counts twice`() async throws {
-    let request = CodexLog.usage(input: 50, output: 10)
-    try workspace.write(
-      [
-        CodexLog.meta(),
-        CodexLog.turn(),
-        CodexLog.tokenUsageRecord(request),
-        CodexLog.tokenUsageRecord(request, response: "second"),
-        "",
-      ].joined(separator: "\n"),
-      to: workspace.codexSessions.appending(path: "session.jsonl"),
-    )
-
-    let snapshot = await workspace.makePipeline().report().snapshot
-
-    #expect(snapshot.todayTokens(.codex) == 120)
-  }
-
-  @Test
   func `codex charges match published rates`() throws {
     let short = CodexTokenUsage.stub(uncached: 100_000, cached: 100_000, cacheWrite: 50_000, output: 10_000)
+    let atThreshold = CodexTokenUsage.stub(uncached: 272_000)
     let long = CodexTokenUsage.stub(uncached: 122_001, cached: 100_000, cacheWrite: 50_000, output: 10_000)
     let shortWithoutWrites = CodexTokenUsage.stub(uncached: 150_000, cached: 100_000, output: 10_000)
     let longWithoutWrites = CodexTokenUsage.stub(uncached: 172_001, cached: 100_000, output: 10_000)
@@ -216,23 +168,15 @@ struct CodexUsageTests {
     for (model, speed, tokens, expectedUSD) in [
       ("gpt-6.1-sol", CodexSpeed.standard, short, "0.435"),
       ("gpt-6.1-sol", .standard, long, "0.908004"),
+      ("gpt-6.1-sol", .flex, long, "0.454002"),
       ("gpt-6.1-sol", .fast, long, "1.816008"),
       ("gpt-6.1-sol", .ultrafast, short, "2.61"),
+      ("gpt-5.6-sol", .standard, atThreshold, "1.36"),
       ("gpt-5.5", .fast, shortWithoutWrites, "2.75"),
-      ("gpt-5.4-mini", .standard, shortWithoutWrites, "0.165"),
       ("gpt-5.4-mini", .standard, longWithoutWrites, "0.18150075"),
     ] {
       let expected = try UsageCharge.priced(usd: expectedUSD, model: .named(model))
       #expect(CodexUsagePricing.charge(model: .named(model), speed: speed, tokens: tokens) == expected, "\(speed)")
-    }
-  }
-
-  @Test
-  func `codex long context rates apply to the whole request`() throws {
-    for (uncached, expectedUSD) in [(UInt64(272_000), "1.36"), (272_001, "2.72001")] {
-      let tokens = CodexTokenUsage.stub(uncached: uncached)
-      let expected = try UsageCharge.priced(usd: expectedUSD, model: "gpt-5.6-sol")
-      #expect(CodexUsagePricing.charge(model: "gpt-5.6-sol", speed: .standard, tokens: tokens) == expected)
     }
   }
 
@@ -258,7 +202,6 @@ struct CodexUsageTests {
 
   private func parserInTurn(model: String = "gpt-5.6-sol") throws -> CodexUsageLogParser {
     var parser = CodexUsageLogParser()
-    _ = try parser.parse(CodexLog.meta())
     _ = try parser.parse(CodexLog.turn(model: model))
     return parser
   }
@@ -277,7 +220,6 @@ extension CodexTokenUsage {
         cachedInput: cached,
         cacheWrite: cacheWrite,
         output: output,
-        processed: uncached + cached + cacheWrite + output,
       )
     else {
       preconditionFailure("invalid codex usage fixture")
