@@ -39,9 +39,8 @@ struct TodoTextInputTests {
 
       input.insertText("new", replacementRange: input.selectedRange())
       let undoManager = try #require(input.undoManager)
-      while undoManager.canUndo {
-        undoManager.undo()
-      }
+      undoManager.undo()
+      #expect(!undoManager.canUndo)
       #expect(input.string.isEmpty)
     }
   }
