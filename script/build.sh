@@ -10,7 +10,6 @@ BUILD_NUMBER="$(git -C "$ROOT_DIR" rev-list --count HEAD)"
 DEVELOPER_DIR="${DEVELOPER_DIR:-/Applications/Xcode-beta.app/Contents/Developer}"
 
 export DEVELOPER_DIR
-export MACOSX_DEPLOYMENT_TARGET="$MIN_SYSTEM_VERSION"
 
 XCODE_VERSION="$(xcodebuild -version)"
 [[ "${XCODE_VERSION%%$'\n'*}" == "Xcode 27."* ]] || {
@@ -21,16 +20,6 @@ XCODE_VERSION="$(xcodebuild -version)"
 SDKROOT="$(xcrun --sdk macosx --show-sdk-path)"
 SDK_VERSION="$(xcrun --sdk macosx --show-sdk-version)"
 export SDKROOT
-
-[[ "$SDK_VERSION" == "27."* ]] || {
-  echo "macos sdk 27 is required from $DEVELOPER_DIR" >&2
-  exit 1
-}
-
-case "$CONFIGURATION" in
-  debug|release) ;;
-  *) echo "CONFIGURATION must be debug or release" >&2; exit 2 ;;
-esac
 
 SIGNING_IDENTITY="${SIGNING_IDENTITY:-$("$ROOT_DIR/script/setup_signing.sh")}"
 
@@ -91,7 +80,6 @@ cat >"$CONTENTS_DIR/Info.plist" <<EOF
   <key>SUEnableAutomaticChecks</key><true/>
   <key>SUFeedURL</key><string>https://github.com/revolt-mono/koogo/releases/latest/download/appcast.xml</string>
   <key>SUPublicEDKey</key><string>2RXhmQRhki0JYXIP9PMcjh1GIsVVIn7Nsae3tHl555M=</string>
-  <key>SUScheduledCheckInterval</key><integer>86400</integer>
   <key>UTExportedTypeDeclarations</key>
   <array>
     <dict>
@@ -112,4 +100,3 @@ codesign \
   "$APP_BUNDLE"
 
 codesign --verify --deep --strict --verbose=2 "$APP_BUNDLE"
-printf '%s\n' "$APP_BUNDLE"

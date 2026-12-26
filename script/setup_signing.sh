@@ -19,12 +19,6 @@ if security find-certificate -c "$IDENTITY_NAME" "$KEYCHAIN" >/dev/null 2>&1; th
   exit 1
 fi
 
-command -v openssl >/dev/null 2>&1 || {
-  echo "openssl is required to create the signing identity" >&2
-  exit 1
-}
-
-umask 077
 TEMP_DIR="$(mktemp -d)"
 trap 'rm -rf "$TEMP_DIR"' EXIT
 
@@ -54,8 +48,9 @@ openssl req \
   >/dev/null 2>&1
 
 P12_PASSWORD="$(openssl rand -hex 24)"
+# security import rejects the default p12 encryption of openssl 3 and later.
 openssl pkcs12 \
-  -export -legacy \
+  -export -keypbe PBE-SHA1-3DES -certpbe PBE-SHA1-3DES -macalg sha1 \
   -inkey "$TEMP_DIR/private-key.pem" \
   -in "$TEMP_DIR/certificate.pem" \
   -name "$IDENTITY_NAME" \
