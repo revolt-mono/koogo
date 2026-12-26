@@ -63,6 +63,11 @@ enum ClaudeUsagePricing {
       rates: Rates(input: 8_000, cacheRead: 200, output: 40_000),
       options: [.fastMode, .usInference],
     ),
+    "claude-mythos-5-2": ModelPrice(
+      displayName: "Mythos 5.2",
+      rates: Rates(input: 8_000, cacheRead: 200, output: 40_000),
+      options: [.fastMode, .usInference],
+    ),
     "claude-fable-5-1": ModelPrice(
       displayName: "Fable 5.1",
       rates: Rates(input: 10_000, cacheRead: 250, output: 50_000),
@@ -86,7 +91,7 @@ enum ClaudeUsagePricing {
     "claude-opus-5-6": ModelPrice(
       displayName: "Opus 5.6",
       rates: Rates(input: 4_000, cacheRead: 200, output: 20_000),
-      options: [.usInference],
+      options: [.fastMode, .usInference],
     ),
     "claude-opus-5-5": ModelPrice(
       displayName: "Opus 5.5",
