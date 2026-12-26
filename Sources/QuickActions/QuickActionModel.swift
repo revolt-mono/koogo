@@ -56,14 +56,6 @@ final class QuickActionModel<Targets: Sendable> {
     }
   }
 
-  func cancel() {
-    guard case .scanning(let task) = phase else {
-      return
-    }
-    task.cancel()
-    phase = .unscanned
-  }
-
   private enum Source {
     case fixed(Targets)
     case scan(@Sendable () async throws -> Targets?)
@@ -88,11 +80,13 @@ final class QuickActionModel<Targets: Sendable> {
   }
 
   private func startScan() {
-    cancel()
     switch source {
     case .fixed(let targets):
       phase = .ready(targets)
     case .scan(let scan):
+      if case .scanning(let replaced) = phase {
+        replaced.cancel()
+      }
       let task = Task {
         let result = await Result { try await scan() }
         guard !Task.isCancelled else { return }

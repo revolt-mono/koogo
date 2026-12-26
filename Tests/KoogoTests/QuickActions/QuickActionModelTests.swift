@@ -109,33 +109,6 @@ struct QuickActionModelTests {
   }
 
   @Test
-  func `cancel drops the scan but not the action`() async throws {
-    let gate = Gate()
-    let scans = Counter()
-    let scanning = QuickActionModel(
-      scan: {
-        scans.increment()
-        await gate.wait()
-        return 1
-      },
-      perform: { _ in },
-    )
-    let performing = QuickActionModel(scan: { 1 }, perform: { _ in await gate.wait() })
-    performing.refresh()
-    try await Poll.until { performing.phase == .ready(1) }
-    performing.activate?()
-
-    scanning.refresh()
-    try await Poll.until { scans.value == 1 }
-    scanning.cancel()
-    performing.cancel()
-    gate.open()
-
-    try await Poll.until { performing.phase == .ready(1) }
-    #expect(scanning.phase == .unscanned)
-  }
-
-  @Test
   func `scanless action is ready before and after performing`() async throws {
     let performed = Counter()
     let model = QuickActionModel(perform: { performed.increment() })

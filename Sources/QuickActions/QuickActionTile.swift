@@ -62,7 +62,6 @@ struct QuickActionTile<Targets: Sendable>: View {
     .glassEffect(isEnabled ? .regular.interactive() : .identity, in: shape)
     .tooltip(status.help)
     .onAppear(perform: model.refresh)
-    .onDisappear(perform: model.cancel)
   }
 
   @Environment(\.panelScale) private var panelScale
