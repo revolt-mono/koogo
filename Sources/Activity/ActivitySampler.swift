@@ -7,7 +7,7 @@ enum ActivityReadFailure: Error {
 struct ActivitySample: Sendable {
   let taken: SuspendingClock.Instant
   let cpu: CPULoad
-  let cores: CPUCores
+  let cores: Int
   let memory: MemoryUsage
   let gpu: GPULoad?
   let battery: BatteryState?
@@ -25,7 +25,7 @@ actor ActivitySampler {
     return ActivitySample(
       taken: current.processes.taken,
       cpu: CPULoad(from: previous.ticks, to: current.ticks),
-      cores: try CPUCores.read(),
+      cores: try CPULoad.physicalCores(),
       memory: try MemoryUsage.read(),
       gpu: GPULoad.read(),
       battery: BatteryState.read(),

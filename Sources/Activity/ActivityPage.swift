@@ -44,14 +44,14 @@ package struct ActivityPage: View {
 
 private struct CPUSection: View {
   let load: CPULoad
-  let cores: CPUCores
+  let cores: Int
   let trend: [Double]
 
   var body: some View {
     ActivityLoadSection(
       title: "CPU",
       systemImage: "cpu",
-      hardware: cores.summary,
+      hardware: "\(cores) cores",
       load: load.total,
       details: [
         "User": Measure.percent(load.user),
@@ -119,15 +119,6 @@ private struct BatterySection: View {
         "Health": Measure.percent(state.health),
       ],
     )
-  }
-}
-
-extension CPUCores {
-  fileprivate var summary: String {
-    switch self {
-    case .uniform(let count): "\(count) cores"
-    case .hybrid(let performance, let efficiency): "\(performance)P · \(efficiency)E"
-    }
   }
 }
 
