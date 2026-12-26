@@ -3,32 +3,60 @@ import Foundation
 import KoogoCore
 import ProcessKit
 
+struct ScannedProcess: Sendable {
+  let parentPID: pid_t
+  let hasTerminal: Bool
+  let executablePath: String
+}
+
 struct OrphanedAgentProcess: Sendable {
-  init?(_ identity: ProcessIdentity, parentPID: pid_t, hasTerminal: Bool, executablePath: String) {
+  init?(_ identity: ProcessIdentity, in processes: [pid_t: ScannedProcess]) {
     guard
-      !hasTerminal,
-      parentPID != ProcessInfo.processInfo.processIdentifier,
-      case let executable = URL(filePath: executablePath),
-      let provider = Self.providers.first(where: { $0.ownsProcess?(executable) == true })
+      let process = processes[identity.pid],
+      !process.hasTerminal,
+      case let executable = URL(filePath: process.executablePath),
+      let provider = Provider.allCases.first(where: { $0.ownsProcess(executable) }),
+      Self.descendsOnlyFromDaemons(process, in: processes)
     else { return nil }
     self.identity = identity
     self.provider = provider
   }
 
-  static let providers = Provider.allCases.filter { $0.ownsProcess != nil }
-
   let provider: Provider
 
   fileprivate let identity: ProcessIdentity
+
+  private static let launchdPID: pid_t = 1
+
+  private static func descendsOnlyFromDaemons(_ process: ScannedProcess, in processes: [pid_t: ScannedProcess]) -> Bool {
+    var visited = Set<pid_t>()
+    var pid = process.parentPID
+    while pid != launchdPID {
+      guard
+        visited.insert(pid).inserted,
+        pid != ProcessInfo.processInfo.processIdentifier,
+        let ancestor = processes[pid],
+        !ancestor.hasTerminal,
+        AppBundle.path(containing: ancestor.executablePath) == nil
+      else { return false }
+      pid = ancestor.parentPID
+    }
+    return true
+  }
 }
 
 extension Provider {
-  fileprivate var ownsProcess: ((URL) -> Bool)? {
+  fileprivate func ownsProcess(_ executable: URL) -> Bool {
     switch self {
-    case .codex: { $0.lastPathComponent == "codex" }
+    case .codex:
+      executable.lastPathComponent == "codex"
+
     case .claude:
-      { $0.lastPathComponent.wholeMatch(of: /\d+\.\d+\.\d+/) != nil && $0.pathComponents.contains("claude") }
-    case .piAgent: nil
+      executable.lastPathComponent.wholeMatch(of: /\d+\.\d+\.\d+/) != nil
+        && executable.pathComponents.contains("claude")
+
+    case .piAgent:
+      false
     }
   }
 }
@@ -46,7 +74,9 @@ struct OrphanedAgentProcesses: Sendable {
   @concurrent
   static func running() async throws -> OrphanedAgentProcesses? {
     guard let pids = LibProc.currentUserPIDs() else { throw Failure.scan }
-    return OrphanedAgentProcesses(pids.compactMap(orphanedAgentProcess))
+    let identities = pids.compactMap(LibProc.identity)
+    let processes: [pid_t: ScannedProcess] = pids.reduce(into: [:]) { $0[$1] = scannedProcess($1) }
+    return OrphanedAgentProcesses(identities.compactMap { OrphanedAgentProcess($0, in: processes) })
   }
 
   func forceTerminate() throws {
@@ -77,14 +107,12 @@ struct OrphanedAgentProcesses: Sendable {
     }
   }
 
-  private static func orphanedAgentProcess(_ pid: pid_t) -> OrphanedAgentProcess? {
+  private static func scannedProcess(_ pid: pid_t) -> ScannedProcess? {
     guard
       let info = LibProc.bsdInfo(of: pid),
-      let executablePath = LibProc.executablePath(of: pid),
-      let identity = LibProc.identity(of: pid)
+      let executablePath = LibProc.executablePath(of: pid)
     else { return nil }
-    return OrphanedAgentProcess(
-      identity,
+    return ScannedProcess(
       parentPID: info.parentPID,
       hasTerminal: info.hasTerminal,
       executablePath: executablePath,
