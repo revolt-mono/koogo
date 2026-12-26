@@ -17,7 +17,6 @@ struct PanelViewTests {
   @Test @MainActor
   func `the panel opens at its final height, refreshes every shown provider and samples no activity`() async throws {
     let workspace = try UsageTestWorkspace()
-    try workspace.write(CodexLog.session(input: 700, output: 300), to: workspace.codexSessions.appending(path: "log.jsonl"))
     let defaults = try scratch.makeIsolatedDefaults()
     let preferences = ProviderPreferences(defaults: defaults)
     preferences[isUsageEnabled: .codex] = false

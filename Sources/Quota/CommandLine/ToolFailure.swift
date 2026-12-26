@@ -6,12 +6,5 @@ enum ToolFailure: Error, Equatable {
   case invalidMessage
   case rpc(code: Int)
 
-  static let parseError = Self.rpc(code: -32700)
   static let invalidRequest = Self.rpc(code: -32600)
-  static let methodNotFound = Self.rpc(code: -32601)
-  static let invalidParams = Self.rpc(code: -32602)
-
-  var isRefusal: Bool {
-    [Self.parseError, .invalidRequest, .methodNotFound, .invalidParams].contains(self)
-  }
 }

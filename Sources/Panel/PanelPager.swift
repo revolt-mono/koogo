@@ -66,9 +66,7 @@ struct PanelPager: View {
   }
 
   private func show(_ page: PanelPage) {
-    withTransaction(\.disablesAnimations, true) {
-      position.scrollTo(id: page)
-    }
+    position.scrollTo(id: page)
     if !reduceMotion {
       slide(to: page)
     }

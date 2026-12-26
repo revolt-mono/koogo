@@ -10,7 +10,7 @@ extension NSEvent {
 
   @MainActor
   package func isInside(_ view: NSView) -> Bool {
-    guard isInWindow(of: view), !view.isHiddenOrHasHiddenAncestor else { return false }
+    guard isInWindow(of: view) else { return false }
     return view.bounds.intersection(view.visibleRect).contains(view.convert(locationInWindow, from: nil))
   }
 }

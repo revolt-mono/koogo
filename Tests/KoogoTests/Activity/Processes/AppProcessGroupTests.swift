@@ -36,7 +36,7 @@ struct AppProcessGroupTests {
 
     #expect(groups.map(\.id) == [200, 100, 300])
     #expect(groups.map(\.name) == ["Slack", "Chromium", "zsh"])
-    #expect(groups.map { $0.members.map(\.pid) } == [[200], [100, 101, 102], [300]])
+    #expect(groups.map { $0.members.map(\.identity.pid) } == [[200], [100, 101, 102], [300]])
     #expect(groups.map { $0.members.map(\.name) } == [["Slack"], ["Google Chrome", "Helper", "Helper"], ["zsh"]])
     #expect(groups.map { $0.members.map(\.depth) } == [[0], [0, 1, 1], [0]])
     #expect(groups.map { $0.members.map(\.cpu) } == [[0], [0.2, 0.3, 0], [0]])
@@ -68,7 +68,7 @@ struct AppProcessGroupTests {
 
     let members = try #require(AppProcessGroup.heaviest(in: scan, since: scan) { _ in nil }.first).members
 
-    #expect(members.map(\.pid) == [100, 102, 103, 101, 104])
+    #expect(members.map(\.identity.pid) == [100, 102, 103, 101, 104])
     #expect(members.map(\.depth) == [0, 1, 2, 1, 0])
     #expect(members.map(\.name) == ["ghostty", "bash", "ssh", "zsh", "git"])
   }
@@ -168,7 +168,7 @@ struct AppProcessGroupTests {
     let process = try SleepingProcess()
     let identity = try #require(LibProc.identity(of: process.pid))
     let group = try group(
-      of: record(pid: 2_147_483_000, responsiblePID: 1, path: "/bin/sleep", footprint: 1),
+      of: record(pid: 2_147_483_000, responsiblePID: 1, path: "/bin/sleep", footprint: 2),
       record(pid: identity.pid, startTicks: identity.startTicks, responsiblePID: 1, path: "/bin/sleep", footprint: 1),
     )
 

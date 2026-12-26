@@ -1,4 +1,3 @@
-import Foundation
 import Testing
 
 @testable import Mouse
@@ -34,10 +33,7 @@ struct MouseModelTests {
       "lineByLineApps": ["com.apple.Terminal"],
       "isLookUpEnabled": false,
     ]
-    defaults.set(
-      try PropertyListSerialization.data(fromPropertyList: stored, format: .binary, options: 0),
-      forKey: "mouse-settings",
-    )
+    try defaults.setPropertyList(stored, forKey: "mouse-settings")
 
     var expected = MouseSettings(lineByLineApps: ["com.apple.Terminal"])
     expected.wheelStep = .slow

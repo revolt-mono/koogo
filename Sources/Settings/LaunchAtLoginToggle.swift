@@ -14,7 +14,7 @@ struct LaunchAtLoginToggle: View {
         Text("Allow Koogo in Login Items to finish.")
       }
     }
-    .onAppear {
+    .onChange(of: appearsActive, initial: true) {
       status = SMAppService.mainApp.status
     }
     .alert("Couldn't Change Login Setting", item: $failure) { _ in
@@ -23,6 +23,7 @@ struct LaunchAtLoginToggle: View {
     }
   }
 
+  @Environment(\.appearsActive) private var appearsActive
   @State private var status = SMAppService.mainApp.status
   @State private var failure: any Error?
 

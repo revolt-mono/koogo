@@ -16,12 +16,16 @@ extension LingeringApp {
 }
 
 extension OrphanedAgentProcess {
-  static func stub(parentPID: pid_t, hasTerminal: Bool = false, executablePath: String) -> OrphanedAgentProcess? {
-    OrphanedAgentProcess(
+  static func stub(
+    parentPID: pid_t = 1,
+    hasTerminal: Bool = false,
+    executablePath: String,
+    ancestors: [pid_t: ScannedProcess] = [:],
+  ) -> OrphanedAgentProcess? {
+    let process = ScannedProcess(parentPID: parentPID, hasTerminal: hasTerminal, executablePath: executablePath)
+    return OrphanedAgentProcess(
       ProcessIdentity(pid: 42, startTicks: 0),
-      parentPID: parentPID,
-      hasTerminal: hasTerminal,
-      executablePath: executablePath,
+      in: ancestors.merging([42: process]) { _, process in process },
     )
   }
 }

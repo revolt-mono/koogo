@@ -36,8 +36,8 @@ struct UsagePeriodIntervals: Sendable {
 
   let last30DayStarts: [Date]
 
-  var last30Days: Range<Date> {
-    last30DayStarts[last30DayStarts.count - 1]..<end
+  var windowStart: Date {
+    last30DayStarts[last30DayStarts.count - 1]
   }
 
   func last30DayIndex(containing timestamp: Date) -> Int? {

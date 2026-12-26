@@ -16,10 +16,7 @@ enum EventDisposition: Equatable {
 @Observable
 final class EventTap {
   nonisolated static let callback: CGEventTapCallBack = { proxy, type, event, userInfo in
-    guard let userInfo else {
-      return Unmanaged.passUnretained(event)
-    }
-    let tap = Unmanaged<EventTap>.fromOpaque(userInfo).takeUnretainedValue()
+    let tap = Unmanaged<EventTap>.fromOpaque(userInfo!).takeUnretainedValue()
     switch tap.handle(type, event) {
     case .deliver:
       return Unmanaged.passUnretained(event)

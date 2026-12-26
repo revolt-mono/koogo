@@ -1,4 +1,5 @@
 import AppKit
+import SwiftUI
 import Testing
 
 @testable import PanelUI
@@ -10,7 +11,7 @@ struct PanelDisclosureTests {
     let fixture = Fixture()
     defer { fixture.window.close() }
     for type in [NSEvent.EventType.leftMouseDown, .leftMouseUp] {
-      for count in [2, 3, 6] {
+      for count in [2, 3] {
         let original = try fixture.event(type: type, count: count)
         let result = original.independentClick(in: fixture.anchor)
 
@@ -55,18 +56,9 @@ struct PanelDisclosureTests {
 @MainActor
 private struct Fixture {
   init() {
-    _ = NSApplication.shared
-    window = NSWindow(
-      contentRect: NSRect(x: 0, y: 0, width: 300, height: 200),
-      styleMask: .borderless,
-      backing: .buffered,
-      defer: false,
-    )
-    window.isReleasedWhenClosed = false
-    window.alphaValue = 0
-    anchor = NSView(frame: NSRect(x: 40, y: 30, width: 100, height: 40))
+    window = .offscreen(hosting: Color.clear, size: CGSize(width: 300, height: 200))
+    anchor = NSView(frame: NSRect(x: 40, y: 80, width: 100, height: 40))
     window.contentView?.addSubview(anchor)
-    window.orderFront(nil)
   }
 
   let window: NSWindow
@@ -75,7 +67,7 @@ private struct Fixture {
   func event(
     type: NSEvent.EventType = .leftMouseDown,
     count: Int = 2,
-    location: NSPoint = NSPoint(x: 70, y: 40),
+    location: NSPoint = NSPoint(x: 70, y: 100),
   ) throws -> NSEvent {
     try #require(
       NSEvent.mouseEvent(

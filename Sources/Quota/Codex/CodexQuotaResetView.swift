@@ -25,7 +25,6 @@ struct CodexQuotaResetView: View {
     } content: {
       CodexQuotaResetDetail()
     }
-    .accessibilityLabel("Banked reset details")
   }
 
   @Environment(\.panelScale) private var panelScale
@@ -113,7 +112,7 @@ private struct CodexQuotaResetRow: View {
     let date = expiration.formatted(.displayDay.hour().minute())
     return Status(
       text: row.credit.canUse(at: now) ? "Expires \(date)" : "Expired \(date)",
-      help: expiration.formatted(.display(date: .complete, time: .shortened)),
+      help: expiration.formatted(.displayMoment),
       isWarning: expiration.timeIntervalSince(now) <= Self.expiryWarning,
     )
   }
@@ -229,8 +228,6 @@ private struct CodexQuotaResetControl: View {
 extension ToolFailure {
   fileprivate var codexResetMessage: String {
     switch self {
-    case .methodNotFound:
-      "Update Codex first."
     case .rpc(let code):
       "Codex error \(code)."
     case .notFound:

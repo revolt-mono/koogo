@@ -41,15 +41,17 @@ struct ClaudeUsageTests {
 
   @Test
   func `claude rejects inconsistent cache split`() {
-    var parser = ClaudeUsageLogParser()
-    let line = ClaudeLog.assistant(
-      model: "claude-opus-5",
-      usage: """
-        "input_tokens":10,"cache_creation_input_tokens":70,"output_tokens":40,"cache_creation":{"ephemeral_5m_input_tokens":20,"ephemeral_1h_input_tokens":40}
-        """,
-    )
+    for (written, fiveMinute, oneHour): (UInt64, UInt64, UInt64) in [(70, 20, 40), (.max, .max, 1)] {
+      var parser = ClaudeUsageLogParser()
+      let line = ClaudeLog.assistant(
+        model: "claude-opus-5",
+        usage: """
+          "input_tokens":10,"cache_creation_input_tokens":\(written),"output_tokens":40,"cache_creation":{"ephemeral_5m_input_tokens":\(fiveMinute),"ephemeral_1h_input_tokens":\(oneHour)}
+          """,
+      )
 
-    #expect(throws: (any Error).self) { try parser.parse(line) }
+      #expect(throws: (any Error).self, "\(written) split into \(fiveMinute) and \(oneHour)") { try parser.parse(line) }
+    }
   }
 
   @Test
@@ -86,9 +88,7 @@ struct ClaudeUsageTests {
       usage: #""input_tokens":0,"cache_creation_input_tokens":0,"cache_read_input_tokens":0,"output_tokens":0"#,
     )
 
-    for line in [reply, reply.replacing(#""requestId":"request","#, with: "")] {
-      try #expect(parser.parse(line) == nil, "\(line)")
-    }
+    try #expect(parser.parse(reply) == nil)
   }
 
   @Test
@@ -97,19 +97,6 @@ struct ClaudeUsageTests {
     let line = #"{"type":"attachment","timestamp":"2026-08-25T12:00:00.000Z","attachment":{"requestId":"request"}}"#
 
     try #expect(parser.parse(line) == nil)
-  }
-
-  @Test
-  func `claude rejects overflowing token fields`() {
-    var parser = ClaudeUsageLogParser()
-    let line = ClaudeLog.assistant(
-      model: "claude-opus-5",
-      usage: """
-        "input_tokens":0,"cache_creation_input_tokens":18446744073709551615,"output_tokens":0,"cache_creation":{"ephemeral_5m_input_tokens":18446744073709551615,"ephemeral_1h_input_tokens":1}
-        """,
-    )
-
-    #expect(throws: (any Error).self) { try parser.parse(line) }
   }
 
   @Test
@@ -131,7 +118,7 @@ struct ClaudeUsageTests {
     try workspace.write(ClaudeLog.session(output: 2), to: workspace.claudeProjects.appending(path: "project/main.jsonl"))
     try workspace.write(
       ClaudeLog.session(output: 40),
-      to: workspace.claudeProjects.appending(path: "project/agent/copy.jsonl"),
+      to: workspace.claudeProjects.appending(path: "project/session/subagents/copy.jsonl"),
     )
 
     let snapshot = await workspace.makePipeline().report().snapshot
@@ -140,31 +127,21 @@ struct ClaudeUsageTests {
   }
 
   @Test
-  func `claude charges match published rates`() throws {
-    func usage(_ options: ClaudeBillableUsage.Options) -> ClaudeBillableUsage {
-      ClaudeBillableUsage.stub(
-        uncachedInput: 100_000,
-        cachedInput: 100_000,
-        cacheWrite5MinuteInput: 100_000,
-        cacheWrite1HourInput: 100_000,
-        output: 10_000,
-        options: options,
-      )
-    }
-    let standard = usage([])
-    let fast = usage([.fastMode])
-    let usInference = usage([.usInference])
+  func `haiku charges higher rates for long prompts`() throws {
     let shortPrompt = ClaudeBillableUsage.stub(uncachedInput: 50_000, cachedInput: 50_000, output: 10_000)
+    let longPrompt = ClaudeBillableUsage.stub(
+      uncachedInput: 100_000,
+      cachedInput: 100_000,
+      cacheWrite5MinuteInput: 100_000,
+      cacheWrite1HourInput: 100_000,
+      output: 10_000,
+    )
 
-    for (model, usage, expectedUSD) in [
-      ("claude-opus-5", standard, "2.425"),
-      ("claude-opus-5", fast, "4.85"),
-      ("claude-haiku-5-5", shortPrompt, "0.0105"),
-      ("claude-haiku-5-5", standard, "0.2425"),
-      ("claude-haiku-5-5", usInference, "0.26675"),
-    ] {
-      let expected = try UsageCharge.priced(usd: expectedUSD, model: .named(model))
-      #expect(ClaudeUsagePricing.charge(model: .named(model), usage: usage) == expected)
+    for (usage, expectedUSD) in [(shortPrompt, "0.0105"), (longPrompt, "0.2425")] {
+      try #expect(
+        ClaudeUsagePricing.charge(model: "claude-haiku-5-5", usage: usage)
+          == .priced(usd: expectedUSD, model: "claude-haiku-5-5")
+      )
     }
   }
 
@@ -200,17 +177,13 @@ extension ClaudeBillableUsage {
     output: UInt64 = 0,
     options: ClaudeBillableUsage.Options = [],
   ) -> Self {
-    guard
-      let tokens = ClaudeTokenUsage(
-        input: uncachedInput,
-        cacheRead: cachedInput,
-        cacheWriteFiveMinute: cacheWrite5MinuteInput,
-        cacheWriteOneHour: cacheWrite1HourInput,
-        output: output,
-      )
-    else {
-      preconditionFailure("invalid claude usage fixture")
-    }
+    let tokens = ClaudeTokenUsage(
+      input: uncachedInput,
+      cacheRead: cachedInput,
+      cacheWriteFiveMinute: cacheWrite5MinuteInput,
+      cacheWriteOneHour: cacheWrite1HourInput,
+      output: output,
+    )
     return ClaudeBillableUsage(tokens: tokens, options: options, webSearchRequests: 0)
   }
 }

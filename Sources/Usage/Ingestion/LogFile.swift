@@ -26,6 +26,7 @@ enum LogFile {
     let compressed = UnsafeMutableRawBufferPointer.allocate(byteCount: ZSTD_DStreamInSize(), alignment: 1)
     defer { compressed.deallocate() }
     var lines = LineBuffer(byteCount: ZSTD_DStreamOutSize())
+    var isInsideFrame = false
     while case let count = try file.read(into: compressed), count > 0 {
       var input = ZSTD_inBuffer(src: compressed.baseAddress, size: count, pos: 0)
       // a full output buffer holds back decoded bytes even after the input is consumed.
@@ -33,12 +34,17 @@ enum LogFile {
       while input.pos < input.size || isOutputFilled {
         let space = lines.spaceToFill()
         var output = ZSTD_outBuffer(dst: space.baseAddress, size: space.count, pos: 0)
-        guard ZSTD_isError(ZSTD_decompressStream(stream, &output, &input)) == 0 else {
+        let result = ZSTD_decompressStream(stream, &output, &input)
+        guard ZSTD_isError(result) == 0 else {
           throw DamagedArchive()
         }
-        isOutputFilled = output.pos == output.size
+        isInsideFrame = result != 0
+        isOutputFilled = isInsideFrame && output.pos == output.size
         lines.handOutLines(filled: output.pos, consume: consume)
       }
+    }
+    guard !isInsideFrame else {
+      throw DamagedArchive()
     }
   }
 }

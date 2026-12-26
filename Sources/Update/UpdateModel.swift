@@ -4,10 +4,6 @@ import Sparkle
 @MainActor
 @Observable
 package final class UpdateModel: NSObject {
-  package override init() {
-    super.init()
-  }
-
   package private(set) var isUpdateAvailable = false
 
   package func start() {

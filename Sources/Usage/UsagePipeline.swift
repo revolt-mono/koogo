@@ -29,12 +29,12 @@ package actor UsagePipeline {
 
     let ingestion = store.refresh(
       roots: providers.flatMap { $0.logRoots(under: home) },
-      since: intervals.last30Days.lowerBound,
+      since: intervals.windowStart,
     )
-    let aggregation = UsageAggregation(records: ingestion.records, intervals: intervals)
     ingestion.stats.log(duration: ContinuousClock.now - started)
     let modelNames = UsageModelNames(providers: providers, under: home)
-    return UsageReport(ingestion: ingestion.stats, snapshot: aggregation.snapshot(modelName: modelNames.name))
+    let snapshot = UsageSnapshot(records: ingestion.records, intervals: intervals, modelName: modelNames.name)
+    return UsageReport(ingestion: ingestion.stats, snapshot: snapshot)
   }
 
   private let home: URL

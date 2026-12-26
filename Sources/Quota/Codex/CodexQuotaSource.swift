@@ -35,9 +35,9 @@ struct CodexQuotaSource: CodexQuotaResetSource {
       )
       Logger.quota.info("codex reset outcome=\(response.outcome.rawValue, privacy: .public)")
       return .success(response.outcome)
-    } catch .unconfirmed(let failure) where failure.isRefusal {
-      Logger.quota.error("codex reset refused \(String(describing: failure), privacy: .public)")
-      return .failure(.rejected(failure))
+    } catch .unconfirmed(.invalidRequest) {
+      Logger.quota.error("codex reset refused")
+      return .failure(.rejected(.invalidRequest))
     } catch {
       Logger.quota.error("codex reset failed \(String(describing: error), privacy: .public)")
       return .failure(error)

@@ -47,9 +47,6 @@ let package = Package(
   platforms: [
     .macOS(.v26)
   ],
-  products: [
-    .executable(name: "Koogo", targets: ["Koogo"])
-  ],
   dependencies: [
     .package(url: "https://github.com/airbnb/swift", revision: "341e15448fce4c28aa8d36af171f39ab98b2913b"),
     .package(url: "https://github.com/markiv/SwiftUI-Shimmer.git", from: "1.5.1"),

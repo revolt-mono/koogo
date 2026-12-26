@@ -23,7 +23,6 @@ enum UsageBenchmark {
       cold: cold,
       unchanged: unchanged,
       largestLogChanged: largestLogChanged,
-      rebuild: await measureRefresh(of: pipeline, at: date.addingTimeInterval(86_400)).phase,
     )
     return try encoder.encode(output)
   }
@@ -40,7 +39,6 @@ enum UsageBenchmark {
     let cold: Phase
     let unchanged: Phase
     let largestLogChanged: Phase?
-    let rebuild: Phase
   }
 
   private static func measureRefresh(

@@ -90,6 +90,9 @@ struct TodoTextInput: NSViewRepresentable {
     textView.onCancel = onCancel
     if textView.string != text {
       textView.string = text
+      if let textStorage = textView.textStorage {
+        textView.undoManager?.removeAllActions(withTarget: textStorage)
+      }
       textView.setSelectedRange(NSRange(location: text.utf16.count, length: 0))
     }
   }

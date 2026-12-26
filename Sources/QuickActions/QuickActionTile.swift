@@ -5,10 +5,13 @@ struct QuickActionTile<Targets: Sendable>: View {
   let model: QuickActionModel<Targets>
   let title: String
   let systemImage: String
-  let status: (QuickActionModel<Targets>.Phase) -> QuickActionStatus
+  let empty: String
+  let performing: String
+  let performFailed: String
+  let ready: (Targets) -> QuickActionStatus
 
   var body: some View {
-    let status = status(model.phase)
+    let status = status
     let activate = model.activate
     let isEnabled = activate != nil
 
@@ -52,7 +55,6 @@ struct QuickActionTile<Targets: Sendable>: View {
         }
       }
       .padding(10 * panelScale)
-      .frame(maxWidth: .infinity, alignment: .leading)
       .frame(height: 80 * panelScale)
       .contentShape(shape)
     }
@@ -65,6 +67,18 @@ struct QuickActionTile<Targets: Sendable>: View {
   }
 
   @Environment(\.panelScale) private var panelScale
+
+  private var status: QuickActionStatus {
+    switch model.phase {
+    case .unscanned,
+         .scanning: .busy("Scanning…")
+    case .empty: .idle(empty)
+    case .ready(let targets): ready(targets)
+    case .performing: .busy(performing)
+    case .scanFailed(let message): .failed("Couldn't scan", help: "\(message) Click to retry.")
+    case .performFailed(let message): .failed(performFailed, help: "\(message) Click to clear.")
+    }
+  }
 
   private var shape: RoundedRectangle {
     RoundedRectangle(cornerRadius: 10 * panelScale)

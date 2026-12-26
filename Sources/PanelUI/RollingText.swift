@@ -11,17 +11,12 @@ package struct RollingText: View {
       ForEach(Self.runs(of: text).enumerated(), id: \.offset) { _, run in
         Text(run)
           .id(run)
-          .transition(run.first?.isNumber == true ? Self.roll : .opacity)
+          .transition(run.first?.isNumber == true ? .push(from: .bottom) : .opacity)
       }
     }
     .clipped()
     .accessibilityRepresentation { Text(text) }
   }
-
-  private static let roll = AnyTransition.asymmetric(
-    insertion: .move(edge: .bottom).combined(with: .opacity),
-    removal: .move(edge: .top).combined(with: .opacity),
-  )
 
   private let text: String
 

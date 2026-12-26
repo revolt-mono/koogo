@@ -7,19 +7,14 @@ struct CodexQuotaTestWorkspace: ScriptedToolWorkspace {
 
   let root: URL
 
-  var quotaResponseFile: URL {
-    root.appending(path: "quota-response.json")
-  }
-
   static func rateLimitsResponse(
-    usedPercent: Int = 25,
     windowMinutes: Int = 300,
     resetCount: Int? = nil,
-    credits: String? = nil,
+    credits: String = "null",
   ) -> String {
-    let resetCredits = resetCount.map { #"{"availableCount":\#($0),"credits":\#(credits ?? "null")}"# } ?? "null"
+    let resetCredits = resetCount.map { #"{"availableCount":\#($0),"credits":\#(credits)}"# } ?? "null"
     return """
-      {"id":2,"result":{"rateLimits":{"limitId":"codex","planType":"prolite","primary":{"usedPercent":\(usedPercent),"windowDurationMins":\(windowMinutes),"resetsAt":1700000000},"secondary":null},"rateLimitResetCredits":\(resetCredits)}}
+      {"id":2,"result":{"rateLimits":{"limitId":"codex","planType":"prolite","primary":{"usedPercent":25,"windowDurationMins":\(windowMinutes),"resetsAt":1700000000},"secondary":null},"rateLimitResetCredits":\(resetCredits)}}
       """
   }
 
@@ -29,9 +24,7 @@ struct CodexQuotaTestWorkspace: ScriptedToolWorkspace {
     onStart: String = "",
     onConsume: String = "",
   ) throws -> URL {
-    let object = try JSONSerialization.jsonObject(with: Data(quotaResponse.utf8))
-    try JSONSerialization.data(withJSONObject: object).write(to: quotaResponseFile)
-    return try TestExecutable.make(
+    try TestExecutable.make(
       in: root,
       script: """
         \(prologue)
@@ -43,7 +36,7 @@ struct CodexQuotaTestWorkspace: ScriptedToolWorkspace {
               printf '%s\\n' '{"id":1,"result":{}}' ;;
             *rateLimits*read*)
               printf '%s\\n' '{"method":"unrelated/notification","params":{}}'
-              printf '%s\\n' "$(/bin/cat '\(quotaResponseFile.path)')" ;;
+              printf '%s\\n' '\(quotaResponse.replacing("\n", with: ""))' ;;
             *ResetCredit*consume*)
               \(onConsume)
               printf '%s\\n' '\(consumeResponse)' ;;

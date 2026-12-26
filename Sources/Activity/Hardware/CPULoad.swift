@@ -14,22 +14,6 @@ struct CPUTicks: Sendable {
   }
 }
 
-enum CPUCores: Sendable {
-  case uniform(Int)
-  case hybrid(performance: Int, efficiency: Int)
-
-  static func read() throws -> CPUCores {
-    if
-      let performance: Int32 = Sysctl.value("hw.perflevel0.physicalcpu"),
-      let efficiency: Int32 = Sysctl.value("hw.perflevel1.physicalcpu")
-    {
-      return .hybrid(performance: Int(performance), efficiency: Int(efficiency))
-    }
-    guard let count: Int32 = Sysctl.value("hw.physicalcpu") else { throw ActivityReadFailure.cpu }
-    return .uniform(Int(count))
-  }
-}
-
 struct CPULoad: Sendable {
   init(from previous: CPUTicks, to next: CPUTicks) {
     let user = Double(next.user &- previous.user)
@@ -45,5 +29,12 @@ struct CPULoad: Sendable {
 
   var total: Double {
     user + system
+  }
+
+  static func physicalCores() throws -> Int {
+    var count: Int32 = 0
+    var size = MemoryLayout<Int32>.size
+    guard sysctlbyname("hw.physicalcpu", &count, &size, nil, 0) == 0 else { throw ActivityReadFailure.cpu }
+    return Int(count)
   }
 }

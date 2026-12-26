@@ -1,8 +1,4 @@
 struct MouseSettings: Codable, Equatable {
-  init(lineByLineApps: [String] = []) {
-    self.lineByLineApps = lineByLineApps
-  }
-
   static let terminalApps = [
     "com.apple.Terminal",
     "com.mitchellh.ghostty",
@@ -20,7 +16,7 @@ struct MouseSettings: Codable, Equatable {
   var wheelStep = WheelStep.default
   var direction = ScrollDirection.standard
   var isOptionPrecisionEnabled = false
-  private(set) var lineByLineApps: [String]
+  private(set) var lineByLineApps = [String]()
   var isLookUpEnabled = true
 
   mutating func addLineByLineApps(_ bundleIDs: some Sequence<String>) {

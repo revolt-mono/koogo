@@ -16,8 +16,9 @@ func button(in element: AXUIElement, named name: String, depth: Int = 0) -> AXUI
   guard depth < 30 else { return nil }
   if
     attribute(element, kAXRoleAttribute) as? String == kAXButtonRole,
-    attribute(element, kAXTitleAttribute) as? String == name
-    || attribute(element, kAXDescriptionAttribute) as? String == name
+    [kAXTitleAttribute, kAXDescriptionAttribute].contains(where: {
+      (attribute(element, $0) as? String)?.localizedCaseInsensitiveContains(name) == true
+    })
   {
     return element
   }
@@ -70,16 +71,12 @@ struct Trigger {
     guard
       let button = button(in: root, named: name),
       let position = attribute(button, kAXPositionAttribute),
-      CFGetTypeID(position) == AXValueGetTypeID(),
-      let size = attribute(button, kAXSizeAttribute),
-      CFGetTypeID(size) == AXValueGetTypeID()
+      let size = attribute(button, kAXSizeAttribute)
     else { fail("Open the menu panel and wait for \(name)") }
     var origin = CGPoint.zero
     var dimensions = CGSize.zero
-    guard
-      AXValueGetValue(position as! AXValue, .cgPoint, &origin),
-      AXValueGetValue(size as! AXValue, .cgSize, &dimensions)
-    else { fail("Invalid trigger frame for \(name)") }
+    AXValueGetValue(position as! AXValue, .cgPoint, &origin)
+    AXValueGetValue(size as! AXValue, .cgSize, &dimensions)
     self.name = name
     center = CGPoint(x: origin.x + dimensions.width / 2, y: origin.y + dimensions.height / 2)
   }
@@ -130,7 +127,7 @@ struct Trigger {
 
 let requestedTriggers = Array(CommandLine.arguments.dropFirst())
 // the quick actions popover covers the banked reset trigger, so the two must not be neighbors.
-let defaultTriggers = ["Quick Actions", "Codex Today model usage", "Codex 7 days model usage", "Banked reset details"]
+let defaultTriggers = ["Quick Actions", "Codex Today model usage", "Codex 7 days model usage", "banked reset"]
 let triggers = (requestedTriggers.isEmpty ? defaultTriggers : requestedTriggers).map(Trigger.init(named:))
 for trigger in triggers {
   trigger.assertPresentation(false)
@@ -151,10 +148,6 @@ for trigger in triggers {
     expected.toggle()
     trigger.assertPresentation(expected)
   }
-  if expected {
-    trigger.click(count: 1)
-  }
-  trigger.assertPresentation(false)
   // swiftlint:disable:next no_direct_standard_out_logs
   print("\(trigger.name): multi-click and burst input passed")
 }

@@ -35,10 +35,6 @@ struct Picodollars: Comparable, Sendable, Encodable {
     Self(lhs.rawValue.saturatingAdding(rhs.rawValue))
   }
 
-  static func +=(lhs: inout Self, rhs: Self) {
-    lhs = lhs + rhs
-  }
-
   static func *(price: Self, count: UInt64) -> Self {
     let (product, overflow) = price.rawValue.multipliedReportingOverflow(by: count)
     return Self(overflow ? .max : product)

@@ -1,37 +1,26 @@
 import Foundation
 import KoogoCore
 
-struct UsageAggregation {
-  init(records: [Provider: [UsageRecord]], intervals: UsagePeriodIntervals) {
-    dayStarts = intervals.last30DayStarts
-    dailyUsage = records.mapValues { DailyUsage(records: $0, intervals: intervals) }
-  }
-
-  func snapshot(modelName: (ModelID, Provider) -> String) -> UsageSnapshot {
+extension UsageSnapshot {
+  init(records: [Provider: [UsageRecord]], intervals: UsagePeriodIntervals, modelName: (ModelID, Provider) -> String) {
+    let dailyUsage = records.mapValues { DailyUsage(records: $0, intervals: intervals) }
     var providers = [Provider: ProviderUsageSnapshot]()
-    var totals = Array(repeating: UsagePeriodSnapshot(), count: dayStarts.count)
     for (provider, daily) in dailyUsage {
-      providers[provider] = daily.snapshot(dayStarts: dayStarts) { modelName($0, provider) }
-      for day in totals.indices {
-        totals[day] = totals[day] + daily.totals[day]
-      }
+      providers[provider] = daily.snapshot(dayStarts: intervals.last30DayStarts) { modelName($0, provider) }
     }
 
     func comparison(_ period: UsagePeriod) -> UsageSummaryPeriodSnapshot {
       let days = period.dayCount
       return UsageSummaryPeriodSnapshot(
-        current: totals[..<days].reduce(UsagePeriodSnapshot(), +),
-        previous: totals[days..<2 * days].reduce(UsagePeriodSnapshot(), +),
+        current: dailyUsage.values.flatMap { $0.totals[..<days] }.reduce(UsagePeriodSnapshot(), +),
+        previous: dailyUsage.values.flatMap { $0.totals[days..<2 * days] }.reduce(UsagePeriodSnapshot(), +),
       )
     }
-    return UsageSnapshot(
+    self.init(
       summary: UsageSummarySnapshot(today: comparison(.today), last7Days: comparison(.last7Days)),
       providers: providers,
     )
   }
-
-  private let dayStarts: [Date]
-  private let dailyUsage: [Provider: DailyUsage]
 }
 
 private struct DailyUsage {

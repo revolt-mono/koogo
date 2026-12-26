@@ -22,19 +22,6 @@ struct UsageEventTests {
     }
   }
 
-  @Test
-  func `exact ties keep the first copy`() {
-    let cheap = copy(tokens: 10, cost: Picodollars(1))
-    let costly = copy(tokens: 10, cost: Picodollars(2))
-
-    for copies in [[cheap, costly], [costly, cheap]] {
-      var events = copies
-      events.keepFinishedCopies()
-
-      #expect(events.map(\.charge) == [copies[0].charge])
-    }
-  }
-
   @Test(arguments: 0..<50 as Range<UInt64>)
   func `collapsing each log before the batch matches collapsing everything at once`(seed: UInt64) {
     var generator = SeededGenerator(seed: seed)

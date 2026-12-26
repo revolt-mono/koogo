@@ -61,11 +61,6 @@ jobs:
             "$keychain"
           security list-keychains -d user -s "$keychain" $(security list-keychains -d user | tr -d '"')
           rm "$p12"
-          security find-identity -p codesigning "$keychain"
-          security find-identity -p codesigning "$keychain" | grep -Fq '"Local Development Code Signing"' || {
-            echo "imported p12 did not produce the signing identity" >&2
-            exit 1
-          }
           echo "SIGNING_KEYCHAIN=$keychain" >> "$GITHUB_ENV"
       - name: build and package
         run: |

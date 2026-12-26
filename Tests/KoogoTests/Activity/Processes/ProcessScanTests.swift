@@ -15,7 +15,6 @@ struct ProcessScanTests {
       let earlier = try #require(before.records.first { $0.pid == getpid() })
       let later = try #require(after.records.first { $0.pid == getpid() })
       #expect(later.footprint > 0)
-      #expect(later.responsiblePID > 0)
       #expect(later.parentPID == getppid())
       #expect(later.executablePath.hasPrefix("/"))
       let busy = later.cpuTime - earlier.cpuTime

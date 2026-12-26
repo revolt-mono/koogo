@@ -2,10 +2,7 @@ import Darwin
 import Foundation
 
 struct UsageFileMetadata: Equatable, Sendable {
-  init?(_ status: Darwin.stat) {
-    guard status.st_mode & S_IFMT == S_IFREG else {
-      return nil
-    }
+  init(_ status: Darwin.stat) {
     device = status.st_dev
     inode = status.st_ino
     size = status.st_size

@@ -11,7 +11,7 @@ struct UsageLogParserTests {
       (CodexUsageLogParser(), CodexLog.tokenUsageRecord(CodexLog.usage(input: 10, output: 5))),
       (
         PiUsageLogParser(),
-        PiLog.assistant(id: "reply", parentID: nil, model: "model-a", usage: PiLog.usage(input: 10, cost: "0.01")),
+        PiLog.assistant(id: "reply", model: "model-a", usage: PiLog.usage(tokens: 10, cost: "0.01")),
       ),
     ]
     for (parser, line) in lines {

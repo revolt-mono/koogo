@@ -59,7 +59,6 @@ private struct DotMatrix: Shape {
       width: (rect.width + gap) / CGFloat(values.count),
       height: (rect.height + gap) / CGFloat(DotMatrixChart.rows),
     )
-    guard slot.width.isFinite else { return Path() }
     var path = Path()
     for (column, value) in values.enumerated() {
       let left = pixelSnapped(slot.width * CGFloat(column))

@@ -23,20 +23,15 @@ final class BreakReminderNotificationCenter: NSObject, BreakReminderNotification
   func hasPendingReminder() async -> Bool {
     async let status = UNUserNotificationCenter.current().notificationSettings().authorizationStatus
     async let identifiers = UNUserNotificationCenter.current().pendingNotificationRequests().map(\.identifier)
-    switch await status {
-    case .authorized,
-         .provisional:
-      return await identifiers.contains(Self.requestIdentifier)
-    default:
-      return false
-    }
+    guard await status == .authorized else { return false }
+    return await identifiers.contains(Self.requestIdentifier)
   }
 
   func cancel() {
     center.removePendingNotificationRequests(withIdentifiers: [Self.requestIdentifier])
   }
 
-  nonisolated private static let requestIdentifier = "break-reminder"
+  private static let requestIdentifier = "break-reminder"
 
   private let center = UNUserNotificationCenter.current()
 
@@ -72,12 +67,8 @@ final class BreakReminderNotificationCenter: NSObject, BreakReminderNotification
 extension BreakReminderNotificationCenter: UNUserNotificationCenterDelegate {
   nonisolated func userNotificationCenter(
     _: UNUserNotificationCenter,
-    willPresent notification: UNNotification,
+    willPresent _: UNNotification,
   ) async -> UNNotificationPresentationOptions {
-    if notification.request.identifier == Self.requestIdentifier {
-      [.banner, .list, .sound]
-    } else {
-      []
-    }
+    [.banner, .list, .sound]
   }
 }

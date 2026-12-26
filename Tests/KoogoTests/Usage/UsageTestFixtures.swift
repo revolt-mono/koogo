@@ -9,11 +9,8 @@ enum UsageFixture {
   static let timestampText = timestamp.formatted(.iso8601)
 
   static let calendar: Calendar = {
-    guard let utc = TimeZone(secondsFromGMT: 0) else {
-      preconditionFailure("UTC time zone must exist")
-    }
     var calendar = Calendar(identifier: .gregorian)
-    calendar.timeZone = utc
+    calendar.timeZone = .gmt
     return calendar
   }()
 }
@@ -76,14 +73,6 @@ struct UsageTestWorkspace {
     let writer = try FileHandle(forWritingTo: url)
     try writer.seekToEnd()
     return writer
-  }
-
-  func append(_ text: String, to url: URL) throws {
-    let handle = try FileHandle(forWritingTo: url)
-    defer { try? handle.close() }
-    try handle.seekToEnd()
-    try handle.write(contentsOf: Data(text.utf8))
-    try FileManager.default.setAttributes([.modificationDate: UsageFixture.timestamp], ofItemAtPath: url.path)
   }
 
   func makePipeline() -> UsagePipeline {

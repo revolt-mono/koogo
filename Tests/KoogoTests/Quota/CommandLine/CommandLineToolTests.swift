@@ -10,7 +10,6 @@ struct CommandLineToolTests {
     let executable = try TestExecutable.make(
       in: root,
       script: """
-        #!/bin/sh
         printf '%s|%s|%s|%s\\n' "$(/usr/bin/env | /usr/bin/cut -d= -f1 | /usr/bin/xargs)" "$USER" "$PATH" "$(pwd -P)"
         """,
     )
@@ -37,7 +36,6 @@ struct CommandLineToolTests {
     let executable = try TestExecutable.make(
       in: root,
       script: """
-        #!/bin/sh
         trap '' TERM
         sleep 0.2
         printf 'reply\\n'

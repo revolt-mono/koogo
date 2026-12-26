@@ -4,7 +4,6 @@ extension ActivitySample {
   static func stub(
     cpu: Double = 0.3,
     gpu: Double? = 0.5,
-    draw: Double? = 10,
   ) -> Self {
     let busy = UInt32((cpu * 100).rounded())
     return ActivitySample(
@@ -13,10 +12,10 @@ extension ActivitySample {
         from: CPUTicks(user: 0, system: 0, idle: 0),
         to: CPUTicks(user: busy, system: 0, idle: 100 - busy),
       ),
-      cores: .hybrid(performance: 8, efficiency: 4),
+      cores: 12,
       memory: MemoryUsage(total: 64 << 30, app: 32 << 30, wired: 0, compressed: 0),
       gpu: gpu.map { GPULoad(name: "Test GPU", utilization: $0, renderer: $0, tiler: 0) },
-      battery: draw.flatMap { BatteryState.stub(draw: $0) },
+      battery: .stub(),
       processes: [],
     )
   }

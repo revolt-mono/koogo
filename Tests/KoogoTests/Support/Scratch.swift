@@ -6,9 +6,6 @@ final class Scratch {
     for directory in directories {
       try? FileManager.default.removeItem(at: directory)
     }
-    for suiteName in defaultsSuiteNames {
-      UserDefaults.standard.removePersistentDomain(forName: suiteName)
-    }
   }
 
   func makeTemporaryDirectory() throws -> URL {
@@ -20,12 +17,15 @@ final class Scratch {
   }
 
   func makeIsolatedDefaults() throws -> UserDefaults {
-    let suiteName = "KoogoTests.\(UUID().uuidString)"
-    let defaults = try #require(UserDefaults(suiteName: suiteName))
-    defaultsSuiteNames.append(suiteName)
-    return defaults
+    let suitePath = try makeTemporaryDirectory().appending(path: "Defaults").path
+    return try #require(UserDefaults(suiteName: suitePath))
   }
 
   private var directories = [URL]()
-  private var defaultsSuiteNames = [String]()
+}
+
+extension UserDefaults {
+  func setPropertyList(_ propertyList: Any, forKey key: String) throws {
+    set(try PropertyListSerialization.data(fromPropertyList: propertyList, format: .binary, options: 0), forKey: key)
+  }
 }

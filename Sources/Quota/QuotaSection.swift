@@ -113,7 +113,7 @@ private struct QuotaDeadlineLabel: View {
       Text(deadline.quotaResetText(at: timeline.date))
     }
     .foregroundStyle(.secondary)
-    .tooltip(deadline.formatted(.display(date: .complete, time: .shortened)))
+    .tooltip(deadline.formatted(.displayMoment))
   }
 }
 

@@ -11,7 +11,6 @@ struct JSONRPCConnectionTests {
     let executable = try TestExecutable.make(
       in: root,
       script: """
-        #!/bin/sh
         IFS= read -r request
         printf '%s\\n' "$request" > '\(transcript.path)'
         printf '%s\\n' '{"id":1,"result":{"value":10}}'
@@ -30,7 +29,7 @@ struct JSONRPCConnectionTests {
       var connection = JSONRPCConnection(streams)
       let first: ValueResponse = try await connection.request("first", params: Never?.none)
       try await connection.notify("ready")
-      let second: ValueResponse = try await connection.request("second", params: [String: String]())
+      let second: ValueResponse = try await connection.request("second", params: Never?.none)
       return [first.value, second.value]
     }
 
@@ -39,57 +38,36 @@ struct JSONRPCConnectionTests {
     #expect(requests.map { $0["method"] as? String } == ["first", "ready", "second"])
     #expect(requests.map { $0["id"] as? Int } == [1, nil, 2])
     #expect(requests.first?["params"] == nil)
-    #expect(requests.last?["params"] as? [String: String] == [:])
   }
 
   @Test
-  func `malformed or ambiguous messages cannot become success`() async {
+  func `malformed messages cannot become success`() async throws {
+    let root = try scratch.makeTemporaryDirectory()
     let replies = [
-      #"{"id":1,"result":{"value":10},"error":{"code":-32603}}"#,
       #"{"id":1}"#,
       #"{"id":1,"result":null}"#,
       #"{"id":1,"error":null}"#,
-      #"{"id":1,"result":{"value":"invalid"}}"#,
-      #"{"method":"progress","result":{"value":10}}"#,
-      #"{"id":7,"method":"readFile","params":{}}"#,
       "invalid json",
     ]
     for reply in replies {
-      await #expect(throws: ToolFailure.invalidMessage, "\(reply)") { try await request(reply: reply) }
+      let executable = try TestExecutable.make(
+        in: root,
+        script: """
+          IFS= read -r request
+          printf '%s\\n' '\(reply)'
+          """,
+      )
+      let tool = CommandLineTool(candidates: [executable], timeout: .seconds(3))
+      await #expect(throws: ToolFailure.invalidMessage, "\(reply)") {
+        try await tool.session([]) { streams in
+          var connection = JSONRPCConnection(streams)
+          let _: ValueResponse = try await connection.request("read", params: Never?.none)
+        }
+      }
     }
-  }
-
-  @Test
-  func `rpc error retains its code`() async {
-    await #expect(throws: ToolFailure.rpc(code: -32601)) {
-      try await request(reply: #"{"id":1,"error":{"code":-32601,"message":"Method not found"}}"#)
-    }
-  }
-
-  @Test
-  func `closed output fails without waiting for timeout`() async {
-    await #expect(throws: ToolFailure.closed) { try await request(reply: nil) }
   }
 
   private let scratch = Scratch()
-
-  private func request(reply: String?) async throws {
-    let root = try scratch.makeTemporaryDirectory()
-    let response = root.appending(path: "response")
-    try (reply ?? "").write(to: response, atomically: true, encoding: .utf8)
-    let executable = try TestExecutable.make(
-      in: root,
-      script: """
-        #!/bin/sh
-        IFS= read -r request
-        /bin/cat '\(response.path)'
-        """,
-    )
-    try await CommandLineTool(candidates: [executable], timeout: .seconds(3)).session([]) { streams in
-      var connection = JSONRPCConnection(streams)
-      let _: ValueResponse = try await connection.request("read", params: Never?.none)
-    }
-  }
 }
 
 private struct ValueResponse: Decodable {

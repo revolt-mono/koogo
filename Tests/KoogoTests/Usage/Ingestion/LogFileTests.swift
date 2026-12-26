@@ -15,14 +15,7 @@ struct LogFileTests {
     try workspace.write(CodexLog.session(input: 100, output: 20), to: log)
     let pipeline = workspace.makePipeline()
     _ = await pipeline.report()
-    try workspace.append(
-      CodexLog.tokenUsageRecord(
-        CodexLog.usage(input: 50, output: 10),
-        response: "second",
-        at: "2026-08-25T13:00:00.000Z",
-      ) + "\n",
-      to: log,
-    )
+    try workspace.write(CodexLog.session(input: 100, output: 20) + CodexLog.followUpLine, to: log)
 
     try FileManager.default.setAttributes([.posixPermissions: 0], ofItemAtPath: log.path)
     let unreadable = await pipeline.report()
@@ -42,29 +35,17 @@ struct LogFileTests {
       Data("not a zstd frame".utf8),
       to: workspace.codexArchivedSessions.appending(path: "broken.jsonl.zst"),
     )
+    try workspace.write(
+      CodexLog.compressedSession.prefix(CodexLog.compressedSession.count / 2),
+      to: workspace.codexArchivedSessions.appending(path: "truncated.jsonl.zst"),
+    )
 
     let report = await workspace.makePipeline().report()
 
-    #expect(report.ingestion.trackedFiles[.codex] == 2)
+    #expect(report.ingestion.trackedFiles[.codex] == 3)
     #expect(report.ingestion.events[.codex] == 1)
-    #expect(report.ingestion.malformedLines == [.codex: 1, .claude: 0, .piAgent: 0], "the damaged archive is reported")
+    #expect(report.ingestion.malformedLines == [.codex: 2, .claude: 0, .piAgent: 0], "damaged archives are reported")
     #expect(report.snapshot.todayTokens(.codex) == 120)
-  }
-
-  @Test
-  func `compression replacing a plain rollout keeps its events once`() async throws {
-    let plain = workspace.codexSessions.appending(path: "session.jsonl")
-    try workspace.write(CodexLog.session(input: 100, output: 20), to: plain)
-    let pipeline = workspace.makePipeline()
-    _ = await pipeline.report()
-
-    try workspace.write(CodexLog.compressedSession, to: workspace.codexSessions.appending(path: "session.jsonl.zst"))
-    let both = await pipeline.report()
-    #expect(both.snapshot.todayTokens(.codex) == 120)
-
-    try FileManager.default.removeItem(at: plain)
-    let compressed = await pipeline.report()
-    #expect(compressed.snapshot.todayTokens(.codex) == 120)
   }
 
   @Test

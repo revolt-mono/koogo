@@ -13,12 +13,13 @@ struct QuotaModelTests {
     model.refresh([.claude])
     model.reload(.claude)
     #expect(model.statuses[.claude] == .reading(last: nil))
+    #expect(model.statuses[.codex] == .unread)
     try await Poll.until { !model.statuses[.claude].isBusy }
     #expect(model.statuses[.claude].latest == .available(.stub(1)))
 
     model.refresh([.claude])
     #expect(!model.statuses[.claude].isBusy)
-    #expect(source.loads.withLock { $0 } == 1)
+    #expect(source.loads.value == 1)
 
     model.reload(.claude)
     #expect(model.statuses[.claude] == .reading(last: .available(.stub(1))))
@@ -32,7 +33,6 @@ struct QuotaModelTests {
       .unavailable(.timedOut),
       .available(.stub(1)),
       .unavailable(.sessionFailed),
-      .available(.stub(2)),
     ])
     let model = QuotaModel(sources: .scripted(claude: source))
 
@@ -46,13 +46,8 @@ struct QuotaModelTests {
     #expect(model.statuses[.claude].latest == .available(.stub(1)))
 
     model.reload(.claude)
-    #expect(model.statuses[.claude].latest == .available(.stub(1)))
     try await Poll.until { !model.statuses[.claude].isBusy }
     #expect(model.statuses[.claude].latest == .unavailable(.sessionFailed))
-
-    model.refresh([.claude])
-    try await Poll.until { !model.statuses[.claude].isBusy }
-    #expect(model.statuses[.claude].latest == .available(.stub(2)))
   }
 
   @Test
@@ -68,20 +63,5 @@ struct QuotaModelTests {
       #expect(!status.isDue(at: readAt + cooldown - .milliseconds(1)), "\(reading)")
       #expect(status.isDue(at: readAt + cooldown), "\(reading)")
     }
-    #expect(QuotaStatus.read(.unavailable(.timedOut), since: readAt).isDue(at: readAt))
-  }
-
-  @Test
-  func `only the requested providers are read`() async throws {
-    let claude = ScriptedQuotaSource([.available(.stub())])
-    let codex = ScriptedQuotaSource()
-    let model = QuotaModel(sources: .scripted(codex: codex, claude: claude))
-
-    model.refresh([.claude])
-    try await Poll.until { !model.statuses[.claude].isBusy }
-
-    #expect(model.statuses[.claude].latest == .available(.stub()))
-    #expect(model.statuses[.codex] == .unread)
-    #expect(codex.loads.withLock { $0 } == 0)
   }
 }

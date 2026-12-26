@@ -1,11 +1,9 @@
 import AppKit
+import ProcessKit
 
 struct AppIdentity: Sendable {
   init(executablePath: String) {
-    let components = (executablePath as NSString).pathComponents
-    iconPath =
-      components.lastIndex { $0.hasSuffix(".app") }
-        .map { NSString.path(withComponents: Array(components[...$0])) } ?? executablePath
+    iconPath = AppBundle.path(containing: executablePath) ?? executablePath
     name = ((iconPath as NSString).lastPathComponent as NSString).deletingPathExtension
   }
 

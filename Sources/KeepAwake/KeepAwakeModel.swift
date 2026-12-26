@@ -34,11 +34,7 @@ package final class KeepAwakeModel {
 
   private func hold(_ isHeld: Bool) {
     withMutation(keyPath: \.isEnabled) {
-      if !isHeld {
-        assertion = nil
-      } else if assertion == nil {
-        assertion = DisplaySleepAssertion()
-      }
+      assertion = isHeld ? DisplaySleepAssertion() : nil
     }
   }
 }

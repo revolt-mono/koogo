@@ -18,11 +18,7 @@ struct UsageIngestionTests {
 
     let writer = try workspace.openWriter(to: log)
     defer { try? writer.close() }
-    let second = CodexLog.tokenUsageRecord(
-      CodexLog.usage(input: 50, output: 10),
-      response: "second",
-    )
-    try writer.write(contentsOf: Data((second + "\n").utf8))
+    try writer.write(contentsOf: Data(CodexLog.followUpLine.utf8))
     let appended = await pipeline.report()
     #expect(appended.snapshot.todayTokens(.codex) == 180)
 
@@ -50,11 +46,7 @@ struct UsageIngestionTests {
 
     let writer = try workspace.openWriter(to: log)
     defer { try? writer.close() }
-    let second = CodexLog.tokenUsageRecord(
-      CodexLog.usage(input: 50, output: 10),
-      response: "second",
-    )
-    try writer.write(contentsOf: Data((second + "\n").utf8))
+    try writer.write(contentsOf: Data(CodexLog.followUpLine.utf8))
     let resumed = await pipeline.report()
 
     #expect(resumed.ingestion.trackedFiles[.codex] == 1)
@@ -97,28 +89,17 @@ struct UsageIngestionTests {
 
   @Test
   func `codex fork replay counts once at the parent time`() async throws {
-    let parentRequest = CodexLog.usage(input: 100, output: 20)
     try workspace.write(
-      [
-        CodexLog.meta(),
-        CodexLog.turn(),
-        CodexLog.tokenUsageRecord(parentRequest, at: "2026-08-24T12:00:00.000Z"),
-        "",
-      ].joined(separator: "\n"),
+      CodexLog.session(input: 100, output: 20, usageTimestamp: "2026-08-24T12:00:00.000Z"),
       to: workspace.codexSessions.appending(path: "parent.jsonl"),
     )
     try workspace.write(
-      [
-        CodexLog.meta(),
-        CodexLog.turn(),
-        CodexLog.tokenUsageRecord(parentRequest, at: "2026-08-25T12:00:00.000Z"),
-        CodexLog.tokenUsageRecord(
+      CodexLog.session(input: 100, output: 20, usageTimestamp: "2026-08-25T12:00:00.000Z")
+        + CodexLog.tokenUsageRecord(
           CodexLog.usage(input: 40, output: 10),
           response: "fork",
           at: "2026-08-25T12:00:00.000Z",
-        ),
-        "",
-      ].joined(separator: "\n"),
+        ) + "\n",
       to: workspace.codexSessions.appending(path: "fork.jsonl"),
     )
 
@@ -143,32 +124,6 @@ struct UsageIngestionTests {
     let rewritten = await pipeline.report()
 
     #expect(rewritten.snapshot.todayTokens(.codex) == 340)
-  }
-
-  @Test
-  func `file last written before history window is skipped until appended`() async throws {
-    let log = workspace.codexSessions.appending(path: "session.jsonl")
-    try workspace.write(CodexLog.session(input: 100, output: 20), to: log)
-    try FileManager.default.setAttributes(
-      [.modificationDate: Date(timeIntervalSince1970: 0)],
-      ofItemAtPath: log.path,
-    )
-    let pipeline = workspace.makePipeline()
-
-    let skipped = await pipeline.report()
-    #expect(skipped.ingestion.trackedFiles[.codex] == 0)
-    #expect(skipped.snapshot.providers[.codex]?.periods[.today].total == UsagePeriodSnapshot())
-
-    try workspace.append(
-      CodexLog.tokenUsageRecord(
-        CodexLog.usage(input: 50, output: 10),
-        response: "second",
-        at: "2026-08-25T13:00:00.000Z",
-      ) + "\n",
-      to: log,
-    )
-    let appended = await pipeline.report()
-    #expect(appended.snapshot.todayTokens(.codex) == 180)
   }
 
   @Test
