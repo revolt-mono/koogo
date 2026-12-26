@@ -3,7 +3,7 @@ import SwiftUI
 
 struct CodexQuotaResetView: View {
   var body: some View {
-    PanelDisclosure { _ in
+    PanelDisclosure(onDismiss: quota.dismissCodexResets) { _ in
       HStack(spacing: 6 * panelScale) {
         if let credits = quota.codexResetCredits {
           Text("\(credits.availableCount) banked \(credits.availableCount == 1 ? "reset" : "resets")")
@@ -70,7 +70,6 @@ private struct CodexQuotaResetDetail: View {
       }
     }
     .transaction { $0.animation = nil }
-    .onDisappear(perform: quota.dismissCodexResets)
   }
 
   @Environment(\.panelScale) private var panelScale

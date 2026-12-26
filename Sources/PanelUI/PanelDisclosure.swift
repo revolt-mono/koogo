@@ -21,9 +21,11 @@ extension NSEvent {
 
 package struct PanelDisclosure<Label: View, Content: View>: View {
   package init(
+    onDismiss: @escaping () -> Void = { },
     @ContentBuilder label: @escaping (Bool) -> Label,
     @ContentBuilder content: @escaping () -> Content,
   ) {
+    self.onDismiss = onDismiss
     self.label = label
     self.content = content
   }
@@ -60,6 +62,12 @@ package struct PanelDisclosure<Label: View, Content: View>: View {
         .fixedSize(horizontal: false, vertical: true)
         .padding(PanelLayout.popoverInset * panelScale)
         .frame(width: popoverWidth, alignment: .leading)
+        .onDisappear {
+          // a popover reopened during the closing animation appears before the old content disappears.
+          if !isPresented {
+            onDismiss()
+          }
+        }
     }
     .onScrollVisibilityChange(threshold: 0.1) { isVisible in
       if !isVisible {
@@ -78,6 +86,7 @@ package struct PanelDisclosure<Label: View, Content: View>: View {
   @State private var triggerView = NSView()
   @State private var cardSide = HorizontalEdge.trailing
 
+  private let onDismiss: () -> Void
   private let label: (Bool) -> Label
   private let content: () -> Content
 
