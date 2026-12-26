@@ -72,8 +72,16 @@ struct MountedDiskImages: Sendable {
 
   @concurrent
   func eject() async throws {
+    var firstFailure: any Error?
     for diskImage in values {
-      try NSWorkspace.shared.unmountAndEjectDevice(at: diskImage.mountURL)
+      do {
+        try NSWorkspace.shared.unmountAndEjectDevice(at: diskImage.mountURL)
+      } catch {
+        firstFailure = firstFailure ?? error
+      }
+    }
+    if let firstFailure {
+      throw firstFailure
     }
   }
 
