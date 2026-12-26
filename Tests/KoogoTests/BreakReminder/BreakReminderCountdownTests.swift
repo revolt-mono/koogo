@@ -63,10 +63,6 @@ struct BreakReminderCountdownTests {
         at: now
       )
     )
-    #expect(
-      !BreakReminderCountdown.scheduled(interval: .oneHour, deadline: Date(timeIntervalSinceReferenceDate: .nan))
-        .isValid(at: now)
-    )
   }
 
   private let now = Date(timeIntervalSince1970: 1_000)

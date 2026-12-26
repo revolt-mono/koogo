@@ -61,7 +61,6 @@ private struct ProviderReorderDrop: DropDelegate {
   }
 
   func performDrop(info _: DropInfo) -> Bool {
-    dragged = nil
-    return true
+    true
   }
 }

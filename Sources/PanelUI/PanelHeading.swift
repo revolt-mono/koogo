@@ -1,7 +1,7 @@
 import SwiftUI
 
 package struct PanelHeading: View {
-  package init(_ title: String, image: Image, detail: String? = nil) {
+  package init(_ title: String, image: Image, detail: String?) {
     self.title = title
     self.image = image
     self.detail = detail

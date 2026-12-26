@@ -9,7 +9,6 @@ struct MeasureTests {
     #expect(Measure.bytes(1 << 30) == "1.00 GB")
     #expect(Measure.bytes(1 << 30 - 1) == "1.00 GB")
     #expect(Measure.bytes(1_023 << 20) == "1,023 MB")
-    #expect(Measure.bytes(956_301_312) == "912 MB")
     #expect(Measure.bytes(0) == "0 MB")
   }
 

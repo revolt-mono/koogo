@@ -10,9 +10,7 @@ struct EventTapTests {
     let tap = EventTap()
     nonisolated(unsafe) let proxy = try #require(OpaquePointer(bitPattern: 1))
     nonisolated(unsafe) let userInfo = Unmanaged.passUnretained(tap).toOpaque()
-    nonisolated(unsafe) let event = try #require(
-      CGEvent(scrollWheelEvent2Source: nil, units: .line, wheelCount: 1, wheel1: 1, wheel2: 0, wheel3: 0)
-    )
+    nonisolated(unsafe) let event = try CGEvent.wheel(verticalDelta: 1)
 
     let delivered = await Task.detached {
       EventTap.callback(proxy, .scrollWheel, event, userInfo)?

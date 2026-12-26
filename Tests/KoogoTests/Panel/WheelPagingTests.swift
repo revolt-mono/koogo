@@ -23,20 +23,13 @@ struct WheelPagingTests {
   private func scrollEvent(
     horizontal: Int32 = 0,
     vertical: Int32 = 0,
-    phase: NSEvent.Phase = [],
+    phase: CGScrollPhase? = nil,
     units: CGScrollEventUnit = .line,
   ) throws -> NSEvent {
-    let event = try #require(
-      CGEvent(
-        scrollWheelEvent2Source: nil,
-        units: units,
-        wheelCount: 2,
-        wheel1: vertical,
-        wheel2: horizontal,
-        wheel3: 0,
-      )
-    )
-    event.setIntegerValueField(.scrollWheelEventScrollPhase, value: Int64(phase.rawValue))
+    let event = try CGEvent.wheel(verticalDelta: vertical, horizontalDelta: horizontal, units: units)
+    if let phase {
+      event.setIntegerValueField(.scrollWheelEventScrollPhase, value: Int64(phase.rawValue))
+    }
     return try #require(NSEvent(cgEvent: event))
   }
 }

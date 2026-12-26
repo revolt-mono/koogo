@@ -1,4 +1,3 @@
-import Foundation
 import KoogoCore
 import Testing
 
@@ -38,13 +37,10 @@ struct ProviderPreferencesTests {
   }
 
   @Test
-  func `repeated stored providers keep their first slot`() throws {
+  func `provider missing from the stored order is appended last`() throws {
     let defaults = try scratch.makeIsolatedDefaults()
-    let stored: [String: Any] = ["order": ["piAgent", "codex", "piAgent"], "usageDisabled": [String]()]
-    defaults.set(
-      try PropertyListSerialization.data(fromPropertyList: stored, format: .binary, options: 0),
-      forKey: "provider-preferences",
-    )
+    let stored: [String: Any] = ["order": ["piAgent", "codex"], "usageDisabled": [String]()]
+    try defaults.setPropertyList(stored, forKey: "provider-preferences")
 
     let preferences = ProviderPreferences(defaults: defaults)
 

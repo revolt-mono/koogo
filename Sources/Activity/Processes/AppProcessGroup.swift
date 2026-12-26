@@ -10,10 +10,6 @@ struct AppProcessMember: Sendable {
   let footprint: UInt64
   let cpu: Double
   let gpu: Double
-
-  var pid: pid_t {
-    identity.pid
-  }
 }
 
 struct AppProcessGroup: Identifiable, Sendable {
@@ -44,13 +40,7 @@ struct AppProcessGroup: Identifiable, Sendable {
       .map { responsiblePID, members in
         (id: responsiblePID, members: members, footprint: members.reduce(0) { $0 + $1.footprint })
       }
-      .sorted { lhs, rhs in
-        if lhs.footprint == rhs.footprint {
-          lhs.id < rhs.id
-        } else {
-          lhs.footprint > rhs.footprint
-        }
-      }
+      .sorted { ($0.footprint, $1.id) > ($1.footprint, $0.id) }
       .prefix(20)
       .map { group in
         let leader =
@@ -70,19 +60,13 @@ struct AppProcessGroup: Identifiable, Sendable {
       do {
         try LibProc.forceKill(member.identity)
       } catch {
-        Logger.activity.error("force terminate failed pid=\(member.pid): \(error, privacy: .public)")
+        Logger.activity.error("force terminate failed pid=\(member.identity.pid): \(error, privacy: .public)")
       }
     }
   }
 
   private static func nested(_ records: [ProcessRecord], interval: ScanInterval) -> [AppProcessMember] {
-    let ordered = records.sorted { lhs, rhs in
-      if lhs.footprint == rhs.footprint {
-        lhs.pid < rhs.pid
-      } else {
-        lhs.footprint > rhs.footprint
-      }
-    }
+    let ordered = records.sorted { ($0.footprint, $1.pid) > ($1.footprint, $0.pid) }
     let children = Dictionary(grouping: ordered, by: \.parentPID)
     let pids = Set(ordered.map(\.pid))
     var members = [AppProcessMember]()
@@ -120,7 +104,7 @@ private struct ScanInterval {
 
   func load(of record: ProcessRecord, _ time: KeyPath<ProcessRecord, Duration>) -> Double {
     let before = record.launched >= start ? .zero : earlier[record.pid]?[keyPath: time]
-    guard elapsed > .zero, let before, record[keyPath: time] >= before else { return 0 }
+    guard let before, record[keyPath: time] >= before else { return 0 }
     return (record[keyPath: time] - before) / elapsed
   }
 

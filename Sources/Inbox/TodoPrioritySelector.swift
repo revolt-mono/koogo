@@ -29,10 +29,7 @@ struct TodoPrioritySelector: View {
     }
     .coordinateSpace(.named(Self.row))
     .simultaneousGesture(scrub)
-    .onKeyPress(
-      keys: [.leftArrow, .rightArrow, .upArrow, .downArrow, .home, .end],
-      action: didPressKey,
-    )
+    .onKeyPress(action: didPressKey)
     .accessibilityElement(children: .contain)
     .accessibilityLabel("Priority")
   }

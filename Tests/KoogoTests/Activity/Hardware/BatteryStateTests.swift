@@ -45,7 +45,7 @@ struct BatteryStateTests {
   }
 
   @Test
-  func `a fresh cell caps health and intel capacities sit at the top level`() throws {
+  func `a fresh cell caps health and macos 26 capacities sit at the top level`() throws {
     var properties = BatteryState.stubProperties()
     properties["BatteryData"] = ["CycleCount": 212]
     properties["AppleRawMaxCapacity"] = 6_311

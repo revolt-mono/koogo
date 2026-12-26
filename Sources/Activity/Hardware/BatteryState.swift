@@ -1,7 +1,7 @@
 import IOKit
 
 struct BatteryState: Sendable {
-  /// capacity fields are nested on apple silicon and top-level on intel.
+  /// capacity fields are top-level on macos 26 and nested on macos 27.
   init?(properties: [String: Any]) {
     let batteryData = properties["BatteryData"] as? [String: Any] ?? [:]
     guard

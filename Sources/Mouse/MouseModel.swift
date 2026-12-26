@@ -15,7 +15,7 @@ package final class MouseModel {
             NSWorkspace.shared.urlForApplication(withBundleIdentifier: $0) != nil
           }
         )
-    isTrusted = AccessibilityPermission.isTrusted
+    isTrusted = AXIsProcessTrusted()
   }
 
   package func start() {

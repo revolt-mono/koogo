@@ -157,33 +157,13 @@ extension InputRules {
   }
 }
 
-extension CGEvent {
-  fileprivate static func wheel(verticalDelta: Int32 = 0, horizontalDelta: Int32 = 0) throws -> CGEvent {
-    let event = try #require(
-      CGEvent(
-        scrollWheelEvent2Source: nil,
-        units: .line,
-        wheelCount: horizontalDelta == 0 ? 1 : 2,
-        wheel1: verticalDelta,
-        wheel2: horizontalDelta,
-        wheel3: 0,
-      )
-    )
-    // new events inherit the modifiers held on the keyboard.
-    event.flags = []
-    return event
-  }
-}
-
 private enum AllocationCounter {
   static func count(_ body: () -> Void) -> Int {
     guard let symbol = dlsym(UnsafeMutableRawPointer(bitPattern: -2), "malloc_logger") else {
       preconditionFailure("libmalloc exports malloc_logger")
     }
     let logger = symbol.assumingMemoryBound(to: MallocLogger?.self)
-    let previous = logger.pointee
     countedThread = pthread_self()
-    allocationCount.store(0, ordering: .relaxed)
     logger.pointee = { type, _, _, _, _, _ in
       guard
         type & AllocationCounter.mallocLogTypeAllocate != 0,
@@ -195,7 +175,6 @@ private enum AllocationCounter {
       AllocationCounter.allocationCount.add(1, ordering: .relaxed)
     }
     body()
-    logger.pointee = previous
     return allocationCount.load(ordering: .relaxed)
   }
 

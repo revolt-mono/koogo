@@ -19,12 +19,11 @@ struct SystemReportTests {
       to: workspace.codexSessions.appending(path: "session.jsonl"),
     )
 
-    let missingExecutables = QuotaSources.missingExecutables
     let data = try await SystemReport.generate(
       pipeline: workspace.makePipeline(),
       quotaSources: QuotaSources(
         codex: CodexQuotaSource(executable: try quotaWorkspace.makeAppServer()),
-        claude: missingExecutables.claude,
+        claude: QuotaSources.missingExecutables.claude,
       ),
       at: UsageFixture.timestamp,
     )

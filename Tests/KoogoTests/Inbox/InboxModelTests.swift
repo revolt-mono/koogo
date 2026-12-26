@@ -34,10 +34,7 @@ struct InboxModelTests {
     broken["id"] = UUID().uuidString
     broken["text"] = " \n "
     items.append(broken)
-    defaults.set(
-      try PropertyListSerialization.data(fromPropertyList: items, format: .binary, options: 0),
-      forKey: "inbox-todo-items",
-    )
+    try defaults.setPropertyList(items, forKey: "inbox-todo-items")
 
     #expect(InboxModel(defaults: defaults).todos == model.todos)
   }
