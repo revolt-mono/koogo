@@ -1,13 +1,27 @@
 import CoreGraphics
 import IOKit.ps
 
+enum DisplayBoostObstacle {
+  case noExternalDisplay
+  case noExternalPower
+  case idle
+}
+
 struct DisplayUse {
   let isOnExternalPower: Bool
   let hasLitExternalDisplay: Bool
   let idleTime: Duration
 
-  var needsBoost: Bool {
-    isOnExternalPower && hasLitExternalDisplay && idleTime < .seconds(10 * 60)
+  var obstacle: DisplayBoostObstacle? {
+    if !hasLitExternalDisplay {
+      .noExternalDisplay
+    } else if !isOnExternalPower {
+      .noExternalPower
+    } else if idleTime >= .seconds(10 * 60) {
+      .idle
+    } else {
+      nil
+    }
   }
 
   static func current() -> DisplayUse {

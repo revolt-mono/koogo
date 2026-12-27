@@ -6,25 +6,25 @@ struct DisplayUseTests {
   @Test(arguments: [
     (
       DisplayUse(isOnExternalPower: true, hasLitExternalDisplay: true, idleTime: .seconds(599)),
-      true,
+      nil,
     ),
     (
       DisplayUse(isOnExternalPower: true, hasLitExternalDisplay: true, idleTime: .seconds(600)),
-      false,
+      .idle,
     ),
     (
       DisplayUse(isOnExternalPower: false, hasLitExternalDisplay: true, idleTime: .zero),
-      false,
+      .noExternalPower,
     ),
     (
       DisplayUse(isOnExternalPower: true, hasLitExternalDisplay: false, idleTime: .zero),
-      false,
+      .noExternalDisplay,
     ),
-  ])
+  ] as [(DisplayUse, DisplayBoostObstacle?)])
   func `the gpu is kept active only for a lit external display in use on external power`(
     use: DisplayUse,
-    needsBoost: Bool,
+    obstacle: DisplayBoostObstacle?,
   ) {
-    #expect(use.needsBoost == needsBoost)
+    #expect(use.obstacle == obstacle)
   }
 }

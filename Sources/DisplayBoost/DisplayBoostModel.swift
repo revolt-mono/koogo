@@ -11,6 +11,14 @@ package final class DisplayBoostModel {
     isEnabled = defaults.bool(forKey: Self.key)
   }
 
+  package var isRunning: Bool {
+    if case .running = phase {
+      true
+    } else {
+      false
+    }
+  }
+
   package func start() {
     updateMonitoring()
   }
@@ -22,21 +30,40 @@ package final class DisplayBoostModel {
     }
   }
 
+  var obstacle: DisplayBoostObstacle? {
+    if case .waiting(let obstacle) = phase {
+      obstacle
+    } else {
+      nil
+    }
+  }
+
+  private enum Phase {
+    case off
+    case waiting(DisplayBoostObstacle)
+    case running(Task<Void, Never>)
+  }
+
   private static let key = "display-boost"
 
   private let defaults: UserDefaults
   @ObservationIgnored private var monitoring: Task<Void, Never>?
 
+  private var phase = Phase.off {
+    didSet {
+      if case .running(let workload) = oldValue {
+        workload.cancel()
+      }
+    }
+  }
+
   private func monitor() async {
-    var workload: Task<Void, Never>?
-    defer { workload?.cancel() }
     while !Task.isCancelled {
-      if DisplayUse.current().needsBoost {
+      if let obstacle = DisplayUse.current().obstacle {
+        phase = .waiting(obstacle)
+      } else if !isRunning {
         // a 120 hz display reaches its full rate only with jobs submitted at background priority.
-        workload = workload ?? Task(priority: .background) { await runWorkload() }
-      } else {
-        workload?.cancel()
-        workload = nil
+        phase = .running(Task(priority: .background) { await runWorkload() })
       }
       try? await Task.sleep(for: .seconds(10))
     }
@@ -58,6 +85,11 @@ package final class DisplayBoostModel {
 
   private func updateMonitoring() {
     monitoring?.cancel()
-    monitoring = isEnabled ? Task { await monitor() } : nil
+    if isEnabled {
+      monitoring = Task { await monitor() }
+    } else {
+      monitoring = nil
+      phase = .off
+    }
   }
 }

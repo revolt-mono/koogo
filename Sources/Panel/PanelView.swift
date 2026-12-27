@@ -1,5 +1,6 @@
 import AppKit
 import BreakReminder
+import DisplayBoost
 import PanelUI
 import QuickActions
 import SwiftUI
@@ -57,7 +58,11 @@ private struct PanelToolbar: View {
     HStack(spacing: 8 * panelScale) {
       BreakReminderControl()
 
-      Spacer()
+      if displayBoost.isRunning {
+        DisplayBoostIndicator()
+      }
+
+      Spacer(minLength: 0)
 
       if updateModel.isUpdateAvailable {
         UpdateAvailableButton()
@@ -80,8 +85,10 @@ private struct PanelToolbar: View {
       .glassEffect(.regular.interactive(), in: .capsule)
     }
     .motionAnimation(.smooth(duration: 0.25), value: updateModel.isUpdateAvailable)
+    .motionAnimation(.smooth(duration: 0.25), value: displayBoost.isRunning)
   }
 
   @Environment(\.panelScale) private var panelScale
+  @Environment(DisplayBoostModel.self) private var displayBoost
   @Environment(UpdateModel.self) private var updateModel
 }

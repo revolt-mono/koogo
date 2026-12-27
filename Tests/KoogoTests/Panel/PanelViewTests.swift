@@ -1,4 +1,5 @@
 import AppKit
+import DisplayBoost
 import Inbox
 import KoogoCore
 import PanelUI
@@ -39,6 +40,7 @@ struct PanelViewTests {
       .environment(activity)
       .environment(reminder)
       .environment(InboxModel(defaults: defaults))
+      .environment(DisplayBoostModel(defaults: defaults))
       .environment(UpdateModel())
     let host = NSHostingController(rootView: panel)
     expectOpeningAtFinalHeight(host)
