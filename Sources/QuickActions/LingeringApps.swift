@@ -2,26 +2,32 @@ import Foundation
 import ProcessKit
 
 struct LingeringApp: Sendable {
-  init?(serialNumber: CFTypeRef, name: String, processes: [RemainingProcess]) {
-    guard
-      !processes.isEmpty,
-      !processes.contains(where: { $0.identity.pid == ProcessInfo.processInfo.processIdentifier })
-    else { return nil }
-    self.serialNumber = serialNumber
-    self.name = name
-    self.processes = processes
-  }
-
-  struct RemainingProcess: Sendable {
-    let identity: ProcessIdentity
-    let name: String
-  }
-
   let name: String
-  let processes: [RemainingProcess]
+  let remnantNames: [String]
 
-  /// launch services serial number, an immutable cf object.
-  fileprivate nonisolated(unsafe) let serialNumber: CFTypeRef
+  fileprivate static func load(_ app: LaunchServicesApp) async throws -> LingeringApp? {
+    let remnants = try await AppRemnants.load(of: app)
+    guard let name = app.name, !remnants.isEmpty else { return nil }
+    let processNames = remnants.pids.compactMap(LibProc.executablePath).map { ($0 as NSString).lastPathComponent }
+    return LingeringApp(
+      name: name,
+      remnantNames: Set(processNames).sorted() + remnants.jobs.map(\.label),
+      app: app,
+    )
+  }
+
+  fileprivate func forceTerminate() async throws {
+    let deadline = ContinuousClock.now + .seconds(2)
+    var remnants = try await AppRemnants.load(of: app)
+    while !remnants.isEmpty {
+      guard ContinuousClock.now < deadline else { throw LingeringApps.Failure.termination(self) }
+      try await remnants.forceTerminate()
+      try await Task.sleep(for: .milliseconds(20))
+      remnants = try await AppRemnants.load(of: app, earlierCoalitions: remnants.coalitions)
+    }
+  }
+
+  private let app: LaunchServicesApp
 }
 
 struct LingeringApps: Sendable {
@@ -32,21 +38,7 @@ struct LingeringApps: Sendable {
     values = apps
   }
 
-  let values: [LingeringApp]
-
-  @concurrent
-  func forceTerminate() async throws {
-    for process in values.flatMap(\.processes) {
-      try? LibProc.forceKill(process.identity)
-    }
-    let deadline = ContinuousClock.now + .seconds(2)
-    while let survivor = values.first(where: Self.isLingering) {
-      guard ContinuousClock.now < deadline else { throw Failure.termination(survivor) }
-      try await Task.sleep(for: .milliseconds(20))
-    }
-  }
-
-  private enum Failure: LocalizedError {
+  enum Failure: LocalizedError {
     case scan
     case termination(LingeringApp)
 
@@ -59,64 +51,32 @@ struct LingeringApps: Sendable {
       }
     }
   }
-}
 
-extension LingeringApps {
+  let values: [LingeringApp]
+
   @concurrent
   static func running() async throws -> LingeringApps? {
-    guard let copyMatchingApplications, copyApplicationInformationItem != nil else { throw Failure.scan }
-    let query: [String: Any] = [
-      "LSApplicationCopyMatchingApplicationsIncludeExitedApplicationsKey": true,
-      lingering: true,
-      "ApplicationType": "Foreground",
-    ]
-    let serialNumbers =
-      copyMatchingApplications(currentSession, query as CFDictionary)?.takeRetainedValue() as? [CFTypeRef] ?? []
-    return LingeringApps(serialNumbers.compactMap(lingeringApp))
+    var apps = [LingeringApp]()
+    for app in try LaunchServicesApp.lingering() {
+      if let app = try await LingeringApp.load(app) {
+        apps.append(app)
+      }
+    }
+    return LingeringApps(apps)
   }
 
-  private typealias CopyMatchingApplications = @convention(c) (Int32, CFDictionary) -> Unmanaged<CFArray>?
-  private typealias CopyApplicationInformationItem =
-    @convention(c) (Int32, CFTypeRef, CFString) -> Unmanaged<CFTypeRef>?
-
-  /// the public running application list drops apps as soon as they exit.
-  private static let copyMatchingApplications = PrivateSymbol.function(
-    named: "_LSCopyMatchingApplications",
-    as: CopyMatchingApplications.self,
-  )
-  private static let copyApplicationInformationItem = PrivateSymbol.function(
-    named: "_LSCopyApplicationInformationItem",
-    as: CopyApplicationInformationItem.self,
-  )
-  private static let currentSession: Int32 = -2
-  private static let lingering =
-    "LSApplicationExitedButHasRemainingCoalitionPIDsOrNonForegroundChildrenApplicationsKey"
-
-  private static func lingeringApp(_ serialNumber: CFTypeRef) -> LingeringApp? {
-    guard let name = item("LSDisplayName", of: serialNumber) as? String else { return nil }
-    return LingeringApp(
-      serialNumber: serialNumber,
-      name: name,
-      processes: remainingPIDs(of: serialNumber).compactMap { pid in
-        guard let identity = LibProc.identity(of: pid), let path = LibProc.executablePath(of: pid) else {
-          return nil
-        }
-        return LingeringApp.RemainingProcess(identity: identity, name: (path as NSString).lastPathComponent)
-      },
-    )
-  }
-
-  private static func remainingPIDs(of serialNumber: CFTypeRef) -> [pid_t] {
-    let opened = item("LSApplicationChildApplicationASNsArrayKey", of: serialNumber) as? [CFTypeRef] ?? []
-    let helpers = opened.filter { item("ApplicationType", of: $0) as? String != "Foreground" }
-    return ([serialNumber] + helpers).flatMap { item("LSApplicationCoalitionPIDsKey", of: $0) as? [pid_t] ?? [] }
-  }
-
-  private static func isLingering(_ app: LingeringApp) -> Bool {
-    item(lingering, of: app.serialNumber) as? Bool == true
-  }
-
-  private static func item(_ key: String, of serialNumber: CFTypeRef) -> CFTypeRef? {
-    copyApplicationInformationItem?(currentSession, serialNumber, key as CFString)?.takeRetainedValue()
+  @concurrent
+  func forceTerminate() async throws {
+    var firstFailure: any Error?
+    for app in values {
+      do {
+        try await app.forceTerminate()
+      } catch {
+        firstFailure = firstFailure ?? error
+      }
+    }
+    if let firstFailure {
+      throw firstFailure
+    }
   }
 }
