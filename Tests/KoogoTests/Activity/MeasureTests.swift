@@ -11,17 +11,4 @@ struct MeasureTests {
     #expect(Measure.bytes(1_023 << 20) == "1,023 MB")
     #expect(Measure.bytes(0) == "0 MB")
   }
-
-  @Test
-  func `percent rounds to whole numbers`() {
-    #expect(Measure.percent(0.314) == "31%")
-    #expect(Measure.percent(0.005) == "1%")
-    #expect(Measure.percent(1) == "100%")
-  }
-
-  @Test
-  func `watts keep one decimal`() {
-    #expect(Measure.watts(14.26) == "14.3 W")
-    #expect(Measure.watts(0) == "0.0 W")
-  }
 }

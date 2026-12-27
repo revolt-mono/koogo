@@ -8,10 +8,7 @@ import Testing
 
 struct UsageSummaryMemoryTests {
   @Test(
-    .enabled(
-      if: ProcessInfo.processInfo.environment["KOOGO_MEMORY_TESTS"] == "1",
-      "Opens a window for 14 seconds; run with KOOGO_MEMORY_TESTS=1.",
-    ),
+    .desktopOnly,
     .disabled(
       if: NSWorkspace.shared.accessibilityDisplayShouldReduceMotion,
       "Numeric transitions require Reduce Motion to be off.",

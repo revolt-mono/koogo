@@ -22,9 +22,8 @@ struct OrphanedAgentProcess: Sendable {
     self.provider = provider
   }
 
+  let identity: ProcessIdentity
   let provider: Provider
-
-  fileprivate let identity: ProcessIdentity
 
   private static let launchdPID: pid_t = 1
 

@@ -39,25 +39,7 @@ struct UsagePipelineTests {
   }
 
   @Test
-  func `disabled providers are neither scanned nor summarized`() async throws {
-    try workspace.write(
-      CodexLog.session(input: 100, output: 20),
-      to: workspace.codexSessions.appending(path: "session.jsonl"),
-    )
-    try workspace.write(ClaudeLog.session(output: 40), to: workspace.claudeProjects.appending(path: "main.jsonl"))
-    let pipeline = workspace.makePipeline()
-
-    let all = await pipeline.report()
-    let codexOnly = await pipeline.report(providers: [.codex])
-
-    #expect(all.snapshot.summary.today.current.processedTokens == 170)
-    #expect(Set(codexOnly.snapshot.providers.keys) == [.codex])
-    #expect(codexOnly.snapshot.summary.today.current.processedTokens == 120)
-    #expect(codexOnly.ingestion.trackedFiles[.claude] == 0)
-  }
-
-  @Test
-  func `disabling a cached provider removes previous period costs from comparisons`() async throws {
+  func `a disabled provider leaves scans, totals and comparisons until enabled again`() async throws {
     try workspace.write(
       CodexLog.session(input: 100, output: 20, usageTimestamp: "2026-08-24T18:00:00Z"),
       to: workspace.codexSessions.appending(path: "yesterday.jsonl"),
@@ -65,12 +47,16 @@ struct UsagePipelineTests {
     try workspace.write(ClaudeLog.session(output: 40), to: workspace.claudeProjects.appending(path: "today.jsonl"))
     let pipeline = workspace.makePipeline()
     let all = await pipeline.report(providers: [.codex, .claude])
-    let todayOnly = await pipeline.report(providers: [.claude])
-    let yesterdayOnly = await pipeline.report(providers: [.codex])
+    let claudeOnly = await pipeline.report(providers: [.claude])
+    let codexOnly = await pipeline.report(providers: [.codex])
     let restored = await pipeline.report(providers: [.codex, .claude])
 
-    #expect(todayOnly.snapshot.summary.today.costChange == .increase(fraction: 1))
-    #expect(yesterdayOnly.snapshot.summary.today.costChange == .decrease(fraction: 1))
+    #expect(all.snapshot.summary.last7Days.current.processedTokens == 170)
+    #expect(Set(claudeOnly.snapshot.providers.keys) == [.claude])
+    #expect(claudeOnly.ingestion.trackedFiles == [.codex: 0, .claude: 1, .piAgent: 0])
+    #expect(claudeOnly.snapshot.summary.last7Days.current.processedTokens == 50)
+    #expect(claudeOnly.snapshot.summary.today.costChange == .increase(fraction: 1))
+    #expect(codexOnly.snapshot.summary.today.costChange == .decrease(fraction: 1))
     #expect(restored.snapshot == all.snapshot)
   }
 
@@ -107,17 +93,25 @@ struct UsagePipelineTests {
   }
 
   @Test
-  func `unpriced model is excluded from totals and reported`() async throws {
-    let log = workspace.codexSessions.appending(path: "session.jsonl")
-    try workspace.write(CodexLog.session(input: 100, output: 20, model: "unknown-model"), to: log)
-    let pipeline = workspace.makePipeline()
+  func `only unpriced models inside the history window are reported and none are counted`() async throws {
+    try workspace.write(
+      CodexLog.session(input: 100, output: 20, response: "recent", model: "recent-unknown")
+        + CodexLog.session(
+          input: 100,
+          output: 20,
+          response: "old",
+          model: "old-unknown",
+          usageTimestamp: "2026-05-01T12:00:00.000Z",
+        ),
+      to: workspace.codexSessions.appending(path: "session.jsonl"),
+    )
 
-    let report = await pipeline.report()
+    let report = await workspace.makePipeline().report()
 
     #expect(report.snapshot.providers[.codex]?.periods[.last30Days].total == UsagePeriodSnapshot())
     #expect(report.ingestion.trackedFiles == [.codex: 1, .claude: 0, .piAgent: 0])
     #expect(report.ingestion.events == [.codex: 0, .claude: 0, .piAgent: 0])
-    #expect(report.ingestion.unpricedModels == ["unknown-model"])
+    #expect(report.ingestion.unpricedModels == ["recent-unknown"])
   }
 
   private let workspace: UsageTestWorkspace

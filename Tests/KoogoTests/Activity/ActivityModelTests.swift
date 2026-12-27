@@ -20,38 +20,16 @@ struct ActivityModelTests {
   }
 
   @Test
-  func `trends follow each metric and skip what a machine lacks`() async throws {
+  func `trends skip failed samples and metrics a machine lacks`() async throws {
     let calls = Counter()
     let model = ActivityModel(interval: .milliseconds(1)) {
       switch calls.increment() {
       case 1:
         ActivitySample.stub(cpu: 0.2, gpu: 0.9)
-      case 2:
+      case 3:
         ActivitySample.stub(cpu: 0.6, gpu: nil)
-      case 3:
+      case 5:
         ActivitySample.stub(cpu: 0.4, gpu: 0.3)
-      default:
-        throw ActivityReadFailure.cpu
-      }
-    }
-
-    let task = Task { await model.monitor() }
-    try await Poll.until { model.cpuTrend.count == 3 }
-    task.cancel()
-
-    #expect(model.cpuTrend == [0.2, 0.6, 0.4])
-    #expect(model.gpuTrend == [0.9, 0.3])
-  }
-
-  @Test
-  func `a failed sample leaves the last one and sampling goes on`() async throws {
-    let calls = Counter()
-    let model = ActivityModel(interval: .milliseconds(1)) {
-      switch calls.increment() {
-      case 1:
-        ActivitySample.stub(cpu: 0.1)
-      case 3:
-        ActivitySample.stub(cpu: 0.3)
       default:
         throw ActivityReadFailure.cpu
       }
@@ -60,7 +38,8 @@ struct ActivityModelTests {
     let task = Task { await model.monitor() }
     defer { task.cancel() }
 
-    try await Poll.until { model.cpuTrend.count == 2 }
-    #expect(model.cpuTrend == [0.1, 0.3])
+    try await Poll.until { model.cpuTrend.count == 3 }
+    #expect(model.cpuTrend == [0.2, 0.6, 0.4])
+    #expect(model.gpuTrend == [0.9, 0.3])
   }
 }

@@ -5,12 +5,7 @@ import Testing
 @testable import QuickActions
 
 struct LingeringAppsTests {
-  @Test(
-    .disabled(
-      if: ProcessInfo.processInfo.environment["CI"] != nil,
-      "The fixture app does not start in time on the CI runner.",
-    )
-  )
+  @Test(.desktopOnly)
   func `an exited app lingers until its processes and launchd jobs are stopped`() async throws {
     let app = try ExitedApp()
     try await Poll.until { app.startedPIDs.count == 3 }

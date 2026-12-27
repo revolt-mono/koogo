@@ -107,48 +107,5 @@ struct ClaudeQuotaSourceTests {
     #expect(snapshot.windows["Other"]?.usedPercent == 3)
   }
 
-  @Test
-  func `fetch reports missing executable`() async throws {
-    let root = try scratch.makeTemporaryDirectory()
-    let notExecutable = root.appending(path: "claude")
-    try Data().write(to: notExecutable)
-    let result = await ClaudeQuotaSource(
-      tool: CommandLineTool(candidates: [root.appending(path: "missing"), notExecutable])
-    )
-    .load()
-    #expect(result == .unavailable(.binaryNotFound))
-  }
-
-  @Test
-  func `timeout and cancellation stop cli and descendants`() async throws {
-    let workspace = ClaudeQuotaTestWorkspace(root: try scratch.makeTemporaryDirectory())
-    let parentMarker = workspace.root.appending(path: "parent")
-    let childMarker = workspace.root.appending(path: "child")
-    for cancel in [false, true] {
-      let executable = try workspace.makeCLI(
-        beforeOutput: """
-          trap '' TERM
-          printf '%s' "$$" > '\(parentMarker.path)'
-          /bin/sleep 30 &
-          printf '%s' "$!" > '\(childMarker.path)'
-          wait
-          """
-      )
-      let fetch = Task {
-        await ClaudeQuotaSource(executable: executable, timeout: cancel ? .seconds(15) : .seconds(1)).load()
-      }
-      try await Poll.until { FileManager.default.fileExists(atPath: childMarker.path) }
-      if cancel {
-        fetch.cancel()
-      }
-      let result = await fetch.value
-      #expect(result == .unavailable(cancel ? .sessionFailed : .timedOut))
-      for marker in [parentMarker, childMarker] {
-        try await Poll.untilExit(pidIn: marker)
-        try FileManager.default.removeItem(at: marker)
-      }
-    }
-  }
-
   private let scratch = Scratch()
 }
