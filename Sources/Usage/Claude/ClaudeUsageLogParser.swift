@@ -87,9 +87,12 @@ extension ClaudeUsageLogParser {
         let options: ClaudeBillableUsage.Options? =
           switch speed {
           case nil,
-               "standard": region
-          case "fast": region.union(.fastMode)
-          default: nil
+               "standard":
+            region
+          case "fast":
+            region.union(.fastMode)
+          default:
+            nil
           }
         return ClaudeBillableUsage(
           tokens: tokens,

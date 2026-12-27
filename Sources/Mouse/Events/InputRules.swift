@@ -32,11 +32,16 @@ extension WheelNotch {
   init?(verticalDelta: Int64, horizontalDelta: Int64, isInvertedFromDevice: Bool) {
     let sign: Int64 = isInvertedFromDevice ? -1 : 1
     switch (sign * verticalDelta.signum(), sign * horizontalDelta.signum()) {
-    case (-1, 0): self.init(axis: .vertical, direction: .negative)
-    case (1, 0): self.init(axis: .vertical, direction: .positive)
-    case (0, -1): self.init(axis: .horizontal, direction: .negative)
-    case (0, 1): self.init(axis: .horizontal, direction: .positive)
-    default: return nil
+    case (-1, 0):
+      self.init(axis: .vertical, direction: .negative)
+    case (1, 0):
+      self.init(axis: .vertical, direction: .positive)
+    case (0, -1):
+      self.init(axis: .horizontal, direction: .negative)
+    case (0, 1):
+      self.init(axis: .horizontal, direction: .positive)
+    default:
+      return nil
     }
   }
 }

@@ -6,7 +6,8 @@ enum ModelID: Hashable, Comparable, Sendable {
   var name: String {
     switch self {
     case .named(let name),
-         .routed(_, let name): name
+         .routed(_, let name):
+      name
     }
   }
 }
@@ -20,8 +21,10 @@ extension ModelID: ExpressibleByStringLiteral {
 extension ModelID: CustomStringConvertible {
   var description: String {
     switch self {
-    case .named(let name): name
-    case .routed(let provider, let model): "\(provider)/\(model)"
+    case .named(let name):
+      name
+    case .routed(let provider, let model):
+      "\(provider)/\(model)"
     }
   }
 }

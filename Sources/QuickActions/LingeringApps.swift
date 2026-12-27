@@ -53,8 +53,10 @@ struct LingeringApps: Sendable {
 
     var errorDescription: String? {
       switch self {
-      case .scan: "Could not read lingering apps."
-      case .termination(let app): "Could not stop \(app.name)."
+      case .scan:
+        "Could not read lingering apps."
+      case .termination(let app):
+        "Could not stop \(app.name)."
       }
     }
   }

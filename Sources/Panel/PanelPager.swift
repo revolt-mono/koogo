@@ -11,9 +11,12 @@ private enum PanelPage: Int, CaseIterable {
 
   var accessibilityLabel: String {
     switch self {
-    case .usage: "Usage"
-    case .activity: "Activity"
-    case .inbox: "Inbox"
+    case .usage:
+      "Usage"
+    case .activity:
+      "Activity"
+    case .inbox:
+      "Inbox"
     }
   }
 }

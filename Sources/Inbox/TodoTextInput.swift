@@ -10,8 +10,10 @@ struct TodoTextInput: NSViewRepresentable {
 
     var verticalInset: CGFloat {
       switch self {
-      case .composing: 0
-      case .editing: 2.5
+      case .composing:
+        0
+      case .editing:
+        2.5
       }
     }
   }

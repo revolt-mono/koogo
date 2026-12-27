@@ -24,10 +24,14 @@ struct ActivityModelTests {
     let calls = Counter()
     let model = ActivityModel(interval: .milliseconds(1)) {
       switch calls.increment() {
-      case 1: ActivitySample.stub(cpu: 0.2, gpu: 0.9)
-      case 2: ActivitySample.stub(cpu: 0.6, gpu: nil)
-      case 3: ActivitySample.stub(cpu: 0.4, gpu: 0.3)
-      default: throw ActivityReadFailure.cpu
+      case 1:
+        ActivitySample.stub(cpu: 0.2, gpu: 0.9)
+      case 2:
+        ActivitySample.stub(cpu: 0.6, gpu: nil)
+      case 3:
+        ActivitySample.stub(cpu: 0.4, gpu: 0.3)
+      default:
+        throw ActivityReadFailure.cpu
       }
     }
 
@@ -44,9 +48,12 @@ struct ActivityModelTests {
     let calls = Counter()
     let model = ActivityModel(interval: .milliseconds(1)) {
       switch calls.increment() {
-      case 1: ActivitySample.stub(cpu: 0.1)
-      case 3: ActivitySample.stub(cpu: 0.3)
-      default: throw ActivityReadFailure.cpu
+      case 1:
+        ActivitySample.stub(cpu: 0.1)
+      case 3:
+        ActivitySample.stub(cpu: 0.3)
+      default:
+        throw ActivityReadFailure.cpu
       }
     }
 

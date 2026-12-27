@@ -70,8 +70,10 @@ package final class QuotaModel {
 
   private func canSend(_ submission: CodexQuotaResetFlow.Submission) -> Bool {
     switch submission {
-    case .first(let attempt): canUseCodexReset(attempt.credit, at: now())
-    case .retry: true
+    case .first(let attempt):
+      canUseCodexReset(attempt.credit, at: now())
+    case .retry:
+      true
     }
   }
 

@@ -48,9 +48,11 @@ final class EventTap {
     let port: CFMachPort? =
       switch state {
       case .idle,
-           .stopped: install()
+           .stopped:
+        install()
       case .paused(let port),
-           .running(let port): port
+           .running(let port):
+        port
       }
     guard let port else {
       state = .stopped

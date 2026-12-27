@@ -45,7 +45,8 @@ struct CodexQuotaResetFlow {
     var attempt: CodexQuotaResetAttempt {
       switch self {
       case .first(let attempt),
-           .retry(let attempt): attempt
+           .retry(let attempt):
+        attempt
       }
     }
   }
@@ -57,11 +58,14 @@ struct CodexQuotaResetFlow {
   var submission: Submission? {
     guard let active else { return nil }
     return switch active.step {
-    case .confirming(let key, _): .first(CodexQuotaResetAttempt(credit: active.credit, idempotencyKey: key))
-    case .unconfirmed(let key, _): .retry(CodexQuotaResetAttempt(credit: active.credit, idempotencyKey: key))
+    case .confirming(let key, _):
+      .first(CodexQuotaResetAttempt(credit: active.credit, idempotencyKey: key))
+    case .unconfirmed(let key, _):
+      .retry(CodexQuotaResetAttempt(credit: active.credit, idempotencyKey: key))
     case .submitting,
          .nothingToReset,
-         .noCredit: nil
+         .noCredit:
+      nil
     }
   }
 
@@ -96,11 +100,15 @@ struct CodexQuotaResetFlow {
     let step: Step? =
       switch (result, submission) {
       case (.success(.reset), _),
-           (.success(.alreadyRedeemed), _): nil
-      case (.success(.nothingToReset), _): .nothingToReset
-      case (.success(.noCredit), _): .noCredit
+           (.success(.alreadyRedeemed), _):
+        nil
+      case (.success(.nothingToReset), _):
+        .nothingToReset
+      case (.success(.noCredit), _):
+        .noCredit
       case (.failure(.unconfirmed(let failure)), _),
-           (.failure(.rejected(let failure)), .retry): .unconfirmed(idempotencyKey: attempt.idempotencyKey, failure)
+           (.failure(.rejected(let failure)), .retry):
+        .unconfirmed(idempotencyKey: attempt.idempotencyKey, failure)
       case (.failure(.rejected(let failure)), .first):
         .confirming(idempotencyKey: attempt.idempotencyKey, rejection: failure)
       }
@@ -128,11 +136,13 @@ struct CodexQuotaResetFlow {
   mutating func dropRefusal() {
     switch active?.step {
     case .nothingToReset,
-         .noCredit: active = nil
+         .noCredit:
+      active = nil
     case .confirming,
          .submitting,
          .unconfirmed,
-         nil: break
+         nil:
+      break
     }
   }
 
@@ -154,11 +164,13 @@ struct CodexQuotaResetFlow {
   private var hasPendingReset: Bool {
     switch active?.step {
     case .submitting,
-         .unconfirmed: true
+         .unconfirmed:
+      true
     case .confirming,
          .nothingToReset,
          .noCredit,
-         nil: false
+         nil:
+      false
     }
   }
 }

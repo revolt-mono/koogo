@@ -119,17 +119,21 @@ private struct CodexQuotaResetRow: View {
 
   private var status: Status {
     switch row.state {
-    case .available: expiry
+    case .available:
+      expiry
 
     case .active(.confirming) where !row.credit.canUse(at: now),
-         .active(.nothingToReset) where !row.credit.canUse(at: now): expiry
+         .active(.nothingToReset) where !row.credit.canUse(at: now):
+      expiry
 
-    case .active(.confirming(_, nil)): Status(text: "This can't be undone")
+    case .active(.confirming(_, nil)):
+      Status(text: "This can't be undone")
 
     case .active(.confirming(_, let rejection?)):
       Status(text: "Not used. \(rejection.codexResetMessage)", isWarning: true)
 
-    case .active(.submitting): Status(text: "Resetting usage")
+    case .active(.submitting):
+      Status(text: "Resetting usage")
 
     case .active(.unconfirmed(_, let failure)):
       Status(
@@ -138,11 +142,14 @@ private struct CodexQuotaResetRow: View {
         isWarning: true,
       )
 
-    case .active(.nothingToReset): Status(text: "Nothing to reset. Not used.")
+    case .active(.nothingToReset):
+      Status(text: "Nothing to reset. Not used.")
 
-    case .active(.noCredit): Status(text: "No longer available")
+    case .active(.noCredit):
+      Status(text: "No longer available")
 
-    case .used: Status(text: "Usage limits reset")
+    case .used:
+      Status(text: "Usage limits reset")
     }
   }
 }

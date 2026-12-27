@@ -7,9 +7,12 @@ package enum Provider: String, CaseIterable, Sendable, Codable, CodingKeyReprese
 
   package var title: String {
     switch self {
-    case .codex: "Codex"
-    case .claude: "Claude"
-    case .piAgent: "Pi"
+    case .codex:
+      "Codex"
+    case .claude:
+      "Claude"
+    case .piAgent:
+      "Pi"
     }
   }
 
@@ -20,9 +23,12 @@ package enum Provider: String, CaseIterable, Sendable, Codable, CodingKeyReprese
   package func home(under root: URL) -> URL {
     let path =
       switch self {
-      case .codex: ".codex"
-      case .claude: ".claude"
-      case .piAgent: ".pi/agent"
+      case .codex:
+        ".codex"
+      case .claude:
+        ".claude"
+      case .piAgent:
+        ".pi/agent"
       }
     return root.appending(path: path, directoryHint: .isDirectory)
   }
@@ -34,8 +40,10 @@ package enum QuotaProvider: String, CaseIterable, Sendable, Encodable, CodingKey
 
   package var provider: Provider {
     switch self {
-    case .codex: .codex
-    case .claude: .claude
+    case .codex:
+      .codex
+    case .claude:
+      .claude
     }
   }
 }

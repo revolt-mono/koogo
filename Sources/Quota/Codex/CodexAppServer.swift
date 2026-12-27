@@ -10,7 +10,8 @@ struct CodexAppServer: Sendable {
     var failure: ToolFailure {
       switch self {
       case .rejected(let failure),
-           .unconfirmed(let failure): failure
+           .unconfirmed(let failure):
+        failure
       }
     }
   }

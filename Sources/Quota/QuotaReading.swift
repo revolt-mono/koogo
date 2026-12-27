@@ -22,12 +22,17 @@ package enum QuotaReading: Equatable, Sendable {
   init(_ failure: ToolFailure) {
     self =
       switch failure {
-      case .upstreamDenied(let reason): .paused(reason)
-      case .notFound: .unavailable(.binaryNotFound)
-      case .timedOut: .unavailable(.timedOut)
+      case .upstreamDenied(let reason):
+        .paused(reason)
+      case .notFound:
+        .unavailable(.binaryNotFound)
+      case .timedOut:
+        .unavailable(.timedOut)
       case .closed,
-           .rpc: .unavailable(.sessionFailed)
-      case .invalidMessage: .unavailable(.invalidMessage)
+           .rpc:
+        .unavailable(.sessionFailed)
+      case .invalidMessage:
+        .unavailable(.invalidMessage)
       }
   }
 
@@ -44,9 +49,12 @@ package enum QuotaReading: Equatable, Sendable {
   func log(for provider: QuotaProvider) {
     let outcome =
       switch self {
-      case .available: "available"
-      case .unavailable(let reason): "unavailable reason=\(reason.rawValue)"
-      case .paused(let reason): "paused reason=\(reason.rawValue)"
+      case .available:
+        "available"
+      case .unavailable(let reason):
+        "unavailable reason=\(reason.rawValue)"
+      case .paused(let reason):
+        "paused reason=\(reason.rawValue)"
       }
     Logger.quota.info("\(provider.rawValue, privacy: .public) fetch \(outcome, privacy: .public)")
   }

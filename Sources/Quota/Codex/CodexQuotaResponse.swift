@@ -16,21 +16,33 @@ struct CodexQuotaResponse: Decodable, Sendable {
 
   private static func planName(_ planType: String) -> String {
     switch planType {
-    case "pro": "Pro 200"
-    case "prolite": "Pro 100"
-    case "promax": "Pro 500"
+    case "pro":
+      "Pro 200"
+    case "prolite":
+      "Pro 100"
+    case "promax":
+      "Pro 500"
     case "team",
-         "self_serve_business_usage_based": "Business"
-    case "self_serve_business_prolite": "Business Premium"
+         "self_serve_business_usage_based":
+      "Business"
+    case "self_serve_business_prolite":
+      "Business Premium"
     case "business",
          "ent26",
-         "enterprise_cbp_usage_based": "Enterprise"
-    case "enterprise_cbp_automation": "Enterprise (Automation)"
-    case "edu_plus": "Edu Plus"
-    case "edu_pro": "Edu Pro"
-    case "sci": "Academic Researchers"
-    case "sci_plus": "Academic Researchers Plus"
-    default: planType.capitalized
+         "enterprise_cbp_usage_based":
+      "Enterprise"
+    case "enterprise_cbp_automation":
+      "Enterprise (Automation)"
+    case "edu_plus":
+      "Edu Plus"
+    case "edu_pro":
+      "Edu Pro"
+    case "sci":
+      "Academic Researchers"
+    case "sci_plus":
+      "Academic Researchers Plus"
+    default:
+      planType.capitalized
     }
   }
 }

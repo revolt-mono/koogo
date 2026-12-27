@@ -126,11 +126,16 @@ extension BatteryState.Supply {
   fileprivate var detail: (label: String, value: String) {
     let hoursAndMinutes = Duration.UnitsFormatStyle.displayUnits(allowed: [.hours, .minutes])
     return switch self {
-    case .charging(let estimate?): ("To full", estimate.formatted(hoursAndMinutes))
-    case .discharging(let estimate?): ("Time left", estimate.formatted(hoursAndMinutes))
-    case .charging(nil): ("Power", "Charging")
-    case .external: ("Power", "Adapter")
-    case .discharging(nil): ("Power", "Battery")
+    case .charging(let estimate?):
+      ("To full", estimate.formatted(hoursAndMinutes))
+    case .discharging(let estimate?):
+      ("Time left", estimate.formatted(hoursAndMinutes))
+    case .charging(nil):
+      ("Power", "Charging")
+    case .external:
+      ("Power", "Adapter")
+    case .discharging(nil):
+      ("Power", "Battery")
     }
   }
 }

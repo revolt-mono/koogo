@@ -15,8 +15,10 @@ package struct QuotaSources: Sendable {
     let readings = await (codex: codex, claude: claude)
     return EnumMap { provider in
       switch provider {
-      case .codex: readings.codex
-      case .claude: readings.claude
+      case .codex:
+        readings.codex
+      case .claude:
+        readings.claude
       }
     }
   }
@@ -26,8 +28,10 @@ package struct QuotaSources: Sendable {
 
   subscript(provider: QuotaProvider) -> any QuotaSource {
     switch provider {
-    case .codex: codex
-    case .claude: claude
+    case .codex:
+      codex
+    case .claude:
+      claude
     }
   }
 }

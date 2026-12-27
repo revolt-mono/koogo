@@ -22,14 +22,17 @@ struct UsageEvent: Sendable {
     switch charge {
     case .priced(let cost, let model):
       UsageRecord(timestamp: timestamp, processedTokens: processedTokens, cost: cost, model: model)
-    case .unpriced: nil
+    case .unpriced:
+      nil
     }
   }
 
   var unpricedModel: ModelID? {
     switch charge {
-    case .priced: nil
-    case .unpriced(let model): model
+    case .priced:
+      nil
+    case .unpriced(let model):
+      model
     }
   }
 

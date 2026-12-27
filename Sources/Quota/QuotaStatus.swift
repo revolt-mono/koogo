@@ -13,9 +13,12 @@ package enum QuotaStatus: Equatable, Sendable {
 
   var latest: QuotaReading? {
     switch self {
-    case .unread: nil
-    case .reading(let last): last
-    case .read(let reading, _): reading
+    case .unread:
+      nil
+    case .reading(let last):
+      last
+    case .read(let reading, _):
+      reading
     }
   }
 
@@ -39,10 +42,13 @@ package enum QuotaStatus: Equatable, Sendable {
     }
     let cooldown: Duration =
       switch reading {
-      case .available: .seconds(60)
-      case .unavailable(.noPlan): .seconds(24 * 60 * 60)
+      case .available:
+        .seconds(60)
+      case .unavailable(.noPlan):
+        .seconds(24 * 60 * 60)
       case .unavailable,
-           .paused: .zero
+           .paused:
+        .zero
       }
     return instant >= readAt + cooldown
   }

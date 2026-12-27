@@ -36,8 +36,10 @@ enum WheelStep: Int, Codable {
 
   var lines: Int64 {
     switch self {
-    case .slow: 2
-    case .default: 3
+    case .slow:
+      2
+    case .default:
+      3
     }
   }
 }

@@ -110,8 +110,10 @@ private struct TriggerGeometry: Equatable {
       return (CGRect(x: 0, y: size.height, width: size.width, height: 1), .bottom)
     }
     return switch cardSide {
-    case .leading: (CGRect(x: card.minX, y: 0, width: 1, height: size.height), .leading)
-    case .trailing: (CGRect(x: card.maxX - 1, y: 0, width: 1, height: size.height), .trailing)
+    case .leading:
+      (CGRect(x: card.minX, y: 0, width: 1, height: size.height), .leading)
+    case .trailing:
+      (CGRect(x: card.maxX - 1, y: 0, width: 1, height: size.height), .trailing)
     }
   }
 

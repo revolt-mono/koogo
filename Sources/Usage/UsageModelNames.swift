@@ -9,9 +9,12 @@ struct UsageModelNames: Sendable {
   func name(of model: ModelID, billedBy provider: Provider) -> String {
     let name: String? =
       switch provider {
-      case .codex: CodexUsagePricing.displayName(of: model)
-      case .claude: ClaudeUsagePricing.displayName(of: model)
-      case .piAgent: piCatalog?.name(of: model)
+      case .codex:
+        CodexUsagePricing.displayName(of: model)
+      case .claude:
+        ClaudeUsagePricing.displayName(of: model)
+      case .piAgent:
+        piCatalog?.name(of: model)
       }
     return name ?? model.name
   }

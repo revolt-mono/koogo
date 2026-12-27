@@ -58,11 +58,16 @@ enum UsageCostChange: Equatable, Sendable, Encodable {
     let previous = Decimal(previous.rawValue)
     self =
       switch (current, previous) {
-      case (0, 0): .unchanged
-      case (_, 0): .increase(fraction: 1)
-      case _ where current > previous: .increase(fraction: (current - previous) / previous)
-      case _ where current < previous: .decrease(fraction: (previous - current) / previous)
-      default: .unchanged
+      case (0, 0):
+        .unchanged
+      case (_, 0):
+        .increase(fraction: 1)
+      case _ where current > previous:
+        .increase(fraction: (current - previous) / previous)
+      case _ where current < previous:
+        .decrease(fraction: (previous - current) / previous)
+      default:
+        .unchanged
       }
   }
 }

@@ -10,9 +10,12 @@ enum DailyUsageHover: Equatable {
 
   var day: Int? {
     switch self {
-    case .outside: nil
-    case .dwelling(let dot): dot.day
-    case .presenting(let day): day
+    case .outside:
+      nil
+    case .dwelling(let dot):
+      dot.day
+    case .presenting(let day):
+      day
     }
   }
 

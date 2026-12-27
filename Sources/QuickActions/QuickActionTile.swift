@@ -71,12 +71,18 @@ struct QuickActionTile<Targets: Sendable>: View {
   private var status: QuickActionStatus {
     switch model.phase {
     case .unscanned,
-         .scanning: .busy("Scanning…")
-    case .empty: .idle(empty)
-    case .ready(let targets): ready(targets)
-    case .performing: .busy(performing)
-    case .scanFailed(let message): .failed("Couldn't scan", help: "\(message) Click to retry.")
-    case .performFailed(let message): .failed(performFailed, help: "\(message) Click to clear.")
+         .scanning:
+      .busy("Scanning…")
+    case .empty:
+      .idle(empty)
+    case .ready(let targets):
+      ready(targets)
+    case .performing:
+      .busy(performing)
+    case .scanFailed(let message):
+      .failed("Couldn't scan", help: "\(message) Click to retry.")
+    case .performFailed(let message):
+      .failed(performFailed, help: "\(message) Click to clear.")
     }
   }
 

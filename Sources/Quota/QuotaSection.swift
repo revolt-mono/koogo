@@ -130,8 +130,10 @@ extension Date {
 extension ProviderUpstreamAccess.Denial {
   fileprivate var message: String {
     switch self {
-    case .restrictedRegion: "Provider access paused in this region."
-    case .unknownRegion: "Provider access paused. Region unknown."
+    case .restrictedRegion:
+      "Provider access paused in this region."
+    case .unknownRegion:
+      "Provider access paused. Region unknown."
     }
   }
 }

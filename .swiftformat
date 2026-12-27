@@ -1,2 +1,3 @@
 --disable markTypes
 --mark-categories false
+--enable wrapCaseBodies

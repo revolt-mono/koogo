@@ -128,8 +128,10 @@ extension BreakReminderStatus {
     let remaining: TimeInterval =
       switch self {
       case .running(let value),
-           .paused(let value): value
-      case .expired: 0
+           .paused(let value):
+        value
+      case .expired:
+        0
       }
 
     let whole = Duration.seconds(ceil(remaining))

@@ -20,9 +20,12 @@ struct BatteryState: Sendable {
     charge = Double(current) / Double(maximum)
     supply =
       switch (external, charging) {
-      case (true, true): .charging(timeToFull: estimate)
-      case (true, false): .external
-      case (false, _): .discharging(timeToEmpty: estimate)
+      case (true, true):
+        .charging(timeToFull: estimate)
+      case (true, false):
+        .external
+      case (false, _):
+        .discharging(timeToEmpty: estimate)
       }
     let telemetry = properties["PowerTelemetryData"] as? [String: Any]
     draw =

@@ -32,13 +32,16 @@ final class QuickActionModel<Targets: Sendable> {
 
   var activate: (@MainActor () -> Void)? {
     switch phase {
-    case .ready: perform
+    case .ready:
+      perform
     case .scanFailed,
-         .performFailed: startScan
+         .performFailed:
+      startScan
     case .unscanned,
          .scanning,
          .empty,
-         .performing: nil
+         .performing:
+      nil
     }
   }
 
@@ -92,8 +95,10 @@ final class QuickActionModel<Targets: Sendable> {
         guard !Task.isCancelled else { return }
         phase =
           switch result {
-          case .success(let targets): targets.map(Phase.ready) ?? .empty
-          case .failure(let error): .scanFailed(error.localizedDescription)
+          case .success(let targets):
+            targets.map(Phase.ready) ?? .empty
+          case .failure(let error):
+            .scanFailed(error.localizedDescription)
           }
       }
       phase = .scanning(task)

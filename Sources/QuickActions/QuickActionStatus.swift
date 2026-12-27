@@ -7,16 +7,19 @@ enum QuickActionStatus {
     switch self {
     case .idle(let detail, _, _),
          .busy(let detail),
-         .failed(let detail, _): detail
+         .failed(let detail, _):
+      detail
     }
   }
 
   var help: String {
     switch self {
     case .idle(_, _, let help?),
-         .failed(_, let help): help
+         .failed(_, let help):
+      help
     case .idle(_, _, nil),
-         .busy: detail
+         .busy:
+      detail
     }
   }
 

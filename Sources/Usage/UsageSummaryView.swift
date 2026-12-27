@@ -64,9 +64,12 @@ private struct UsageCostTrend: View {
   var body: some View {
     let (arrow, fraction, color): (String, Decimal, Color) =
       switch change {
-      case .increase(let fraction): ("↑ ", fraction, .panelGreen)
-      case .decrease(let fraction): ("↓ ", fraction, .panelOrange)
-      case .unchanged: ("", 0, .secondary)
+      case .increase(let fraction):
+        ("↑ ", fraction, .panelGreen)
+      case .decrease(let fraction):
+        ("↓ ", fraction, .panelOrange)
+      case .unchanged:
+        ("", 0, .secondary)
       }
     let percentage = fraction.formatted(.usagePercent)
 
