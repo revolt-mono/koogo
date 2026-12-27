@@ -17,27 +17,32 @@ final class LaunchdChild {
     try launcher.run()
     launcher.waitUntilExit()
 
-    var started: pid_t?
+    var started: ProcessIdentity?
     try await Poll.until {
-      started = (try? String(contentsOf: marker, encoding: .utf8)).flatMap { pid_t($0.trimmingCharacters(in: .newlines)) }
+      started = (try? String(contentsOf: marker, encoding: .utf8))
+        .flatMap { pid_t($0.trimmingCharacters(in: .newlines)) }
+        .flatMap(LibProc.identity)
       return started != nil
     }
-    let pid = try #require(started)
-    self.pid = pid
+    identity = try #require(started)
+    let pid = identity.pid
     try await Poll.until {
       LibProc.executablePath(of: pid).map { URL(filePath: $0).lastPathComponent } == sleep.lastPathComponent
     }
   }
 
   deinit {
-    kill(pid, SIGKILL)
+    try? LibProc.forceKill(identity)
   }
 
-  let pid: pid_t
+  var pid: pid_t {
+    identity.pid
+  }
 
   var isRunning: Bool {
-    kill(pid, 0) == 0
+    LibProc.identity(of: pid) == identity
   }
 
+  private let identity: ProcessIdentity
   private let scratch = Scratch()
 }

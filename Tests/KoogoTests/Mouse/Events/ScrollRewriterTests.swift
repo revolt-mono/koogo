@@ -67,6 +67,7 @@ struct ScrollRewriterTests {
     )
 
     #expect(event.getIntegerValueField(.scrollWheelEventDeltaAxis1) == lines)
+    #expect((disposition == .deliver) == !stripsOption)
     #expect((disposition.surroundingEvents != nil) == stripsOption)
     #expect(event.flags.contains(.maskAlternate) == (isOptionHeld && !stripsOption))
   }

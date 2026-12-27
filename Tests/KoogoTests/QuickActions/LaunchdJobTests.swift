@@ -29,7 +29,7 @@ struct LaunchdJobTests {
   }
 
   @Test
-  func `a job launchd no longer has is not loaded`() async throws {
+  func `a job missing from launchd is reported as not loaded`() async throws {
     #expect(try await LaunchdJob.loaded("koogo-test-\(UUID().uuidString)") == nil)
   }
 }
