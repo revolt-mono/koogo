@@ -74,6 +74,19 @@ struct AppProcessGroupTests {
   }
 
   @Test
+  func `helpers of the leader show only their role`() throws {
+    let group = try group(
+      of: record(pid: 100, responsiblePID: 100, path: "/Applications/Slack.app/Contents/MacOS/Slack", footprint: 5),
+      record(pid: 101, responsiblePID: 100, path: "/Applications/Slack.app/Slack Helper (Renderer)", footprint: 4),
+      record(pid: 102, responsiblePID: 100, path: "/Applications/Slack.app/Slack Helper", footprint: 3),
+      record(pid: 103, responsiblePID: 100, path: "/Applications/Figma.app/Figma Helper (Renderer)", footprint: 2),
+      record(pid: 104, responsiblePID: 100, path: "/usr/local/bin/Slack CLI", footprint: 1),
+    )
+
+    #expect(group.members.map(\.name) == ["Slack", "Renderer", "Helper", "Figma Helper (Renderer)", "Slack CLI"])
+  }
+
+  @Test
   func `oldest member names a group whose responsible process is unseen`() {
     let scan = ProcessScan(
       records: [

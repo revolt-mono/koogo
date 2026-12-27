@@ -1,4 +1,5 @@
 import Darwin
+import Foundation
 import ProcessKit
 
 struct ProcessRecord: Sendable {
@@ -13,6 +14,10 @@ struct ProcessRecord: Sendable {
 
   var pid: pid_t {
     identity.pid
+  }
+
+  var executableName: String {
+    (executablePath as NSString).lastPathComponent
   }
 }
 

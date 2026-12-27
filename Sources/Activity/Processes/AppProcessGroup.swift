@@ -50,7 +50,7 @@ struct AppProcessGroup: Identifiable, Sendable {
           id: group.id,
           name: app.name,
           iconPath: app.iconPath,
-          members: nested(group.members, interval: interval),
+          members: nested(group.members, under: leader, interval: interval),
         )
       }
   }
@@ -65,7 +65,11 @@ struct AppProcessGroup: Identifiable, Sendable {
     }
   }
 
-  private static func nested(_ records: [ProcessRecord], interval: ScanInterval) -> [AppProcessMember] {
+  private static func nested(
+    _ records: [ProcessRecord],
+    under leader: ProcessRecord,
+    interval: ScanInterval,
+  ) -> [AppProcessMember] {
     let ordered = records.sorted { ($0.footprint, $1.pid) > ($1.footprint, $0.pid) }
     let children = Dictionary(grouping: ordered, by: \.parentPID)
     let pids = Set(ordered.map(\.pid))
@@ -76,7 +80,7 @@ struct AppProcessGroup: Identifiable, Sendable {
       members.append(
         AppProcessMember(
           identity: record.identity,
-          name: (record.executablePath as NSString).lastPathComponent,
+          name: memberName(of: record, under: leader),
           depth: depth,
           footprint: record.footprint,
           cpu: interval.load(of: record, \.cpuTime),
@@ -92,6 +96,16 @@ struct AppProcessGroup: Identifiable, Sendable {
       append(root, depth: 0)
     }
     return members
+  }
+
+  private static func memberName(of record: ProcessRecord, under leader: ProcessRecord) -> String {
+    let name = record.executableName
+    let helper = "\(leader.executableName) Helper"
+    if name == helper {
+      return "Helper"
+    }
+    guard name.hasPrefix("\(helper) ("), name.hasSuffix(")") else { return name }
+    return String(name.dropFirst(helper.count + 2).dropLast())
   }
 }
 
