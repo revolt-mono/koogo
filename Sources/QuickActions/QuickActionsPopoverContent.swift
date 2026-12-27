@@ -61,7 +61,7 @@ struct QuickActionsPopoverContent: View {
             .idle(
               apps.values.lazy.map(\.name).joined(separator: ", "),
               count: apps.values.count,
-              help: apps.processSummary,
+              help: apps.summary,
             )
           }
         }
@@ -79,9 +79,9 @@ struct QuickActionsPopoverContent: View {
 }
 
 extension LingeringApps {
-  fileprivate var processSummary: String {
+  fileprivate var summary: String {
     values.lazy.map { app in
-      "\(app.name) (\(Set(app.processes.map(\.name)).sorted().joined(separator: ", ")))"
+      app.remnantNames.isEmpty ? app.name : "\(app.name) (\(app.remnantNames.joined(separator: ", ")))"
     }
     .joined(separator: ", ")
   }

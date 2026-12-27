@@ -21,7 +21,11 @@ package enum LibProc {
 
   package static func forceKill(_ process: ProcessIdentity) throws(Errno) {
     guard identity(of: process.pid) == process else { return }
-    guard Darwin.kill(process.pid, SIGKILL) == 0 || errno == ESRCH else { throw Errno(rawValue: errno) }
+    try forceKill(process.pid)
+  }
+
+  package static func forceKill(_ pid: pid_t) throws(Errno) {
+    guard Darwin.kill(pid, SIGKILL) == 0 || errno == ESRCH else { throw Errno(rawValue: errno) }
   }
 
   package static func identity(of pid: pid_t) -> ProcessIdentity? {
@@ -29,16 +33,13 @@ package enum LibProc {
   }
 
   package static func currentUserPIDs() -> [pid_t]? {
-    let type = UInt32(PROC_UID_ONLY)
-    let uid = getuid()
-    let pidStride = Int32(MemoryLayout<pid_t>.stride)
-    let listedBytes = proc_listpids(type, uid, nil, 0)
-    guard listedBytes > 0 else { return nil }
-    var pids = [pid_t](repeating: 0, count: Int(listedBytes / pidStride) + 256)
-    let filledBytes = proc_listpids(type, uid, &pids, Int32(pids.count) * pidStride)
-    guard filledBytes > 0 else { return nil }
-    pids.removeSubrange(Int(filledBytes / pidStride)...)
-    return pids
+    pids(PROC_UID_ONLY, matching: getuid())
+  }
+
+  package static func pids(inCoalitions coalitions: Set<UInt64>) -> [pid_t]? {
+    pids(PROC_ALL_PIDS)?.filter { pid in
+      coalition(of: pid).map(coalitions.contains) ?? false
+    }
   }
 
   package static func executablePath(of pid: pid_t) -> String? {
@@ -58,6 +59,17 @@ package enum LibProc {
     return BSDInfo(parentPID: pid_t(info.pbi_ppid), hasTerminal: info.e_tdev != UInt32.max)
   }
 
+  /// launch services and launchd identify a coalition by its jetsam id.
+  package static func coalition(of pid: pid_t) -> UInt64? {
+    // `struct proc_pidcoalitioninfo` and its flavor are missing from the public sdk.
+    var info = (resource: UInt64(0), jetsam: UInt64(0), reserved: (UInt64(0), UInt64(0), UInt64(0)))
+    let size = Int32(MemoryLayout.size(ofValue: info))
+    guard proc_pidinfo(pid, 20, 0, &info, size) == size else {
+      return nil
+    }
+    return info.jetsam
+  }
+
   package static func resourceUsage(of pid: pid_t) -> rusage_info_v4? {
     var usage = rusage_info_v4()
     let status = withUnsafeMutablePointer(to: &usage) { pointer in
@@ -66,5 +78,17 @@ package enum LibProc {
       }
     }
     return status == 0 ? usage : nil
+  }
+
+  private static func pids(_ type: Int32, matching value: UInt32 = 0) -> [pid_t]? {
+    let type = UInt32(type)
+    let pidStride = Int32(MemoryLayout<pid_t>.stride)
+    let listedBytes = proc_listpids(type, value, nil, 0)
+    guard listedBytes > 0 else { return nil }
+    var pids = [pid_t](repeating: 0, count: Int(listedBytes / pidStride) + 256)
+    let filledBytes = proc_listpids(type, value, &pids, Int32(pids.count) * pidStride)
+    guard filledBytes > 0 else { return nil }
+    pids.removeSubrange(Int(filledBytes / pidStride)...)
+    return pids
   }
 }
