@@ -40,6 +40,5 @@ struct DisplayUse {
     )
   }
 
-  /// `kCGAnyInputEventType` is a macro that swift doesn't import.
   private static let anyInput = CGEventType(rawValue: ~0)!
 }
