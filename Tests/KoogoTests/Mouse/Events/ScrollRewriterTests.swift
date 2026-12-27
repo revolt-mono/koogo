@@ -92,6 +92,7 @@ struct ScrollRewriterTests {
       #expect(restored.flags == heldFlags.union(.maskShift))
       for change in [released, restored] {
         #expect(change.type == .flagsChanged)
+        #expect(change.getIntegerValueField(.eventSourceStateID) == Int64(CGEventSourceStateID.hidSystemState.rawValue))
         #expect(change.timestamp == 1234)
         #expect(change.getIntegerValueField(.keyboardEventKeycode) == Int64(keyCode))
       }
