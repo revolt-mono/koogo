@@ -11,6 +11,7 @@ let modules: [Target] = [
 
   .target(name: "Activity", dependencies: ["KoogoCore", "PanelUI", "ProcessKit"]),
   .target(name: "BreakReminder", dependencies: ["KoogoCore", "PanelUI"]),
+  .target(name: "DisplayBoost", dependencies: ["KoogoCore"]),
   .target(name: "Inbox", dependencies: ["KoogoCore", "PanelUI"]),
   .target(name: "KeepAwake", dependencies: ["KoogoCore"]),
   .target(name: "Mouse", dependencies: ["KoogoCore"]),
@@ -39,7 +40,10 @@ let modules: [Target] = [
       "Usage",
     ],
   ),
-  .target(name: "Settings", dependencies: ["BreakReminder", "KeepAwake", "Mouse", "Providers", "Update"]),
+  .target(
+    name: "Settings",
+    dependencies: ["BreakReminder", "DisplayBoost", "KeepAwake", "Mouse", "Providers", "Update"],
+  ),
 ]
 
 let package = Package(
@@ -61,6 +65,7 @@ let package = Package(
       dependencies: [
         "Activity",
         "BreakReminder",
+        "DisplayBoost",
         "Inbox",
         "KeepAwake",
         "KoogoCore",

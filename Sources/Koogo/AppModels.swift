@@ -1,5 +1,6 @@
 import Activity
 import BreakReminder
+import DisplayBoost
 import Inbox
 import KeepAwake
 import Mouse
@@ -18,6 +19,7 @@ struct AppModels {
     inbox = InboxModel(defaults: defaults)
     mouse = MouseModel(defaults: defaults)
     keepAwake = KeepAwakeModel(defaults: defaults)
+    displayBoost = DisplayBoostModel(defaults: defaults)
   }
 
   let usage = UsageModel()
@@ -29,6 +31,7 @@ struct AppModels {
   let inbox: InboxModel
   let mouse: MouseModel
   let keepAwake: KeepAwakeModel
+  let displayBoost: DisplayBoostModel
 }
 
 extension View {
@@ -42,6 +45,7 @@ extension View {
       .environment(models.activity)
       .environment(models.mouse)
       .environment(models.keepAwake)
+      .environment(models.displayBoost)
       .fontDesign(.rounded)
       .environment(\.locale, .display)
   }
