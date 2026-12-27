@@ -39,7 +39,7 @@ struct CommandLineToolTests {
         trap '' TERM
         sleep 0.2
         printf 'reply\\n'
-        while :; do :; done
+        while IFS= read -r _; do :; done
         """,
     )
 

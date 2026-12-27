@@ -178,7 +178,7 @@ struct CodexQuotaSourceTests {
         }
         trap terminate TERM
         printf 'ready\\n' > '\(readyMarker.path)'
-        while :; do :; done
+        while IFS= read -r _; do :; done
         """,
     )
 
