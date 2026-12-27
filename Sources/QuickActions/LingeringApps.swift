@@ -23,7 +23,7 @@ struct LingeringApp: Sendable {
       guard ContinuousClock.now < deadline else { throw LingeringApps.Failure.termination(self) }
       try await remnants.forceTerminate()
       try await Task.sleep(for: .milliseconds(20))
-      remnants = try await AppRemnants.load(of: app, removedJobCoalitions: remnants.jobCoalitions)
+      remnants = try await AppRemnants.load(of: app, earlierCoalitions: remnants.coalitions)
     }
   }
 
