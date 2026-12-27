@@ -75,7 +75,6 @@ struct PanelPager: View {
     }
   }
 
-  /// render-server translation avoids swiftui laying out every page on each animation frame.
   private func slide(to page: PanelPage) {
     guard let clip = pagesView.enclosingScrollView?.contentView, let layer = clip.layer else { return }
     let animation = CASpringAnimation(perceptualDuration: 0.3, bounce: 0)

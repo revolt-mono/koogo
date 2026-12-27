@@ -1,6 +1,5 @@
 enum ModelID: Hashable, Comparable, Sendable {
   case named(String)
-  /// pi allows slashes in both provider and model names.
   indirect case routed(provider: String, model: String)
 
   var name: String {

@@ -40,7 +40,6 @@ package struct DotMatrixChart: View {
   }
 }
 
-/// swift charts and drawing groups incur large offscreen graphics allocations inside the glass panel.
 private struct DotMatrix: Shape {
   static let gap: CGFloat = 2
 

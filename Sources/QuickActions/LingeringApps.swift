@@ -39,7 +39,6 @@ struct LingeringApps: Sendable {
     for process in values.flatMap(\.processes) {
       try? LibProc.forceKill(process.identity)
     }
-    // launch services drops an app a moment after its last process dies.
     let deadline = ContinuousClock.now + .seconds(2)
     while let survivor = values.first(where: Self.isLingering) {
       guard ContinuousClock.now < deadline else { throw Failure.termination(survivor) }
@@ -63,7 +62,6 @@ struct LingeringApps: Sendable {
 }
 
 extension LingeringApps {
-  /// the dock shows only lingering foreground apps.
   @concurrent
   static func running() async throws -> LingeringApps? {
     guard let copyMatchingApplications, copyApplicationInformationItem != nil else { throw Failure.scan }
@@ -72,7 +70,6 @@ extension LingeringApps {
       lingering: true,
       "ApplicationType": "Foreground",
     ]
-    // no match comes back as a missing array.
     let serialNumbers =
       copyMatchingApplications(currentSession, query as CFDictionary)?.takeRetainedValue() as? [CFTypeRef] ?? []
     return LingeringApps(serialNumbers.compactMap(lingeringApp))

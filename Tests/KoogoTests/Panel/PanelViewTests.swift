@@ -71,7 +71,6 @@ struct PanelViewTests {
 
   private let scratch = Scratch()
 
-  /// a menu bar window opens at the first height its content accepts and shows every later correction.
   @MainActor
   private func expectOpeningAtFinalHeight(
     _ host: NSHostingController<some View>,

@@ -24,7 +24,6 @@ struct ParsedLog: Sendable {
       malformedLines += 1
     }
     events.keepFinishedCopies()
-    // copying a swift array shares the original buffer and its unused capacity.
     var retained = [UsageEvent]()
     retained.reserveCapacity(events.count)
     retained += events

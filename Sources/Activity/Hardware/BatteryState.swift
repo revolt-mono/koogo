@@ -1,7 +1,6 @@
 import IOKit
 
 struct BatteryState: Sendable {
-  /// capacity fields are top-level on macos 26 and nested on macos 27.
   init?(properties: [String: Any]) {
     let batteryData = properties["BatteryData"] as? [String: Any] ?? [:]
     guard
@@ -52,7 +51,6 @@ struct BatteryState: Sendable {
 
   let charge: Double
   let supply: Supply
-  /// on external power, battery current excludes the rest of the system's draw.
   let draw: Double?
   let health: Double
   let cycles: Int

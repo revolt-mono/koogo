@@ -98,7 +98,6 @@ struct ScrollRewriterTests {
     }
   }
 
-  /// macos disables event taps that respond late to system-wide scrolling.
   @Test
   func `rewriting never allocates`() async {
     await #expect(processExitsWith: .success) {

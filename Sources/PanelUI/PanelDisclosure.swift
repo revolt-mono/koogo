@@ -43,7 +43,6 @@ package struct PanelDisclosure<Label: View, Content: View>: View {
     .buttonStyle(.panel)
     .accessibilityValue(isPresented ? "Expanded" : "Collapsed")
     .onLocalEvent([.leftMouseDown, .leftMouseUp]) { event, view in
-      // the press that dismissed the popover would otherwise reach the button and reopen it.
       event.timestamp == dismissedAt && event.isInside(view) ? nil : event.independentClick(in: view)
     }
     .onGeometryChange(for: TriggerGeometry.self) {

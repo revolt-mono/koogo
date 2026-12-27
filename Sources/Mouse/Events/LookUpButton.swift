@@ -30,7 +30,6 @@ struct LookUpButton {
     return .replaceWithShortcut(keyDown: keyDown, keyUp: keyUp)
   }
 
-  /// core graphics numbers mouse button 4 as 3.
   private static let buttonNumber: Int64 = 3
   private static let keyCode = CGKeyCode(kVK_ANSI_D)
 

@@ -4,7 +4,6 @@ import KoogoCore
 struct ClaudeQuotaResponse: Decodable {
   struct Window: Decodable {
     let displayName: String?
-    /// null before the window starts.
     let utilization: Double?
     let resetsAt: Date?
 
@@ -19,9 +18,7 @@ struct ClaudeQuotaResponse: Decodable {
     let modelScoped: [Window]?
   }
 
-  /// claude determines plan eligibility locally, including offline.
   let rateLimitsAvailable: Bool
-  /// null while the usage endpoint is unreachable.
   let rateLimits: RateLimits?
   let subscriptionType: String?
 

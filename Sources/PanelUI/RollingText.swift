@@ -1,6 +1,5 @@
 import SwiftUI
 
-/// swiftui's numeric transition rasterizes each digit into gpu scratch buffers.
 package struct RollingText: View {
   package init(text: String) {
     self.text = text

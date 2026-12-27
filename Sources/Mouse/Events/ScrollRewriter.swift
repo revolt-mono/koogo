@@ -34,7 +34,6 @@ struct ScrollRewriter {
 
   private let optionStrip = OptionStrip()
 
-  /// trackpads and magic mouse scrolling carry continuous or phased events; wheel notches carry neither.
   private static func isWheelNotchEvent(_ event: CGEvent) -> Bool {
     event.getIntegerValueField(.scrollWheelEventIsContinuous) == 0
       && event.getIntegerValueField(.scrollWheelEventScrollPhase) == 0

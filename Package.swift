@@ -59,7 +59,6 @@ let package = Package(
     .package(url: "https://github.com/swiftlang/swift-subprocess.git", from: "1.0.1"),
   ],
   targets: modules + [
-    // macos ships no zstd library.
     .target(name: "CZstd", exclude: ["LICENSE"]),
     .executableTarget(
       name: "Koogo",

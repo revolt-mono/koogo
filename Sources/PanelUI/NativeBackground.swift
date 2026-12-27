@@ -2,7 +2,6 @@ import AppKit
 import SwiftUI
 
 extension View {
-  /// swiftui exposes neither the window nor the scroll view that hosts a view.
   package func nativeBackground(_ view: NSView) -> some View {
     background(NativeBackground(view: view).allowsHitTesting(false))
   }

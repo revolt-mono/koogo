@@ -9,7 +9,6 @@ struct ClaudeUsageLogParser: UsageLogParser {
       return nil
     }
     let usage = try logged.billable()
-    // claude logs synthetic replies such as api errors with zero usage.
     guard usage.tokens.processed > 0 || usage.webSearchRequests > 0 else {
       return nil
     }

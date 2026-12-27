@@ -6,7 +6,6 @@ extension UnsafeRawBufferPointer {
     guard let base = baseAddress, count >= text.count else {
       return false
     }
-    // quotes and lowercase letters are common in json.
     let anchor = text.firstIndex { $0 != UInt8(ascii: "\"") && !(UInt8(ascii: "a")...UInt8(ascii: "z")).contains($0) } ?? 0
     let anchorByte = Int32(text[anchor])
     let end = base + count - (text.count - anchor - 1)

@@ -1,7 +1,6 @@
 import Foundation
 import KoogoCore
 
-/// speed changes apply only to subsequent turns.
 struct CodexUsageLogParser: UsageLogParser {
   static let markers: [StaticString] = [
     #""token_usage_record""#,
@@ -27,7 +26,6 @@ struct CodexUsageLogParser: UsageLogParser {
       return nil
 
     case .threadSettings(let speed):
-      // codex can log the first settings of a new thread after its first turn starts.
       turnSpeed = turnSpeed ?? speed
       threadSpeed = speed
       return nil
@@ -48,7 +46,6 @@ struct CodexUsageLogParser: UsageLogParser {
         return nil
       }
       return UsageEvent(
-        // forks preserve response ids but change thread ids, ordinals, and timestamps.
         id: UsageEventID { $0.combine(responseID) },
         timestamp: timestamp,
         processedTokens: payload.usage.totalTokens,

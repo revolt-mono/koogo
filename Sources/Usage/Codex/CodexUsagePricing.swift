@@ -8,7 +8,6 @@ enum CodexUsagePricing {
       return .unpriced(logged)
     }
 
-    // codex logs the selected speed even for models without that speed; those requests are priced at standard.
     let percent = price.speedPercents[speed, default: 100]
     return .priced(standardCost.scaled(by: percent, over: 100), model: model)
   }

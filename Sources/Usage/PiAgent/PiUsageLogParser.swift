@@ -8,7 +8,6 @@ struct PiUsageLogParser: UsageLogParser {
       return nil
     }
     return UsageEvent(
-      // entry ids are session-local, but forks preserve both ids and timestamps.
       id: UsageEventID {
         $0.combine(line.id)
         $0.combine(billed.timestamp)

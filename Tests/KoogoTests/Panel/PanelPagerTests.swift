@@ -33,7 +33,6 @@ struct PanelPagerTests {
     }
 
     let window = NSWindow.offscreen(hosting: AnyView(pager(scale: 1)), size: CGSize(width: PanelLayout.width, height: 600))
-    // swiftui ignores mouse events in a window that was never ordered in.
     window.orderFrontRegardless()
     defer { window.close() }
     let host = try #require(window.contentView as? NSHostingView<AnyView>)

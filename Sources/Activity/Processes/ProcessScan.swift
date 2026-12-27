@@ -60,7 +60,6 @@ struct ProcessScan: Sendable {
     named: "responsibility_get_pid_responsible_for_pid",
     as: ResponsiblePID.self,
   )
-  /// resource usage reports cpu and launch times in mach absolute units.
   private static let timebase: mach_timebase_info_data_t = {
     var info = mach_timebase_info_data_t()
     mach_timebase_info(&info)

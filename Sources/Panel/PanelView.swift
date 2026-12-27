@@ -10,7 +10,6 @@ package struct PanelView: View {
   package init() { }
 
   package var body: some View {
-    // the main screen holds the clicked menu bar when the panel first opens.
     let display = display ?? PanelDisplay(.main)
     let panelScale = display?.scale ?? 1
 

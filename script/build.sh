@@ -57,7 +57,6 @@ xcrun actool \
   --output-partial-info-plist "$CONTENTS_DIR/AppIcon.plist" \
   "$APP_ICON"
 
-# malloc reads MallocSpaceEfficient only at launch.
 cat >"$CONTENTS_DIR/Info.plist" <<EOF
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">

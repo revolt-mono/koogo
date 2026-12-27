@@ -12,7 +12,6 @@ struct PanelDisplay {
   let scale: CGFloat
   let visibleHeight: CGFloat
 
-  /// matches the design's physical size without shrinking or filling more of the screen's height.
   static func scale(points: CGSize, millimeters: CGSize) -> CGFloat {
     let densityRatio = density(points, millimeters) / density(design.points, design.millimeters)
     let heightRatio = points.height / design.points.height
@@ -20,7 +19,6 @@ struct PanelDisplay {
     return (PanelLayout.width * max(1, min(densityRatio, heightRatio))).rounded() / PanelLayout.width
   }
 
-  /// a 27 inch 4k display at 2x.
   private static let design = (
     points: CGSize(width: 1_920, height: 1_080),
     millimeters: CGSize(width: 596, height: 335),

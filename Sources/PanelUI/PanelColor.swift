@@ -9,7 +9,6 @@ extension ShapeStyle where Self == Color {
     .white.opacity(0.045)
   }
 
-  /// swiftui's primary color turns gray under glass vibrancy.
   package static var panelLabel: Color {
     Color(white: 0xFC / 255)
   }

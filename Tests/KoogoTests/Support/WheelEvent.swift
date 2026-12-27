@@ -17,7 +17,6 @@ extension CGEvent {
         wheel3: 0,
       )
     )
-    // new events inherit the modifiers held on the keyboard.
     event.flags = []
     return event
   }

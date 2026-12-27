@@ -4,7 +4,6 @@ import KoogoCore
 import Observation
 import os
 
-/// blocking idle display sleep also blocks idle system sleep.
 @MainActor
 @Observable
 package final class KeepAwakeModel {

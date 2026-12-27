@@ -47,7 +47,6 @@ struct TodoPrioritySelectorTests {
       hosting: selector.frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading),
       size: CGSize(width: 200, height: 40),
     )
-    // swiftui ignores mouse events in a window that was never ordered in.
     window.orderFrontRegardless()
     return window
   }

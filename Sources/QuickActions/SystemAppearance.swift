@@ -3,7 +3,6 @@ import KoogoCore
 import Subprocess
 
 enum SystemAppearance {
-  /// in-process apple scripts require the main thread.
   static func toggle() async throws {
     let result = try await run(
       .path("/usr/bin/osascript"),

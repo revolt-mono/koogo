@@ -15,7 +15,6 @@ struct AppIdentity: Sendable {
   let name: String
   let iconPath: String
 
-  /// launch services resolves registered bundles even when executables run from code-sign clones.
   static func running(_ pid: pid_t) -> AppIdentity? {
     guard
       let app = NSRunningApplication(processIdentifier: pid),

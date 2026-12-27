@@ -34,7 +34,6 @@ package enum LibProc {
     let pidStride = Int32(MemoryLayout<pid_t>.stride)
     let listedBytes = proc_listpids(type, uid, nil, 0)
     guard listedBytes > 0 else { return nil }
-    // allow for processes launched between sizing and filling the pid buffer.
     var pids = [pid_t](repeating: 0, count: Int(listedBytes / pidStride) + 256)
     let filledBytes = proc_listpids(type, uid, &pids, Int32(pids.count) * pidStride)
     guard filledBytes > 0 else { return nil }

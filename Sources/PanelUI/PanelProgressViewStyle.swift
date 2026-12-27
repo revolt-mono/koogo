@@ -23,7 +23,6 @@ package struct PanelProgressViewStyle: ProgressViewStyle {
 
   private static let grainSize = CGSize(width: 24, height: 6)
 
-  /// swiftui's image renderer allocates large gpu scratch buffers.
   private static let grain = Image(
     nsImage: NSImage(size: grainSize, flipped: true) { bounds in
       // grains straddle device pixels at fractional panel scales, where blended edges show as a grid.
