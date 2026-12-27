@@ -60,11 +60,11 @@ private struct DotMatrix: Shape {
     )
     var path = Path()
     for (column, value) in values.enumerated() {
-      let left = pixelSnapped(slot.width * CGFloat(column))
-      let right = pixelSnapped(slot.width * CGFloat(column + 1) - gap)
+      let left = (slot.width * CGFloat(column)).pixelSnapped(at: displayScale)
+      let right = (slot.width * CGFloat(column + 1) - gap).pixelSnapped(at: displayScale)
       for row in 0..<Int((value * Double(DotMatrixChart.rows)).rounded(.up)) {
-        let bottom = pixelSnapped(slot.height * CGFloat(row))
-        let top = pixelSnapped(slot.height * CGFloat(row + 1) - gap)
+        let bottom = (slot.height * CGFloat(row)).pixelSnapped(at: displayScale)
+        let top = (slot.height * CGFloat(row + 1) - gap).pixelSnapped(at: displayScale)
         path.addRoundedRect(
           in: CGRect(x: rect.minX + left, y: rect.maxY - top, width: right - left, height: top - bottom),
           cornerSize: CGSize(width: 2 * panelScale, height: 2 * panelScale),
@@ -72,9 +72,5 @@ private struct DotMatrix: Shape {
       }
     }
     return path
-  }
-
-  private func pixelSnapped(_ length: CGFloat) -> CGFloat {
-    (length * displayScale).rounded() / displayScale
   }
 }

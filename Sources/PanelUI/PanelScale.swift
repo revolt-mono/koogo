@@ -4,6 +4,12 @@ extension EnvironmentValues {
   @Entry package var panelScale: CGFloat = 1
 }
 
+extension CGFloat {
+  package func pixelSnapped(at displayScale: CGFloat) -> CGFloat {
+    (self * displayScale).rounded() / displayScale
+  }
+}
+
 extension View {
   package func scaledFont(_ font: Font) -> some View {
     modifier(ScaledFont(font: font))
