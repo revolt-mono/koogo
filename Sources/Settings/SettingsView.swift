@@ -1,5 +1,6 @@
 import AppKit
 import BreakReminder
+import DisplayBoost
 import KeepAwake
 import Mouse
 import Providers
@@ -56,6 +57,8 @@ private struct GeneralSettingsSections: View {
 
     Section("Utility") {
       KeepAwakeToggle()
+
+      DisplayBoostToggle()
 
       AccessibilityPermissionRow()
     }

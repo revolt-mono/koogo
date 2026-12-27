@@ -1,5 +1,6 @@
 import AppKit
 import BreakReminder
+import DisplayBoost
 import KeepAwake
 import Mouse
 import Panel
@@ -23,6 +24,7 @@ struct KoogoApp: App {
     models.update.start()
     models.mouse.start()
     models.keepAwake.start()
+    models.displayBoost.start()
     _models = State(initialValue: models)
   }
 
