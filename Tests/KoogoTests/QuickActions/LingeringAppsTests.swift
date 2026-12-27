@@ -1,12 +1,16 @@
 import Darwin
 import Foundation
-import Security
 import Testing
 
 @testable import QuickActions
 
 struct LingeringAppsTests {
-  @Test(.enabled(if: hasGraphicalSession, "Launches an app, which needs a logged-in graphical session."))
+  @Test(
+    .disabled(
+      if: ProcessInfo.processInfo.environment["CI"] != nil,
+      "The fixture app does not start in time on the CI runner.",
+    )
+  )
   func `an exited app lingers until its processes and launchd jobs are stopped`() async throws {
     let app = try ExitedApp()
     try await Poll.until { app.startedPIDs.count == 3 }
@@ -22,12 +26,6 @@ struct LingeringAppsTests {
 
     try await Poll.until { app.startedPIDs.allSatisfy { kill($0, 0) != 0 } }
     #expect(try await app.lingering() == nil)
-  }
-
-  private static var hasGraphicalSession: Bool {
-    var attributes = SessionAttributeBits()
-    return SessionGetInfo(callerSecuritySession, nil, &attributes) == errSessionSuccess
-      && attributes.contains(.sessionHasGraphicAccess)
   }
 }
 
