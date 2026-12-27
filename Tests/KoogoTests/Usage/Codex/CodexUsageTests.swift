@@ -160,6 +160,7 @@ struct CodexUsageTests {
   @Test
   func `codex charges match published rates`() throws {
     let short = CodexTokenUsage.stub(uncached: 100_000, cached: 100_000, cacheWrite: 50_000, output: 10_000)
+    let unofferedSpeed = CodexTokenUsage.stub(uncached: 100_000)
     let atThreshold = CodexTokenUsage.stub(uncached: 272_000)
     let long = CodexTokenUsage.stub(uncached: 122_001, cached: 100_000, cacheWrite: 50_000, output: 10_000)
     let shortWithoutWrites = CodexTokenUsage.stub(uncached: 150_000, cached: 100_000, output: 10_000)
@@ -171,21 +172,14 @@ struct CodexUsageTests {
       ("gpt-6.1-sol", .flex, long, "0.454002"),
       ("gpt-6.1-sol", .fast, long, "1.816008"),
       ("gpt-6.1-sol", .ultrafast, short, "2.61"),
+      ("gpt-6.3-astra", .ultrafast, unofferedSpeed, "0.8"),
       ("gpt-5.6-sol", .standard, atThreshold, "1.36"),
       ("gpt-5.5", .fast, shortWithoutWrites, "2.75"),
       ("gpt-5.4-mini", .standard, longWithoutWrites, "0.18150075"),
     ] {
       let expected = try UsageCharge.priced(usd: expectedUSD, model: .named(model))
-      #expect(CodexUsagePricing.charge(model: .named(model), speed: speed, tokens: tokens) == expected, "\(speed)")
+      #expect(CodexUsagePricing.charge(model: .named(model), speed: speed, tokens: tokens) == expected, "\(model) \(speed)")
     }
-  }
-
-  @Test
-  func `codex speeds a model does not offer cost the standard rate`() throws {
-    let tokens = CodexTokenUsage.stub(uncached: 100_000)
-    let expected = try UsageCharge.priced(usd: "0.8", model: "gpt-6.3-astra")
-
-    #expect(CodexUsagePricing.charge(model: "gpt-6.3-astra", speed: .ultrafast, tokens: tokens) == expected)
   }
 
   @Test

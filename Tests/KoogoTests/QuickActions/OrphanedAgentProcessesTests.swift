@@ -1,5 +1,6 @@
 import Foundation
 import KoogoCore
+import ProcessKit
 import Testing
 
 @testable import QuickActions
@@ -43,6 +44,46 @@ struct OrphanedAgentProcessesTests {
     #expect(provider(below: [900: daemon(parentPID: 800), 800: daemon(parentPID: 900)]) == nil)
   }
 
+  @Test
+  func `force terminating orphaned agents kills every one`() throws {
+    let processes = [try SleepingProcess(), try SleepingProcess()]
+    let orphans = try processes.map { process in
+      let identity = try #require(LibProc.identity(of: process.pid))
+      let scanned = ScannedProcess(parentPID: 1, hasTerminal: false, executablePath: claudePath)
+      return try #require(OrphanedAgentProcess(identity, in: [process.pid: scanned]))
+    }
+
+    try #require(OrphanedAgentProcesses(orphans)).forceTerminate()
+
+    #expect(processes.map { $0.endingSignal() } == [SIGKILL, SIGKILL])
+  }
+
+  /// macos checks every new executable at first launch, which can stall ci.
+  @Test(.desktopOnly)
+  func `a scan finds an agent left below launchd but not one in a terminal and stops only the former`() async throws {
+    let codex = try scratch.makeTemporaryDirectory().appending(path: "codex")
+    try FileManager.default.copyItem(at: URL(filePath: "/bin/sleep"), to: codex)
+    // macos kills a copied system executable that keeps its apple signature.
+    let codesign = try Process.run(URL(filePath: "/usr/bin/codesign"), arguments: ["-f", "-s", "-", codex.path])
+    codesign.waitUntilExit()
+    try #require(codesign.terminationStatus == 0)
+    let orphan = try await LaunchdChild(sleep: codex)
+    let inTerminal = try await LaunchdChild(sleep: codex, inTerminal: true)
+
+    // limited to these two, so the test never stops the agents of the person running the suite.
+    let found = try await OrphanedAgentProcesses.running()?.values.filter {
+      [orphan.pid, inTerminal.pid].contains($0.identity.pid)
+    } ?? []
+    #expect(found.map(\.identity.pid) == [orphan.pid])
+    #expect(found.map(\.provider) == [.codex])
+
+    try OrphanedAgentProcesses(found)?.forceTerminate()
+
+    try await Poll.until { !orphan.isRunning }
+    #expect(inTerminal.isRunning)
+  }
+
+  private let scratch = Scratch()
   private let claudePath = "/Users/me/.local/share/claude/versions/2.1.284"
 
   private func daemon(parentPID: pid_t = 1) -> ScannedProcess {

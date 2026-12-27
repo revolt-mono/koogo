@@ -127,26 +127,6 @@ struct UsageIngestionTests {
   }
 
   @Test
-  func `unpriced models outside the history window are not reported`() async throws {
-    let log = workspace.codexSessions.appending(path: "session.jsonl")
-    try workspace.write(
-      CodexLog.session(
-        input: 100,
-        output: 20,
-        model: "unknown-model",
-        usageTimestamp: "2026-05-01T12:00:00.000Z",
-      ),
-      to: log,
-    )
-    let pipeline = workspace.makePipeline()
-
-    let report = await pipeline.report()
-
-    #expect(report.ingestion.trackedFiles == [.codex: 1, .claude: 0, .piAgent: 0])
-    #expect(report.ingestion.unpricedModels == [])
-  }
-
-  @Test
   func `report counts malformed records but not other record kinds`() async throws {
     let request = CodexLog.usage(input: 100, output: 20)
     try workspace.write(

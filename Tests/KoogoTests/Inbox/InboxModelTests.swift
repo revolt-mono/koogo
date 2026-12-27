@@ -6,37 +6,49 @@ import Testing
 @MainActor
 struct InboxModelTests {
   @Test
-  func `edits and a delete persist across model instances`() throws {
+  func `edits and removals persist across model instances`() throws {
     let defaults = try scratch.makeIsolatedDefaults()
     let model = InboxModel(defaults: defaults)
-    model.add(try todoText("first"), priority: .normal)
-    model.add(try todoText("second"), priority: .backlog)
-    let first = try #require(model.todos.last)
+    for text in ["done", "deleted", "first", "second"] {
+      model.add(try todoText(text), priority: .normal)
+    }
+    let ids = Dictionary(uniqueKeysWithValues: model.todos.map { ($0.text.rawValue, $0.id) })
+    let first = try #require(ids["first"])
+    let second = try #require(ids["second"])
     let updatedText = try todoText("updated")
-    model.toggleCompleted(first.id)
-    model.setPriority(.urgent, of: first.id)
-    model.setText(updatedText, of: first.id)
-    model.delete(try #require(model.todos.first).id)
 
-    let expected = [Todo(id: first.id, text: updatedText, priority: .urgent, isCompleted: true)]
+    model.setPriority(.urgent, of: first)
+    model.setText(updatedText, of: first)
+    model.delete(try #require(ids["deleted"]))
+    model.toggleCompleted(try #require(ids["done"]))
+    model.clearCompleted()
+    model.toggleCompleted(first)
+
+    let expected = [
+      Todo(id: second, text: try todoText("second"), priority: .normal),
+      Todo(id: first, text: updatedText, priority: .urgent, isCompleted: true),
+    ]
     #expect(model.todos == expected)
     #expect(InboxModel(defaults: defaults).todos == expected)
   }
 
   @Test
-  func `a blank saved todo leaves the others in place`() throws {
+  func `todos keep their stored shape and a blank one is dropped alone`() throws {
     let defaults = try scratch.makeIsolatedDefaults()
-    let model = InboxModel(defaults: defaults)
-    model.add(try todoText("keep"), priority: .normal)
-    let saved = try #require(defaults.data(forKey: "inbox-todo-items"))
-    var items = try #require(PropertyListSerialization.propertyList(from: saved, format: nil) as? [[String: Any]])
-    var broken = items[0]
-    broken["id"] = UUID().uuidString
-    broken["text"] = " \n "
-    items.append(broken)
-    try defaults.setPropertyList(items, forKey: "inbox-todo-items")
+    let ids = [UUID(), UUID(), UUID()]
+    let stored: [[String: Any]] = [
+      ["id": ids[0].uuidString, "text": "ship it", "priority": "urgent", "isCompleted": true],
+      ["id": ids[1].uuidString, "text": " \n ", "priority": "normal", "isCompleted": false],
+      ["id": ids[2].uuidString, "text": "  write tests\n", "priority": "backlog", "isCompleted": false],
+    ]
+    try defaults.setPropertyList(stored, forKey: "inbox-todo-items")
 
-    #expect(InboxModel(defaults: defaults).todos == model.todos)
+    #expect(
+      InboxModel(defaults: defaults).todos == [
+        Todo(id: ids[0], text: try todoText("ship it"), priority: .urgent, isCompleted: true),
+        Todo(id: ids[2], text: try todoText("write tests"), priority: .backlog),
+      ]
+    )
   }
 
   private let scratch = Scratch()

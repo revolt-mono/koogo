@@ -16,19 +16,15 @@ struct BatteryStateTests {
   }
 
   @Test
-  func `external power without charging is held`() throws {
-    let battery = try #require(BatteryState.stub(properties: ["IsCharging": false]))
-
-    #expect(battery.supply == .external)
-  }
-
-  @Test
-  func `on battery the estimate is time to empty and all ones means unknown`() throws {
-    let known = try #require(BatteryState.stub(properties: ["ExternalConnected": false, "TimeRemaining": 125]))
-    let unknown = try #require(BatteryState.stub(properties: ["ExternalConnected": false, "TimeRemaining": 65535]))
-
-    #expect(known.supply == .discharging(timeToEmpty: .seconds(125 * 60)))
-    #expect(unknown.supply == .discharging(timeToEmpty: nil))
+  func `supply follows the power source and all ones means no estimate`() throws {
+    let cases: [(properties: [String: Any], supply: BatteryState.Supply)] = [
+      (["IsCharging": false], .external),
+      (["ExternalConnected": false, "TimeRemaining": 125], .discharging(timeToEmpty: .seconds(125 * 60))),
+      (["ExternalConnected": false, "TimeRemaining": 65535], .discharging(timeToEmpty: nil)),
+    ]
+    for (properties, supply) in cases {
+      #expect(try #require(BatteryState.stub(properties: properties)).supply == supply)
+    }
   }
 
   @Test

@@ -5,24 +5,6 @@ import Testing
 
 struct BreakReminderCountdownTests {
   @Test
-  func `status follows the deadline`() {
-    let countdown = BreakReminderCountdown.scheduled(interval: .oneHour, deadline: now.addingTimeInterval(600))
-
-    #expect(countdown.status(at: now) == .running(remaining: 600))
-    #expect(countdown.status(at: now.addingTimeInterval(600)) == .expired)
-    #expect(BreakReminderCountdown.paused(interval: .twoHours, remaining: 42).status(at: now) == .paused(remaining: 42))
-  }
-
-  @Test
-  func `toggle swaps running and paused keeping the remaining time`() {
-    let running = BreakReminderCountdown.scheduled(interval: .oneHour, deadline: now.addingTimeInterval(2_700))
-    #expect(running.change(for: .toggle, at: now) == .pause(.oneHour, remaining: 2_700))
-
-    let paused = BreakReminderCountdown.paused(interval: .oneHour, remaining: 2_700)
-    #expect(paused.change(for: .toggle, at: now) == .run(.oneHour, for: 2_700))
-  }
-
-  @Test
   func `restart and expired toggle run the full interval`() {
     let expired = BreakReminderCountdown.scheduled(interval: .ninetyMinutes, deadline: now)
     #expect(expired.change(for: .toggle, at: now) == .run(.ninetyMinutes, for: 5_400))

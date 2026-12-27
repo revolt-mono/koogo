@@ -11,6 +11,13 @@ struct LaunchServicesApp: Sendable {
     item("pid") as? pid_t
   }
 
+  var role: LaunchServicesRole {
+    LaunchServicesRole(
+      kind: (item("ApplicationType") as? String).flatMap(LaunchServicesRole.Kind.init),
+      bundlePath: item("LSBundlePath") as? String,
+    )
+  }
+
   var isLingering: Bool {
     item(Self.lingeringKey) as? Bool == true
   }
@@ -28,11 +35,15 @@ struct LaunchServicesApp: Sendable {
 
   /// launch services counts every menu bar app an exited app opened as left behind.
   var openedIndependentMenuBarApp: Bool {
-    opened.contains { $0.kind == .menuBar && !owns($0) }
+    let role = role
+    return opened.lazy.map(\.role).contains { $0.kind == .menuBar && !role.owns($0) }
   }
 
   static func running() throws -> [LaunchServicesApp] {
-    try matching([:])
+    let apps = try matching([:])
+    // a failed query looks like a query without matches, and some app always runs.
+    guard !apps.isEmpty else { throw LingeringApps.Failure.scan }
+    return apps
   }
 
   static func lingering() throws -> [LaunchServicesApp] {
@@ -40,29 +51,7 @@ struct LaunchServicesApp: Sendable {
       "LSApplicationCopyMatchingApplicationsIncludeExitedApplicationsKey": true,
       lingeringKey: true,
     ])
-    .filter { $0.kind != .background }
-  }
-
-  /// launch services also gives xpc services and plain executables the menu bar type.
-  func owns(_ other: LaunchServicesApp) -> Bool {
-    switch other.kind {
-    case .foreground:
-      return false
-
-    case .menuBar:
-      guard let bundlePath, let otherPath = other.bundlePath else { return true }
-      return !otherPath.hasSuffix(".app") || otherPath.hasPrefix("\(bundlePath)/")
-
-    case .background,
-         nil:
-      return true
-    }
-  }
-
-  private enum Kind: String {
-    case foreground = "Foreground"
-    case menuBar = "UIElement"
-    case background = "BackgroundOnly"
+    .filter { $0.role.kind != .background }
   }
 
   private typealias CopyMatchingApplications = @convention(c) (Int32, CFDictionary) -> Unmanaged<CFArray>?
@@ -84,21 +73,14 @@ struct LaunchServicesApp: Sendable {
   /// an immutable cf object.
   private nonisolated(unsafe) let serialNumber: CFTypeRef
 
-  private var kind: Kind? {
-    (item("ApplicationType") as? String).flatMap(Kind.init)
-  }
-
-  private var bundlePath: String? {
-    item("LSBundlePath") as? String
-  }
-
   private var opened: [LaunchServicesApp] {
     let serialNumbers = item("LSApplicationChildApplicationASNsArrayKey") as? [CFTypeRef] ?? []
     return serialNumbers.map(LaunchServicesApp.init)
   }
 
   private var withHelpers: [LaunchServicesApp] {
-    [self] + opened.filter(owns)
+    let role = role
+    return [self] + opened.filter { role.owns($0.role) }
   }
 
   private static func matching(_ query: [String: Any]) throws -> [LaunchServicesApp] {

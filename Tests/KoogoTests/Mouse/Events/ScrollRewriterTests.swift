@@ -40,16 +40,36 @@ struct ScrollRewriterTests {
     }
   }
 
-  @Test
-  func `line by line follows the process the event targets`() throws {
-    let rules = InputRules(settings: MouseSettings(), lineByLineProcesses: [501])
-    for (target, lines) in [(501, 1), (502, 3)] as [(Int64, Int64)] {
-      let event = try CGEvent.wheel(verticalDelta: 1)
-      event.setIntegerValueField(.eventTargetUnixProcessID, value: target)
+  @Test(arguments: [
+    (target: listedApp, isOptionHeld: false, isPrecisionEnabled: false, lines: 1, stripsOption: false),
+    (target: listedApp, isOptionHeld: true, isPrecisionEnabled: false, lines: 3, stripsOption: true),
+    (target: listedApp, isOptionHeld: true, isPrecisionEnabled: true, lines: 3, stripsOption: true),
+    (target: otherApp, isOptionHeld: false, isPrecisionEnabled: true, lines: 3, stripsOption: false),
+    (target: otherApp, isOptionHeld: true, isPrecisionEnabled: false, lines: 3, stripsOption: false),
+    (target: otherApp, isOptionHeld: true, isPrecisionEnabled: true, lines: 1, stripsOption: true),
+  ])
+  func `option swaps one line and the wheel step for the targeted app and is hidden only then`(
+    target: pid_t,
+    isOptionHeld: Bool,
+    isPrecisionEnabled: Bool,
+    lines: Int64,
+    stripsOption: Bool,
+  ) throws {
+    var settings = MouseSettings()
+    settings.isOptionPrecisionEnabled = isPrecisionEnabled
+    let event = try CGEvent.wheel(verticalDelta: 1)
+    event.setIntegerValueField(.eventTargetUnixProcessID, value: Int64(target))
+    event.flags = isOptionHeld ? .maskAlternate : []
 
-      #expect(rewriter.rewrite(event, rules: rules) == .deliver)
-      #expect(event.getIntegerValueField(.scrollWheelEventDeltaAxis1) == lines)
-    }
+    let disposition = rewriter.rewrite(
+      event,
+      rules: InputRules(settings: settings, lineByLineProcesses: [Self.listedApp]),
+    )
+
+    #expect(event.getIntegerValueField(.scrollWheelEventDeltaAxis1) == lines)
+    #expect((disposition == .deliver) == !stripsOption)
+    #expect((disposition.surroundingEvents != nil) == stripsOption)
+    #expect(event.flags.contains(.maskAlternate) == (isOptionHeld && !stripsOption))
   }
 
   @Test
@@ -92,6 +112,7 @@ struct ScrollRewriterTests {
       #expect(restored.flags == heldFlags.union(.maskShift))
       for change in [released, restored] {
         #expect(change.type == .flagsChanged)
+        #expect(change.getIntegerValueField(.eventSourceStateID) == Int64(CGEventSourceStateID.hidSystemState.rawValue))
         #expect(change.timestamp == 1234)
         #expect(change.getIntegerValueField(.keyboardEventKeycode) == Int64(keyCode))
       }
@@ -132,6 +153,9 @@ struct ScrollRewriterTests {
       #expect(stripped == 1_000)
     }
   }
+
+  private static let listedApp: pid_t = 501
+  private static let otherApp: pid_t = 502
 
   private let rewriter = ScrollRewriter()
 }

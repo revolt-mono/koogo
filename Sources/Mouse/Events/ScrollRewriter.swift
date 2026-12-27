@@ -69,16 +69,18 @@ extension CGEventField {
 /// some terminals ignore a notch's own flags and track option through modifier changes, which reach only the frontmost app.
 private struct OptionStrip {
   init?() {
-    let source = CGEventSource(stateID: .hidSystemState)
     guard
-      let optionReleased = CGEvent(source: source),
-      let optionRestored = CGEvent(source: source)
+      let optionReleased = CGEvent(source: nil),
+      let optionRestored = CGEvent(source: nil)
     else {
       Logger.mouse.error("couldn't build the option change events; option-held notches drop")
       return nil
     }
-    optionReleased.type = .flagsChanged
-    optionRestored.type = .flagsChanged
+    for event in [optionReleased, optionRestored] {
+      event.type = .flagsChanged
+      // creating a `CGEventSource` for this state deadlocks without a window server.
+      event.setIntegerValueField(.eventSourceStateID, value: Int64(CGEventSourceStateID.hidSystemState.rawValue))
+    }
     self.optionReleased = optionReleased
     self.optionRestored = optionRestored
   }

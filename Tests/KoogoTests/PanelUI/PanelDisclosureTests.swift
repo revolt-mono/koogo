@@ -7,12 +7,12 @@ import Testing
 @MainActor
 struct PanelDisclosureTests {
   @Test
-  func `each trigger press is independent and preserves event metadata`() throws {
+  func `each trigger press is independent and preserves event metadata`() {
     let fixture = Fixture()
     defer { fixture.window.close() }
     for type in [NSEvent.EventType.leftMouseDown, .leftMouseUp] {
       for count in [2, 3] {
-        let original = try fixture.event(type: type, count: count)
+        let original = fixture.event(type: type, count: count)
         let result = original.independentClick(in: fixture.anchor)
 
         #expect(result.clickCount == 1)
@@ -28,18 +28,18 @@ struct PanelDisclosureTests {
   }
 
   @Test
-  func `events that are not repeated clicks on the visible trigger pass through unchanged`() throws {
+  func `events that are not repeated clicks on the visible trigger pass through unchanged`() {
     let fixture = Fixture()
     let other = Fixture()
     defer {
       fixture.window.close()
       other.window.close()
     }
-    let repeated = try fixture.event()
+    let repeated = fixture.event()
     let passed = [
-      try fixture.event(count: 1),
-      try fixture.event(location: NSPoint(x: 250, y: 150)),
-      try other.event(),
+      fixture.event(count: 1),
+      fixture.event(location: NSPoint(x: 250, y: 150)),
+      other.event(),
     ]
     for event in passed {
       #expect(event.independentClick(in: fixture.anchor) === event)
@@ -68,19 +68,64 @@ private struct Fixture {
     type: NSEvent.EventType = .leftMouseDown,
     count: Int = 2,
     location: NSPoint = NSPoint(x: 70, y: 100),
-  ) throws -> NSEvent {
-    try #require(
-      NSEvent.mouseEvent(
-        with: type,
-        location: location,
-        modifierFlags: [.shift],
-        timestamp: 123,
-        windowNumber: window.windowNumber,
-        context: nil,
-        eventNumber: 42,
-        clickCount: count,
-        pressure: 0.5,
-      )
-    )
+  ) -> NSEvent {
+    ClickEvent(window: window, type: type, count: count, location: location)
   }
+}
+
+/// appkit finds the window of a real event through the window server, which headless runs lack.
+private final class ClickEvent: NSEvent {
+  init(window: NSWindow, type: NSEvent.EventType, count: Int, location: NSPoint) {
+    clickedWindow = window
+    clickType = type
+    clicks = count
+    clickLocation = location
+    super.init()
+  }
+
+  @available(*, unavailable)
+  required init?(coder _: NSCoder) {
+    fatalError("init(coder:) is unavailable")
+  }
+
+  override var window: NSWindow? {
+    clickedWindow
+  }
+
+  override var type: NSEvent.EventType {
+    clickType
+  }
+
+  override var clickCount: Int {
+    clicks
+  }
+
+  override var locationInWindow: NSPoint {
+    clickLocation
+  }
+
+  override var modifierFlags: NSEvent.ModifierFlags {
+    .shift
+  }
+
+  override var timestamp: TimeInterval {
+    123
+  }
+
+  override var windowNumber: Int {
+    7
+  }
+
+  override var eventNumber: Int {
+    42
+  }
+
+  override var pressure: Float {
+    0.5
+  }
+
+  private let clickedWindow: NSWindow
+  private let clickType: NSEvent.EventType
+  private let clicks: Int
+  private let clickLocation: NSPoint
 }

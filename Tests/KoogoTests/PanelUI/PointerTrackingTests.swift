@@ -26,20 +26,18 @@ struct PointerTrackingTests {
   @Test
   func `follows a view that slides under a still pointer`() throws {
     var phases = [HoverPhase]()
-    let window = NSWindow.offscreen(
+    let window = StillPointerWindow.offscreen(
       hosting: Color.clear.onContinuousPointerHover { phases.append($0) },
       size: CGSize(width: 100, height: 50),
     )
     let tracker = try #require(window.contentView.map(innermostView))
-    let screenPointer = NSEvent.mouseLocation
 
-    let pointers = [20, 60].map { offset in
-      window.setFrameOrigin(CGPoint(x: screenPointer.x - offset, y: screenPointer.y - 40))
+    for offset in [20, 60, 120] {
+      window.setFrameOrigin(CGPoint(x: -offset, y: -40))
       tracker.updateTrackingAreas()
-      return window.mouseLocationOutsideOfEventStream
     }
 
-    #expect(phases == pointers.map { .active(CGPoint(x: $0.x, y: 50 - $0.y)) })
+    #expect(phases == [.active(CGPoint(x: 20, y: 10)), .active(CGPoint(x: 60, y: 10)), .ended])
   }
 
   @Test
@@ -71,5 +69,12 @@ struct PointerTrackingTests {
 
   private func innermostView(in view: NSView) -> NSView {
     view.subviews.first.map(innermostView) ?? view
+  }
+}
+
+/// the real pointer can move while the test runs.
+private final class StillPointerWindow: NSWindow {
+  override var mouseLocationOutsideOfEventStream: NSPoint {
+    convertPoint(fromScreen: .zero)
   }
 }

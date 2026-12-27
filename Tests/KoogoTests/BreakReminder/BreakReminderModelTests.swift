@@ -53,6 +53,11 @@ struct BreakReminderModelTests {
     await model.perform(.toggle)
     #expect(!notifications.isReminderPending)
     #expect(model.countdown == .paused(interval: .oneHour, remaining: 2_700))
+
+    clock.now.addTimeInterval(900)
+    await model.perform(.toggle)
+    #expect(notifications.scheduledDurations == [3_600, 2_700])
+    #expect(model.countdown.status(at: clock.now) == .running(remaining: 2_700))
   }
 
   @Test

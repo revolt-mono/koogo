@@ -3,8 +3,8 @@ import SwiftUI
 import Testing
 
 extension NSWindow {
-  static func offscreen(hosting root: some View, size: CGSize) -> NSWindow {
-    let window = NSWindow(
+  static func offscreen(hosting root: some View, size: CGSize) -> Self {
+    let window = self.init(
       contentRect: NSRect(origin: CGPoint(x: -100_000, y: -100_000), size: size),
       styleMask: .borderless,
       backing: .buffered,

@@ -15,21 +15,27 @@ struct AppRemnants: Sendable {
   static func load(of app: LaunchServicesApp, earlierCoalitions: Set<UInt64> = []) async throws -> AppRemnants {
     var loadedJobs = [LaunchdJob]()
     for label in app.loadedJobLabels {
-      loadedJobs.append(try await LaunchdJob.loaded(label))
+      if let job = try await LaunchdJob.loaded(label) {
+        loadedJobs.append(job)
+      }
     }
 
-    let independentPIDs = try LaunchServicesApp.running().filter { !app.owns($0) }.compactMap(\.pid)
-    let inUse = Set((independentPIDs + [getpid()]).compactMap(LibProc.coalition))
-    let coalitions = app.coalitions.union(earlierCoalitions).union(loadedJobs.compactMap(\.coalition))
-    let stoppable = coalitions.subtracting(inUse)
-    let pids = try pids(in: stoppable)
-    let jobs = loadedJobs.filter { job in job.coalition.map { !inUse.contains($0) } ?? true }
-    let isKeptByRunningApp = app.openedIndependentMenuBarApp || !coalitions.isDisjoint(with: inUse)
+    let running = try LaunchServicesApp.running().map { other in
+      AppLeftovers.RunningApp(role: other.role, coalition: other.pid.flatMap(LibProc.coalition))
+    }
+    let leftovers = AppLeftovers(
+      of: app.role,
+      coalitions: app.coalitions.union(earlierCoalitions),
+      jobs: loadedJobs,
+      running: running + [.koogo],
+    )
+    let pids = try pids(in: leftovers.coalitions)
+    let isKeptByRunningApp = app.openedIndependentMenuBarApp || leftovers.isSharedWithRunningApp
     return AppRemnants(
-      jobs: jobs,
+      jobs: leftovers.jobs,
       pids: pids,
-      coalitions: stoppable,
-      hasHiddenJobs: jobs.isEmpty && pids.isEmpty && !isKeptByRunningApp && app.isLingering,
+      coalitions: leftovers.coalitions,
+      hasHiddenJobs: leftovers.jobs.isEmpty && pids.isEmpty && !isKeptByRunningApp && app.isLingering,
     )
   }
 
@@ -50,5 +56,12 @@ struct AppRemnants: Sendable {
   private static func pids(in coalitions: Set<UInt64>) throws -> [pid_t] {
     guard let pids = LibProc.pids(inCoalitions: coalitions) else { throw LingeringApps.Failure.scan }
     return pids
+  }
+}
+
+extension AppLeftovers.RunningApp {
+  /// launch services does not list a run without an app bundle.
+  fileprivate static var koogo: Self {
+    Self(role: LaunchServicesRole(kind: .foreground, bundlePath: nil), coalition: LibProc.coalition(of: getpid()))
   }
 }

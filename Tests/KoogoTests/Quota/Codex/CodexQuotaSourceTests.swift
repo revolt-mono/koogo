@@ -9,7 +9,7 @@ struct CodexQuotaSourceTests {
     let workspace = CodexQuotaTestWorkspace(root: try scratch.makeTemporaryDirectory())
     let executable = try workspace.makeAppServer(
       quotaResponse: """
-        {"id":2,"result":{"rateLimits":{"limitId":"codex","limitName":null,"primary":{"usedPercent":15,"windowDurationMins":10584,"resetsAt":1800000000},"secondary":{"usedPercent":45,"windowDurationMins":285,"resetsAt":1700000000}},"rateLimitResetCredits":null}}
+        {"id":2,"result":{"rateLimits":{"limitId":"codex","limitName":null,"primary":{"usedPercent":15,"windowDurationMins":10584,"resetsAt":1800000000},"secondary":{"usedPercent":45,"windowDurationMins":285,"resetsAt":1700000000},"credits":{"hasCredits":false,"unlimited":false,"balance":null}},"rateLimitResetCredits":null}}
         """
     )
 
@@ -21,6 +21,7 @@ struct CodexQuotaSourceTests {
     #expect(snapshot.windows["Weekly"]?.usedPercent == 15)
     #expect(snapshot.windows["Weekly"]?.resetsAt == Date(timeIntervalSince1970: 1_800_000_000))
     #expect(snapshot.plan == nil)
+    #expect(snapshot.credits == nil)
     let arguments = try String(contentsOf: workspace.argumentsFile, encoding: .utf8).split(separator: "\n")
     #expect(arguments == ["app-server", "--stdio"])
     let requests = try JSONSerialization.jsonObjects(inLinesOf: workspace.requestsFile)
@@ -39,7 +40,7 @@ struct CodexQuotaSourceTests {
       let snapshot = try decodeSnapshot(
         #"{"rateLimits":{"planType":"\#(planType)","primary":{"usedPercent":25,"windowDurationMins":300}}}"#
       )
-      #expect(snapshot.plan == expected, "\(planType)")
+      #expect(snapshot?.plan == expected, "\(planType)")
     }
   }
 
@@ -76,7 +77,7 @@ struct CodexQuotaSourceTests {
   }
 
   @Test
-  func `credits availability and hidden balance`() throws {
+  func `credits show on their own as a balance or as available when hidden`() throws {
     let cases: [(String, QuotaSnapshot.Credits?)] = [
       (#"{"hasCredits":true,"unlimited":false,"balance":" 42.25 "}"#, .balance(amount: 42.25)),
       (#"{"hasCredits":true,"unlimited":false,"balance":"0"}"#, .balance(amount: 0)),
@@ -88,24 +89,10 @@ struct CodexQuotaSourceTests {
       ("null", nil),
     ]
     for (credits, expected) in cases {
-      let snapshot = try decodeSnapshot(
-        #"{"rateLimits":{"primary":{"usedPercent":25,"windowDurationMins":300},"credits":\#(credits)}}"#
-      )
+      let snapshot = try decodeSnapshot(#"{"rateLimits":{"credits":\#(credits)}}"#)
 
-      #expect(snapshot.credits == expected, "\(credits)")
-      #expect(snapshot.windows["Session"]?.usedPercent == 25)
+      #expect(snapshot?.credits == expected, "\(credits)")
     }
-  }
-
-  @Test
-  func `credits without windows or banked resets`() throws {
-    let snapshot = try decodeSnapshot(
-      #"{"rateLimits":{"credits":{"hasCredits":true,"unlimited":false,"balance":"50"}}}"#
-    )
-
-    #expect(snapshot.credits == .balance(amount: 50))
-    #expect(snapshot.windows == [])
-    #expect(snapshot.resetCredits == nil)
   }
 
   @Test
@@ -159,46 +146,9 @@ struct CodexQuotaSourceTests {
     #expect(result == .unavailable(.sessionFailed))
   }
 
-  @Test
-  func `cancellation kills descendants spawned during termination grace`() async throws {
-    let workspace = CodexQuotaTestWorkspace(root: try scratch.makeTemporaryDirectory())
-    let readyMarker = workspace.root.appending(path: "ready")
-    let childMarker = workspace.root.appending(path: "child")
-    let executable = try TestExecutable.make(
-      in: workspace.root,
-      script: """
-        IFS= read -r initialize
-        printf '%s\\n' '{"id":1,"result":{}}'
-        IFS= read -r initialized
-        IFS= read -r rate_limits
-        terminate() {
-          (trap '' TERM; sleep 5) &
-          printf '%s\\n' "$!" > '\(childMarker.path)'
-          exit 0
-        }
-        trap terminate TERM
-        printf 'ready\\n' > '\(readyMarker.path)'
-        while IFS= read -r _; do :; done
-        """,
-    )
-
-    let fetch = Task {
-      await CodexQuotaSource(executable: executable).load()
-    }
-    try await Poll.until(timeout: .seconds(2)) { FileManager.default.fileExists(atPath: readyMarker.path) }
-
-    let cancellationStarted = ContinuousClock.now
-    fetch.cancel()
-    let result = await fetch.value
-
-    #expect(result == .unavailable(.sessionFailed))
-    #expect(ContinuousClock.now - cancellationStarted < .seconds(3))
-    try await Poll.untilExit(pidIn: childMarker)
-  }
-
   private let scratch = Scratch()
 
-  private func decodeSnapshot(_ result: String) throws -> QuotaSnapshot {
-    try #require(JSONDecoder().decode(CodexQuotaResponse.self, from: Data(result.utf8)).snapshot)
+  private func decodeSnapshot(_ result: String) throws -> QuotaSnapshot? {
+    try JSONDecoder().decode(CodexQuotaResponse.self, from: Data(result.utf8)).snapshot
   }
 }

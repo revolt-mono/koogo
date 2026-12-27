@@ -9,7 +9,9 @@
 
 - use xcode beta for every `swift` command.
 - run ci tests, then lint, unless only docs changed.
-- check summary animation changes with the opt-in memory test and popover clicks with `verify_popovers.swift`.
+- ci has no gui. reproduce with `sandbox-exec -p '(version 1)(allow default)(deny mach-lookup (global-name-regex #"windowserver"))' swift test --disable-sandbox`.
+- ci never runs the desktop tests, which need `KOOGO_DESKTOP_TESTS=1`: run the memory test after summary animation changes, and the exited app and agent scan tests after changing what quick actions stop.
+- check popover clicks with `verify_popovers.swift`.
 - never automate clicks inside quick actions.
 
 ## ui

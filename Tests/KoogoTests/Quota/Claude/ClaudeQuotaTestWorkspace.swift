@@ -20,15 +20,11 @@ struct ClaudeQuotaTestWorkspace: ScriptedToolWorkspace {
     """
   }
 
-  func makeCLI(
-    output: String = response(),
-    beforeOutput: String = "",
-  ) throws -> URL {
+  func makeCLI(output: String = response()) throws -> URL {
     try TestExecutable.make(
       in: root,
       script: """
         \(prologue)
-        \(beforeOutput)
         IFS= read -r request || exit 1
         printf '%s\\n' "$request" > '\(requestsFile.path)'
         /bin/cat <<'OUTPUT'
