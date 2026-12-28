@@ -70,7 +70,7 @@ private struct GPUSection: View {
     ActivityLoadSection(
       title: "GPU",
       systemImage: "cube",
-      hardware: load.name,
+      hardware: String(load.name.trimmingPrefix("Apple ")),
       load: load.utilization,
       details: [
         "Render": Measure.percent(load.renderer),
