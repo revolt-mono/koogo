@@ -8,11 +8,11 @@
 ## checks
 
 - use xcode beta for every `swift` command.
-- run ci tests, then lint, unless only docs changed.
-- ci has no gui. reproduce with `sandbox-exec -p '(version 1)(allow default)(deny mach-lookup (global-name-regex #"windowserver"))' swift test --disable-sandbox`.
-- ci never runs the desktop tests, which need `KOOGO_DESKTOP_TESTS=1`: run the memory test after summary animation changes, and the exited app and agent scan tests after changing what quick actions stop.
-- check popover clicks with `verify_popovers.swift`.
-- never automate clicks inside quick actions.
+- unless docs-only, run ci tests, then lint. reproduce headless ci with `sandbox-exec -p '(version 1)(allow default)(deny mach-lookup (global-name-regex #"windowserver"))' swift test --disable-sandbox`.
+- run desktop tests (`KOOGO_DESKTOP_TESTS=1`, never in ci):
+  - memory after summary animation changes.
+  - exited app and agent scan after changing what quick actions stop.
+- check popover clicks with `verify_popovers.swift`. never automate clicks inside quick actions.
 
 ## ui
 
@@ -29,4 +29,4 @@
 ## usage pipeline
 
 - verify with `--report`, not screenshots.
-- compare instructions and footprint across repeated release runs of `--benchmark <home copy>` with the same copy, day, and `MallocSpaceEfficient=1`. expect a stable digest unless the snapshot should change.
+- compare instructions and footprint across release `--benchmark <home copy>` runs (same copy and day, `MallocSpaceEfficient=1`). expect digest changes only for intended snapshot changes.
