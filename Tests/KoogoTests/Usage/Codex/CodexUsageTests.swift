@@ -19,6 +19,7 @@ struct CodexUsageTests {
     try #expect(parser.parse(CodexLog.turn(model: "gpt-6-sol")) == nil)
     try #expect(parser.parse(named)?.record?.model == "gpt-6-luna")
     try #expect(parser.parse(CodexLog.tokenUsageRecord(usage))?.record?.model == "gpt-6-sol")
+    try #expect(parser.parse(CodexLog.tokenUsageRecord(usage, model: ""))?.record?.model == "gpt-6-sol")
   }
 
   @Test
@@ -36,6 +37,7 @@ struct CodexUsageTests {
     for context in [
       #"{"type":"turn_context"}"#,
       #"{"type":"turn_context","payload":{}}"#,
+      #"{"type":"turn_context","payload":"gpt-6-luna"}"#,
       #"{"type":"turn_context","payload":{"model":12}}"#,
       #"{"type":"turn_context","payload":{"model":""}}"#,
     ] {

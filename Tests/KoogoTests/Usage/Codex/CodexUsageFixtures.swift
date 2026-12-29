@@ -4,9 +4,9 @@ enum CodexLog {
   /// `zstd -3` of `session(input: 100, output: 20)`.
   static let compressedSession = Data(
     base64Encoded: """
-      KLUv/WQQAgUIAJIOKx9gZ9sGA5pfNpPQU22z2N8nhEHwCBb2NNEQjSLIMYABg6Zp8iiqt4+ZkMbastJ3zNPMHjMtTQ51HDMNdE7NuHa8clvH+lLvPlxvD31J\
+      KLUv/WQUAu0HAJIOKx9gZ9sGA5pfNpPQU22z2N8nhEHwCBb2NNEQjSLIMYABg6Zp8iiqt4+ZkMbastJ3zNPMHjMtTQ51HDMNdE7NuHa8clvH+lLvPlxvD31J\
       EcVMajqwfUgQlhy93yIQeryyXBgIhaIdcnRF1y7Ht8c0gXbbI7XHNMCgab6UvqSPvtgL0JdaJaHc8ap1SW0Zs/LR1SX6eIHMJGSiTGQYAYVTHLIwnDxHd4tq\
-      1oX1CwIeAPlgCbZWAFiwBAobAdTc6ALMAdWpmlzRI2vn5an2LMK0ifkAVBh/alalMkD2BY75O9uIhGXY2gCATYbWonkNYymY0DDg9mwtkBOSyzgmnAF9RZJi
+      1oX1CwIdAPlgCbZWAFiwBAobAdTc6ALMAdWpmlzRI2vn5bH2LMK0ifkAVBh/alalMkj2BZD5W9uIhmX42gCQTQ5e+0QKJioMaD3bAOSE5DKOCWfUgKh6
       """
   )!
 

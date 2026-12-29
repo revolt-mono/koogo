@@ -65,7 +65,7 @@ struct PiUsageTests {
       let line = PiLog.assistant(id: "reply", model: "model-a", usage: PiLog.usage(tokens: 1, cost: cost))
       try #expect(parser.parse(line)?.record?.cost == Picodollars(picodollars), "\(cost)")
     }
-    for cost in ["-0.01", "1e30"] {
+    for cost in ["-0.01", "1e30", "1.2.3", "0.01x"] {
       let line = PiLog.assistant(id: "reply", model: "model-a", usage: PiLog.usage(tokens: 1, cost: cost))
       #expect(throws: (any Error).self, "\(cost)") { try parser.parse(line) }
     }

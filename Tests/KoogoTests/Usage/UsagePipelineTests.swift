@@ -41,7 +41,7 @@ struct UsagePipelineTests {
   @Test
   func `a disabled provider leaves scans, totals and comparisons until enabled again`() async throws {
     try workspace.write(
-      CodexLog.session(input: 100, output: 20, usageTimestamp: "2026-08-24T18:00:00Z"),
+      CodexLog.session(input: 100, output: 20, usageTimestamp: "2026-08-24T18:00:00.000Z"),
       to: workspace.codexSessions.appending(path: "yesterday.jsonl"),
     )
     try workspace.write(ClaudeLog.session(output: 40), to: workspace.claudeProjects.appending(path: "today.jsonl"))
@@ -64,9 +64,9 @@ struct UsagePipelineTests {
   func `refresh moves rolling windows only at midnight`() async throws {
     for (index, timestamp) in [
       "2026-07-26T23:59:59.999Z",
-      "2026-07-27T00:00:00Z",
-      "2026-08-19T00:00:00Z",
-      "2026-08-25T00:00:00Z",
+      "2026-07-27T00:00:00.000Z",
+      "2026-08-19T00:00:00.000Z",
+      "2026-08-25T00:00:00.000Z",
     ].enumerated() {
       try workspace.write(
         CodexLog.session(input: 1 << index, output: 0, response: "boundary-\(index)", usageTimestamp: timestamp),

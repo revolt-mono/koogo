@@ -5,7 +5,7 @@ import Testing
 
 struct UsageLogParserTests {
   @Test
-  func `a line cut after its marker is malformed for every provider`() throws {
+  func `a billed line cut anywhere is malformed for every provider`() {
     let lines: [(any UsageLogParser, String)] = [
       (ClaudeUsageLogParser(), ClaudeLog.assistant(model: "claude-opus-5", usage: #""input_tokens":10,"output_tokens":5"#)),
       (CodexUsageLogParser(), CodexLog.tokenUsageRecord(CodexLog.usage(input: 10, output: 5))),
@@ -18,11 +18,7 @@ struct UsageLogParserTests {
       for length in 1..<line.count {
         var parser = parser
         let cut = String(line.prefix(length))
-        if type(of: parser).markers.contains(where: { cut.contains("\($0)") }) {
-          #expect(throws: MalformedUsageRecord.self, "\(cut)") { try parser.parse(cut) }
-        } else {
-          try #expect(parser.parse(cut) == nil, "\(cut)")
-        }
+        #expect(throws: MalformedUsageRecord.self, "\(cut)") { try parser.parse(cut) }
       }
     }
   }

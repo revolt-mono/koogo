@@ -92,6 +92,14 @@ struct ClaudeUsageTests {
   }
 
   @Test
+  func `claude skips replies without a request id`() throws {
+    var parser = ClaudeUsageLogParser()
+    let reply = ClaudeLog.assistant(model: "claude-opus-5", usage: #""input_tokens":10,"output_tokens":40"#)
+
+    try #expect(parser.parse(reply.replacing(#""requestId":"request","#, with: "")) == nil)
+  }
+
+  @Test
   func `claude skips other lines that carry a request id`() throws {
     var parser = ClaudeUsageLogParser()
     let line = #"{"type":"attachment","timestamp":"2026-08-25T12:00:00.000Z","attachment":{"requestId":"request"}}"#

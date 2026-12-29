@@ -1,15 +1,16 @@
 import Foundation
 
 struct PiUsageLogParser: UsageLogParser {
-  static let markers: [StaticString] = [#""usage""#]
-
-  func bill(_ line: Line) -> UsageEvent? {
-    guard let billed = line.billed, billed.processedTokens > 0 || billed.cost > .zero else {
+  static func entry(in line: inout JSONObject) throws(MalformedUsageRecord) -> UsageEvent? {
+    guard let billed = try record(&line), billed.processedTokens > 0 || billed.cost > .zero else {
       return nil
+    }
+    guard let id = try line.string("id") else {
+      throw MalformedUsageRecord()
     }
     return UsageEvent(
       id: UsageEventID {
-        $0.combine(line.id)
+        $0.combine(id)
         $0.combine(billed.timestamp)
       },
       timestamp: billed.timestamp,
@@ -17,97 +18,63 @@ struct PiUsageLogParser: UsageLogParser {
       charge: .priced(billed.cost, model: billed.model),
     )
   }
-}
 
-extension PiUsageLogParser {
-  struct Line: Decodable {
-    init(from decoder: any Decoder) throws {
-      let entry = try decoder.container(keyedBy: CodingKeys.self)
-      id = try entry.decode(String.self, forKey: .id)
-      billed =
-        switch try entry.decode(String.self, forKey: .type) {
-        case "message":
-          try entry.decode(Message.self, forKey: .message).billed()
-
-        case "usage":
-          try entry.decode(Usage.self, forKey: .usage).record(
-            model: Self.route(
-              provider: try entry.decode(String.self, forKey: .provider),
-              model: try entry.decode(String.self, forKey: .model),
-            ),
-            at: try entry.decode(Date.self, forKey: .timestamp),
-          )
-
-        case "compaction",
-             "branch_summary":
-          try entry.decodeIfPresent(Usage.self, forKey: .usage)?
-            .record(model: nil, at: try entry.decode(Date.self, forKey: .timestamp))
-
-        default:
-          nil
-        }
-    }
-
-    struct Message: Decodable {
-      let role: String
-      let provider: String?
-      let model: String?
-      let timestamp: UInt64
-      let usage: Usage?
-
-      func billed() throws -> UsageRecord? {
-        guard let usage else {
-          return nil
-        }
-        let billedModel: ModelID?
-        switch role {
-        case "assistant":
-          guard let provider, let model else {
-            throw MalformedUsageRecord()
-          }
-          billedModel = Line.route(provider: provider, model: model)
-
-        case "toolResult":
-          billedModel = nil
-
-        default:
-          return nil
-        }
-        return try usage.record(model: billedModel, at: Date(timeIntervalSince1970: TimeInterval(timestamp) / 1_000))
+  private static func record(_ line: inout JSONObject) throws(MalformedUsageRecord) -> UsageRecord? {
+    switch try line.string("type") {
+    case "message":
+      guard var message = try line.object("message") else {
+        throw MalformedUsageRecord()
       }
-    }
+      return try record(message: &message)
 
-    struct Usage: Decodable {
-      struct Cost: Decodable {
-        let total: Decimal
+    case "usage":
+      guard var usage = try line.object("usage") else {
+        throw MalformedUsageRecord()
       }
+      return try record(&usage, model: try route(&line), at: try line.date("timestamp"))
 
-      let totalTokens: UInt64
-      let cost: Cost
-
-      func record(model: ModelID?, at timestamp: Date) throws -> UsageRecord {
-        guard let cost = Picodollars(usd: cost.total) else {
-          throw MalformedUsageRecord()
-        }
-        return UsageRecord(timestamp: timestamp, processedTokens: totalTokens, cost: cost, model: model)
+    case "compaction",
+         "branch_summary":
+      guard var usage = try line.object("usage") else {
+        return nil
       }
-    }
+      return try record(&usage, model: nil, at: try line.date("timestamp"))
 
-    let id: String
-    let billed: UsageRecord?
-
-    static func route(provider: String, model: String) -> ModelID? {
-      provider.isEmpty || model.isEmpty ? nil : .routed(provider: provider, model: model)
+    default:
+      return nil
     }
+  }
 
-    private enum CodingKeys: CodingKey {
-      case type
-      case id
-      case timestamp
-      case message
-      case provider
-      case model
-      case usage
+  private static func record(message: inout JSONObject) throws(MalformedUsageRecord) -> UsageRecord? {
+    let role = try message.string("role")
+    guard role == "assistant" || role == "toolResult", var usage = try message.object("usage") else {
+      return nil
     }
+    let model = role == "assistant" ? try route(&message) : nil
+    let sentAt = try message.unsigned("timestamp").map { Date(timeIntervalSince1970: TimeInterval($0) / 1_000) }
+    return try record(&usage, model: model, at: sentAt)
+  }
+
+  private static func record(
+    _ usage: inout JSONObject,
+    model: ModelID?,
+    at timestamp: Date?,
+  ) throws(MalformedUsageRecord) -> UsageRecord {
+    var cost = try usage.object("cost")
+    guard
+      let timestamp,
+      let tokens = try usage.unsigned("totalTokens"),
+      let billed = try cost?.decimal("total").flatMap(Picodollars.init(usd:))
+    else {
+      throw MalformedUsageRecord()
+    }
+    return UsageRecord(timestamp: timestamp, processedTokens: tokens, cost: billed, model: model)
+  }
+
+  private static func route(_ entry: inout JSONObject) throws(MalformedUsageRecord) -> ModelID? {
+    guard let provider = try entry.string("provider"), let model = try entry.string("model") else {
+      throw MalformedUsageRecord()
+    }
+    return provider.isEmpty || model.isEmpty ? nil : .routed(provider: provider, model: model)
   }
 }

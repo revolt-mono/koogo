@@ -2,21 +2,58 @@ import Foundation
 import KoogoCore
 
 struct CodexUsageLogParser: UsageLogParser {
-  static let markers: [StaticString] = [
-    #""token_usage_record""#,
-    #""turn_context""#,
-    #""thread_settings""#,
-    #""task_started""#,
-  ]
+  enum Entry {
+    case turnContext(model: ModelID?)
+    case turnStarted
+    case threadSettings(CodexSpeed)
+    case tokenUsage(TokenUsageRecord)
+  }
 
-  mutating func bill(_ line: Line) throws(MalformedUsageRecord) -> UsageEvent? {
-    switch line {
-    case .other:
+  struct TokenUsageRecord {
+    let responseID: String
+    let timestamp: Date
+    let model: ModelID?
+    let tokens: CodexTokenUsage
+    let totalTokens: UInt64
+  }
+
+  static func entry(in line: inout JSONObject) throws(MalformedUsageRecord) -> Entry? {
+    switch try line.string("type") {
+    case "turn_context":
+      var context = try? line.object("payload")
+      return .turnContext(model: (try? context?.string("model"))?.nonEmpty.map(ModelID.named))
+
+    case "event_msg":
+      guard var event = try line.object("payload") else {
+        throw MalformedUsageRecord()
+      }
+      switch try event.string("type") {
+      case "task_started":
+        return .turnStarted
+
+      case "thread_settings_applied":
+        guard var settings = try event.object("thread_settings") else {
+          throw MalformedUsageRecord()
+        }
+        return .threadSettings(CodexSpeed(serviceTier: try settings.string("service_tier")))
+
+      default:
+        return nil
+      }
+
+    case "token_usage_record":
+      return .tokenUsage(try TokenUsageRecord(&line))
+
+    default:
       return nil
+    }
+  }
 
-    case .turnContext(let name):
-      contextModel = name?.nonEmpty.map(ModelID.named)
-      guard contextModel != nil else {
+  mutating func bill(_ entry: Entry) throws(MalformedUsageRecord) -> UsageEvent? {
+    switch entry {
+    case .turnContext(let model):
+      contextModel = model
+      guard model != nil else {
         throw MalformedUsageRecord()
       }
       return nil
@@ -30,26 +67,15 @@ struct CodexUsageLogParser: UsageLogParser {
       threadSpeed = speed
       return nil
 
-    case .tokenUsage(let timestamp, let payload):
-      guard
-        let responseID = payload.responseID.nonEmpty,
-        let usage = CodexTokenUsage(
-          input: payload.usage.inputTokens,
-          cachedInput: payload.usage.cachedInputTokens,
-          cacheWrite: payload.usage.cacheWriteInputTokens ?? 0,
-          output: payload.usage.outputTokens,
-        )
-      else {
-        throw MalformedUsageRecord()
-      }
-      guard let model = payload.model.map(ModelID.named) ?? contextModel else {
+    case .tokenUsage(let record):
+      guard let model = record.model ?? contextModel else {
         return nil
       }
       return UsageEvent(
-        id: UsageEventID { $0.combine(responseID) },
-        timestamp: timestamp,
-        processedTokens: payload.usage.totalTokens,
-        charge: CodexUsagePricing.charge(model: model, speed: turnSpeed ?? .standard, tokens: usage),
+        id: UsageEventID { $0.combine(record.responseID) },
+        timestamp: record.timestamp,
+        processedTokens: record.totalTokens,
+        charge: CodexUsagePricing.charge(model: model, speed: turnSpeed ?? .standard, tokens: record.tokens),
       )
     }
   }
@@ -61,95 +87,30 @@ struct CodexUsageLogParser: UsageLogParser {
   private var turnSpeed: CodexSpeed?
 }
 
-extension CodexUsageLogParser {
-  enum Line: Decodable {
-    case turnContext(model: String?)
-    case turnStarted
-    case threadSettings(CodexSpeed)
-    case tokenUsage(timestamp: Date, TokenUsageRecord)
-    case other
-
-    init(from decoder: any Decoder) throws {
-      let line = try decoder.container(keyedBy: CodingKeys.self)
-      switch try line.decode(String.self, forKey: .type) {
-      case "turn_context":
-        self = .turnContext(model: (try? line.decode(TurnContext.self, forKey: .payload))?.model)
-
-      case "event_msg":
-        let event = try line.decode(Event.self, forKey: .payload)
-        if event.type == "task_started" {
-          self = .turnStarted
-        } else if let settings = event.threadSettings {
-          self = .threadSettings(CodexSpeed(serviceTier: settings.serviceTier))
-        } else {
-          self = .other
-        }
-
-      case "token_usage_record":
-        self = .tokenUsage(
-          timestamp: try line.decode(Date.self, forKey: .timestamp),
-          try line.decode(TokenUsageRecord.self, forKey: .payload),
-        )
-
-      default:
-        self = .other
-      }
+extension CodexUsageLogParser.TokenUsageRecord {
+  fileprivate init(_ line: inout JSONObject) throws(MalformedUsageRecord) {
+    guard
+      let timestamp = try line.date("timestamp"),
+      var payload = try line.object("payload"),
+      let responseID = try payload.string("response_id")?.nonEmpty,
+      var usage = try payload.object("usage"),
+      let input = try usage.unsigned("input_tokens"),
+      let cachedInput = try usage.unsigned("cached_input_tokens"),
+      let output = try usage.unsigned("output_tokens"),
+      let totalTokens = try usage.unsigned("total_tokens"),
+      let tokens = CodexTokenUsage(
+        input: input,
+        cachedInput: cachedInput,
+        cacheWrite: try usage.unsigned("cache_write_input_tokens") ?? 0,
+        output: output,
+      )
+    else {
+      throw MalformedUsageRecord()
     }
-
-    struct TurnContext: Decodable {
-      let model: String?
-    }
-
-    struct Event: Decodable {
-      let type: String
-      let threadSettings: ThreadSettings?
-
-      private enum CodingKeys: String, CodingKey {
-        case type
-        case threadSettings = "thread_settings"
-      }
-    }
-
-    struct ThreadSettings: Decodable {
-      let serviceTier: String?
-
-      private enum CodingKeys: String, CodingKey {
-        case serviceTier = "service_tier"
-      }
-    }
-
-    struct TokenUsageRecord: Decodable {
-      struct Usage: Decodable {
-        let inputTokens: UInt64
-        let cachedInputTokens: UInt64
-        let cacheWriteInputTokens: UInt64?
-        let outputTokens: UInt64
-        let totalTokens: UInt64
-
-        private enum CodingKeys: String, CodingKey {
-          case inputTokens = "input_tokens"
-          case cachedInputTokens = "cached_input_tokens"
-          case cacheWriteInputTokens = "cache_write_input_tokens"
-          case outputTokens = "output_tokens"
-          case totalTokens = "total_tokens"
-        }
-      }
-
-      let responseID: String
-      let model: String?
-      let usage: Usage
-
-      private enum CodingKeys: String, CodingKey {
-        case responseID = "response_id"
-        case model
-        case usage
-      }
-    }
-
-    private enum CodingKeys: CodingKey {
-      case type
-      case timestamp
-      case payload
-    }
+    self.responseID = responseID
+    self.timestamp = timestamp
+    model = try payload.string("model")?.nonEmpty.map(ModelID.named)
+    self.tokens = tokens
+    self.totalTokens = totalTokens
   }
 }

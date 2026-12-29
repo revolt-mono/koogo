@@ -6,7 +6,7 @@ import Testing
 
 enum UsageFixture {
   static let timestamp = Date(timeIntervalSince1970: 1_787_680_800)
-  static let timestampText = timestamp.formatted(.iso8601)
+  static let timestampText = timestamp.formatted(Date.ISO8601FormatStyle(includingFractionalSeconds: true))
 
   static let calendar: Calendar = {
     var calendar = Calendar(identifier: .gregorian)
