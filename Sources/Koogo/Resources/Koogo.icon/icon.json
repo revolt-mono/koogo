@@ -7,8 +7,8 @@
     {
       "value": {
         "linear-gradient": [
-          "srgb:1.00000,0.83529,0.18039,1.00000",
-          "srgb:1.00000,0.76078,0.05882,1.00000"
+          "display-p3:1.00000,1.00000,1.00000,1.00000",
+          "display-p3:0.92549,0.92549,0.92549,1.00000"
         ],
         "orientation": {
           "start": {
@@ -24,111 +24,46 @@
     },
     {
       "appearance": "dark",
-      "value": "system-dark"
+      "value": {
+        "linear-gradient": [
+          "display-p3:1.00000,1.00000,1.00000,1.00000",
+          "display-p3:0.92549,0.92549,0.92549,1.00000"
+        ],
+        "orientation": {
+          "start": {
+            "x": 0.5,
+            "y": 0
+          },
+          "stop": {
+            "x": 0.5,
+            "y": 1
+          }
+        }
+      }
     }
   ],
   "groups": [
     {
       "blur-material": null,
-      "layers": [
+      "lighting": "individual",
+      "name": "circle",
+      "blend-mode-specializations": [
         {
-          "fill-specializations": [
-            {
-              "value": {
-                "solid": "srgb:0.09020,0.07451,0.05882,1.00000"
-              }
-            },
-            {
-              "appearance": "dark",
-              "value": {
-                "solid": "srgb:0.09020,0.07451,0.05882,1.00000"
-              }
-            },
-            {
-              "appearance": "tinted",
-              "value": {
-                "solid": "srgb:0.00000,0.00000,0.00000,1.00000"
-              }
-            }
-          ],
-          "glass": false,
-          "image-name": "pupil.svg",
-          "name": "pupil"
+          "value": "multiply"
         },
         {
-          "fill-specializations": [
-            {
-              "value": {
-                "solid": "srgb:1.00000,1.00000,1.00000,1.00000"
-              }
-            },
-            {
-              "appearance": "dark",
-              "value": {
-                "solid": "srgb:1.00000,1.00000,1.00000,1.00000"
-              }
-            },
-            {
-              "appearance": "tinted",
-              "value": {
-                "solid": "srgb:1.00000,1.00000,1.00000,1.00000"
-              }
-            }
-          ],
-          "glass": true,
-          "image-name": "eye.svg",
-          "name": "eye"
+          "appearance": "tinted",
+          "value": "normal"
         }
       ],
-      "lighting": "individual",
-      "name": "Eye",
-      "shadow-specializations": [
-        {
-          "value": {
-            "kind": "neutral",
-            "opacity": 0.3
-          }
-        }
-      ],
-      "specular": "inside",
-      "translucency-specializations": [
-        {
-          "value": {
-            "enabled": false,
-            "value": 0
-          }
-        }
-      ]
-    },
-    {
-      "blur-material": 0.05,
       "layers": [
         {
           "fill-specializations": [
             {
               "value": {
                 "linear-gradient": [
-                  "srgb:0.56078,0.81569,1.00000,1.00000",
-                  "srgb:0.33725,0.65882,0.98039,1.00000"
-                ],
-                "orientation": {
-                  "start": {
-                    "x": 0.5,
-                    "y": 0
-                  },
-                  "stop": {
-                    "x": 0.5,
-                    "y": 1
-                  }
-                }
-              }
-            },
-            {
-              "appearance": "dark",
-              "value": {
-                "linear-gradient": [
-                  "srgb:0.56078,0.81569,1.00000,1.00000",
-                  "srgb:0.33725,0.65882,0.98039,1.00000"
+                  "display-p3:1.00000,0.83137,0.22745,1.00000",
+                  "display-p3:1.00000,0.73725,0.06275,1.00000"
                 ],
                 "orientation": {
                   "start": {
@@ -145,193 +80,64 @@
             {
               "appearance": "tinted",
               "value": {
-                "solid": "srgb:0.65882,0.65882,0.65882,1.00000"
+                "linear-gradient": [
+                  "display-p3:1.00000,1.00000,1.00000,1.00000",
+                  "display-p3:0.92549,0.92549,0.92549,1.00000"
+                ],
+                "orientation": {
+                  "start": {
+                    "x": 0.5,
+                    "y": 0
+                  },
+                  "stop": {
+                    "x": 0.5,
+                    "y": 1
+                  }
+                }
               }
             }
           ],
           "glass": true,
-          "image-name": "wing.svg",
-          "name": "wing"
+          "image-name": "circle.svg",
+          "name": "circle"
         }
       ],
-      "lighting": "individual",
-      "name": "Wing",
       "refractivity": {
         "enabled": true,
-        "depth": 0.2,
-        "strength": 0.4
+        "depth": 0.14,
+        "strength": 0.23
       },
-      "shadow-specializations": [
-        {
-          "value": {
-            "kind": "neutral",
-            "opacity": 0.5
-          }
-        }
-      ],
-      "specular": "inside",
-      "translucency-specializations": [
-        {
-          "value": {
-            "enabled": false,
-            "value": 0
-          }
-        }
-      ]
+      "translucency": {
+        "enabled": true,
+        "value": 0.2
+      },
+      "shadow": {
+        "kind": "layer-color",
+        "opacity": 0.5
+      },
+      "specular": "inside"
     },
     {
       "blur-material": null,
-      "layers": [
+      "lighting": "individual",
+      "name": "square",
+      "blend-mode-specializations": [
         {
-          "fill-specializations": [
-            {
-              "value": {
-                "linear-gradient": [
-                  "srgb:0.14118,0.40784,0.94902,1.00000",
-                  "srgb:0.07059,0.26667,0.76863,1.00000"
-                ],
-                "orientation": {
-                  "start": {
-                    "x": 0.5,
-                    "y": 0
-                  },
-                  "stop": {
-                    "x": 0.5,
-                    "y": 1
-                  }
-                }
-              }
-            },
-            {
-              "appearance": "dark",
-              "value": {
-                "linear-gradient": [
-                  "srgb:0.18431,0.43922,0.94118,1.00000",
-                  "srgb:0.10196,0.29804,0.78431,1.00000"
-                ],
-                "orientation": {
-                  "start": {
-                    "x": 0.5,
-                    "y": 0
-                  },
-                  "stop": {
-                    "x": 0.5,
-                    "y": 1
-                  }
-                }
-              }
-            },
-            {
-              "appearance": "tinted",
-              "value": {
-                "solid": "srgb:0.95294,0.95294,0.95294,1.00000"
-              }
-            }
-          ],
-          "glass": true,
-          "image-name": "body.svg",
-          "name": "body"
+          "value": "multiply"
         },
         {
-          "fill-specializations": [
-            {
-              "value": {
-                "linear-gradient": [
-                  "srgb:1.00000,0.55294,0.15686,1.00000",
-                  "srgb:1.00000,0.41569,0.12157,1.00000"
-                ],
-                "orientation": {
-                  "start": {
-                    "x": 0.5,
-                    "y": 0
-                  },
-                  "stop": {
-                    "x": 0.5,
-                    "y": 1
-                  }
-                }
-              }
-            },
-            {
-              "appearance": "dark",
-              "value": {
-                "linear-gradient": [
-                  "srgb:1.00000,0.55294,0.15686,1.00000",
-                  "srgb:1.00000,0.41569,0.12157,1.00000"
-                ],
-                "orientation": {
-                  "start": {
-                    "x": 0.5,
-                    "y": 0
-                  },
-                  "stop": {
-                    "x": 0.5,
-                    "y": 1
-                  }
-                }
-              }
-            },
-            {
-              "appearance": "tinted",
-              "value": {
-                "solid": "srgb:0.78431,0.78431,0.78431,1.00000"
-              }
-            }
-          ],
-          "glass": true,
-          "image-name": "beak.svg",
-          "name": "beak"
+          "appearance": "tinted",
+          "value": "normal"
         }
       ],
-      "lighting": "individual",
-      "name": "Body",
-      "shadow-specializations": [
-        {
-          "value": {
-            "kind": "neutral",
-            "opacity": 0.5
-          }
-        }
-      ],
-      "specular": "automatic",
-      "translucency-specializations": [
-        {
-          "value": {
-            "enabled": false,
-            "value": 0
-          }
-        }
-      ]
-    },
-    {
-      "blur-material": null,
       "layers": [
         {
           "fill-specializations": [
             {
               "value": {
                 "linear-gradient": [
-                  "srgb:1.00000,0.55294,0.15686,1.00000",
-                  "srgb:1.00000,0.41569,0.12157,1.00000"
-                ],
-                "orientation": {
-                  "start": {
-                    "x": 0.5,
-                    "y": 0
-                  },
-                  "stop": {
-                    "x": 0.5,
-                    "y": 1
-                  }
-                }
-              }
-            },
-            {
-              "appearance": "dark",
-              "value": {
-                "linear-gradient": [
-                  "srgb:1.00000,0.55294,0.15686,1.00000",
-                  "srgb:1.00000,0.41569,0.12157,1.00000"
+                  "display-p3:0.29020,0.71373,1.00000,1.00000",
+                  "display-p3:0.16471,0.56471,1.00000,1.00000"
                 ],
                 "orientation": {
                   "start": {
@@ -348,38 +154,121 @@
             {
               "appearance": "tinted",
               "value": {
-                "solid": "srgb:0.78431,0.78431,0.78431,1.00000"
+                "linear-gradient": [
+                  "display-p3:0.84706,0.84706,0.84706,1.00000",
+                  "display-p3:0.72157,0.72157,0.72157,1.00000"
+                ],
+                "orientation": {
+                  "start": {
+                    "x": 0.5,
+                    "y": 0
+                  },
+                  "stop": {
+                    "x": 0.5,
+                    "y": 1
+                  }
+                }
               }
             }
           ],
           "glass": true,
-          "image-name": "legs.svg",
-          "name": "legs"
+          "image-name": "square.svg",
+          "name": "square"
         }
       ],
+      "refractivity": {
+        "enabled": true,
+        "depth": 0.14,
+        "strength": 0.23
+      },
+      "translucency": {
+        "enabled": true,
+        "value": 0.2
+      },
+      "shadow": {
+        "kind": "layer-color",
+        "opacity": 0.5
+      },
+      "specular": "inside"
+    },
+    {
+      "blur-material": null,
       "lighting": "individual",
-      "name": "Legs",
-      "shadow-specializations": [
+      "name": "triangle",
+      "blend-mode-specializations": [
         {
-          "value": {
-            "kind": "neutral",
-            "opacity": 0.5
-          }
+          "value": "multiply"
+        },
+        {
+          "appearance": "tinted",
+          "value": "normal"
         }
       ],
-      "specular": "inside",
-      "translucency-specializations": [
+      "layers": [
         {
-          "value": {
-            "enabled": false,
-            "value": 0
-          }
+          "fill-specializations": [
+            {
+              "value": {
+                "linear-gradient": [
+                  "display-p3:1.00000,0.43137,0.38431,1.00000",
+                  "display-p3:1.00000,0.29804,0.28627,1.00000"
+                ],
+                "orientation": {
+                  "start": {
+                    "x": 0.5,
+                    "y": 0
+                  },
+                  "stop": {
+                    "x": 0.5,
+                    "y": 1
+                  }
+                }
+              }
+            },
+            {
+              "appearance": "tinted",
+              "value": {
+                "linear-gradient": [
+                  "display-p3:0.69020,0.69020,0.69020,1.00000",
+                  "display-p3:0.54902,0.54902,0.54902,1.00000"
+                ],
+                "orientation": {
+                  "start": {
+                    "x": 0.5,
+                    "y": 0
+                  },
+                  "stop": {
+                    "x": 0.5,
+                    "y": 1
+                  }
+                }
+              }
+            }
+          ],
+          "glass": true,
+          "image-name": "triangle.svg",
+          "name": "triangle"
         }
-      ]
+      ],
+      "refractivity": {
+        "enabled": true,
+        "depth": 0.14,
+        "strength": 0.23
+      },
+      "translucency": {
+        "enabled": true,
+        "value": 0.2
+      },
+      "shadow": {
+        "kind": "layer-color",
+        "opacity": 0.5
+      },
+      "specular": "inside"
     }
   ],
   "supported-platforms": {
     "squares": [
+      "iOS",
       "macOS"
     ]
   }
